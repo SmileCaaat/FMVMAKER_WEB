@@ -15,8 +15,15 @@ export function isValidConnection(connection: Connection, nodes: Node[]): boolea
     return false;
   }
   if (sh === 'flow-out' && th === 'flow-in') {
-    if (source.type === 'Start') return target.type === 'Video' || target.type === 'VideoContext';
-    if (source.type === 'VideoBlock' || source.type === 'ImageBlock' || source.type === 'TextBlock') {
+    if (source.type === 'Start') {
+      return target.type === 'Video' || target.type === 'VideoContext' || target.type === 'Image' || target.type === 'ImageContext';
+    }
+    if (
+      source.type === 'VideoBlock' ||
+      source.type === 'ImageBlock' ||
+      source.type === 'TextBlock' ||
+      source.type === 'HotspotBlock'
+    ) {
       return false;
     }
     return target.type !== 'Start';
@@ -61,7 +68,7 @@ export function getValidTargetNodes(
   });
 }
 
-const CREATABLE_TYPES: FmvNodeType[] = ['Video', 'VideoContext', 'End'];
+const CREATABLE_TYPES: FmvNodeType[] = ['Video', 'VideoContext', 'Image', 'ImageContext', 'End'];
 
 export function getCreatableNodeTypes(
   nodes: Node[],
@@ -96,8 +103,11 @@ export const CREATABLE_LABELS: Record<FmvNodeType, string> = {
   End: 'End',
   Video: 'Video',
   VideoContext: 'Context',
+  Image: 'Image',
+  ImageContext: 'ImgCtx',
   VideoBlock: 'Block',
-  ImageBlock: 'Image',
+  ImageBlock: 'ImgBlk',
   TextBlock: 'Text',
+  HotspotBlock: 'Hotspot',
   Comment: 'Comment',
 };

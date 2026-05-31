@@ -1,5 +1,6 @@
 import type { FmvProject, FmvProjectNode, InventoryItem } from '../types/project';
 import { getBlocksForContext, getFlowTarget } from './projectSync';
+import { isFlowContextType, isImagePageNodeType } from './contextNodeTypes';
 
 export type PlayerPhase = 'main' | 'idle' | 'ended';
 
@@ -9,6 +10,7 @@ export interface RuntimeContextNode {
     videoBlocks: FmvProjectNode[];
     imageBlocks: FmvProjectNode[];
     textBlocks: FmvProjectNode[];
+    hotspotBlocks: FmvProjectNode[];
   };
 }
 
@@ -35,11 +37,18 @@ export function buildContextNode(
       videoBlocks: blocks.filter((b) => b.type === 'VideoBlock'),
       imageBlocks: blocks.filter((b) => b.type === 'ImageBlock'),
       textBlocks: blocks.filter((b) => b.type === 'TextBlock'),
+      hotspotBlocks: blocks.filter((b) => b.type === 'HotspotBlock'),
     },
   };
 }
 
+export function contextHasInteractiveBlocks(ctx: RuntimeContextNode): boolean {
+  const hasDest = (b: FmvProjectNode) => Boolean((b.data as { destinationNodeId?: string }).destinationNodeId?.trim());
+  return ctx.blocks.videoBlocks.some(hasDest) || ctx.blocks.hotspotBlocks.some(hasDest);
+}
+
 export function hasIdleLoop(node: FmvProjectNode): boolean {
+  if (node.type !== 'VideoContext') return false;
   const d = node.data as { idleLoopVideo?: string };
   return Boolean(d.idleLoopVideo?.trim());
 }
@@ -53,11 +62,13 @@ export function getIdleVideo(node: FmvProjectNode): string {
 }
 
 export function isLoopingMain(node: FmvProjectNode): boolean {
+  if (node.type !== 'VideoContext') return false;
   if (hasIdleLoop(node)) return false;
   return Boolean((node.data as { isLooping?: boolean }).isLooping);
 }
 
 export function shouldShowChoicesOnStart(node: FmvProjectNode, phase: PlayerPhase): boolean {
+  if (node.type === 'ImageContext') return phase === 'main';
   if (node.type !== 'VideoContext') return false;
   if (phase === 'idle') return true;
   if (phase === 'main' && isLoopingMain(node)) return true;
@@ -65,6 +76,7 @@ export function shouldShowChoicesOnStart(node: FmvProjectNode, phase: PlayerPhas
 }
 
 export function shouldShowChoicesOnEnd(node: FmvProjectNode, phase: PlayerPhase): boolean {
+  if (node.type === 'ImageContext') return false;
   if (node.type !== 'VideoContext') return false;
   if (phase === 'idle') return false;
   if (phase === 'main' && !hasIdleLoop(node) && !isLoopingMain(node)) return true;
@@ -81,12 +93,27 @@ export function resolveNextAfterVideo(
     if (next) return next;
     return getFlowTarget(node.id, project.edges);
   }
-  if (node.type === 'VideoContext') {
+  if (node.type === 'Image') {
+    const next = (node.data as { nextNodeId?: string }).nextNodeId;
+    if (next) return next;
+    return getFlowTarget(node.id, project.edges);
+  }
+  if (isFlowContextType(node.type)) {
     return getFlowTarget(node.id, project.edges);
   }
   return getFlowTarget(node.id, project.edges);
 }
 
+export function canShowInteractiveBlock(
+  block: FmvProjectNode,
+  inventory: Set<string>,
+  ownedItems: Map<string, InventoryItem & { wasUsed?: boolean }>,
+): boolean {
+  if (block.type !== 'VideoBlock' && block.type !== 'HotspotBlock') return false;
+  return canShowVideoBlock(block, inventory, ownedItems);
+}
+
+/** @deprecated use canShowInteractiveBlock */
 export function canShowVideoBlock(
   block: FmvProjectNode,
   inventory: Set<string>,
@@ -148,4 +175,8 @@ export function filterOverlayBlocks(
     if (timing === 'onIdle' && phase === 'idle') return true;
     return false;
   });
+}
+
+export function isMediaPageNode(node: FmvProjectNode): boolean {
+  return node.type === 'Video' || node.type === 'VideoContext' || isImagePageNodeType(node.type);
 }

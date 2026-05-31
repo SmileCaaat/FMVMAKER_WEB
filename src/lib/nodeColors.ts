@@ -5,9 +5,12 @@ export const NODE_COLORS: Record<FmvNodeType, string> = {
   End: '#ef4444',
   Video: '#3b82f6',
   VideoContext: '#8b5cf6',
+  Image: '#6366f1',
+  ImageContext: '#4f46e5',
   VideoBlock: '#f59e0b',
   ImageBlock: '#06b6d4',
   TextBlock: '#ec4899',
+  HotspotBlock: '#f97316',
   Comment: '#eab308',
 };
 

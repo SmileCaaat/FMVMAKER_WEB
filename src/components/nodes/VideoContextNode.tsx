@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
-  CONTEXT_BLOCK_TYPES,
+  VIDEO_CONTEXT_BLOCK_TYPES,
   getContextBlockColor,
   getEmbeddedBlockLabel,
 } from '../../lib/contextBlocks';
@@ -126,7 +126,7 @@ function VideoContextNodeComponent({ id, data, selected }: NodeProps) {
         )}
 
         <div className="context-add-row">
-          {CONTEXT_BLOCK_TYPES.map(({ type, short }) => (
+          {VIDEO_CONTEXT_BLOCK_TYPES.map(({ type, short }) => (
             <button
               key={type}
               type="button"

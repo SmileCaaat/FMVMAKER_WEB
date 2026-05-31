@@ -34,6 +34,7 @@ import ConnectionPicker, { type ConnectionPickerState } from './ConnectionPicker
 import EditorContextMenu, { type EditorContextMenuItem, type EditorContextMenuState } from './EditorContextMenu';
 import CommentNode from './nodes/CommentNode';
 import FmvNode from './nodes/FmvNode';
+import ImageContextNode from './nodes/ImageContextNode';
 import VideoContextNode from './nodes/VideoContextNode';
 
 const nodeTypes: NodeTypes = {
@@ -41,9 +42,12 @@ const nodeTypes: NodeTypes = {
   End: FmvNode,
   Video: FmvNode,
   VideoContext: VideoContextNode,
+  Image: FmvNode,
+  ImageContext: ImageContextNode,
   VideoBlock: FmvNode,
   ImageBlock: FmvNode,
   TextBlock: FmvNode,
+  HotspotBlock: FmvNode,
   Comment: CommentNode,
 };
 
@@ -51,7 +55,9 @@ const NODE_BUTTONS: { type: FmvNodeType; label: string }[] = [
   { type: 'Start', label: 'Start' },
   { type: 'End', label: 'End' },
   { type: 'Video', label: 'Video' },
+  { type: 'Image', label: 'Image' },
   { type: 'VideoContext', label: 'Context' },
+  { type: 'ImageContext', label: 'ImgCtx' },
 ];
 
 function getPointer(event: MouseEvent | TouchEvent): { x: number; y: number } {

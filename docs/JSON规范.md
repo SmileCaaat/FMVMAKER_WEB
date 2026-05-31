@@ -77,7 +77,7 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 | position | 编辑器画布坐标 |
 | data | 节点属性，结构见 [节点参考](./节点参考.md) |
 
-**内嵌音频：** Start / End / Video / VideoContext 的 `data.audioBlocks` 为 `AudioEmbeddedBlock[]`，随节点一并保存，不展开为独立节点。
+**内嵌音频：** Start / End / Video / VideoContext / Image / ImageContext 的 `data.audioBlocks` 为 `AudioEmbeddedBlock[]`，随节点一并保存，不展开为独立节点。
 
 ```json
 "audioBlocks": [
@@ -97,8 +97,25 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 
 | type | 播放器是否使用 |
 |------|----------------|
-| Start / End / Video / VideoContext / VideoBlock / ImageBlock / TextBlock | 是 |
+| Start / End / Video / VideoContext / Image / ImageContext / VideoBlock / ImageBlock / TextBlock / HotspotBlock | 是 |
 | Comment | 否（仅编辑器排版注释） |
+
+### KenBurnsSettings（Image / ImageContext 可选）
+
+```json
+"kenBurns": {
+  "enabled": true,
+  "durationSeconds": 8,
+  "scaleFrom": 1,
+  "scaleTo": 1.12,
+  "translateX": 0,
+  "translateY": -3
+}
+```
+
+### ImageContext 内嵌子块（编辑器）
+
+与 VideoContext 相同，保存在 `data.blocks[]`；导出 JSON 时展开为独立 Block 节点 + `block-in` 边。ImageContext 可含 `VideoBlock`、`HotspotBlock`、`ImageBlock`、`TextBlock`。
 
 ## 连线对象 FmvProjectEdge
 
@@ -120,7 +137,7 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 | targetHandle | 含义 |
 |--------------|------|
 | `flow-in` | 主流程输入 |
-| `block-in` | VideoContext 接收 Block |
+| `block-in` | VideoContext / ImageContext 接收 Block |
 
 ## 物品对象 InventoryItem（预留）
 
@@ -286,7 +303,7 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 
 编辑器保存时会自动：
 
-1. 将 VideoContext 内嵌子块展开为 flat nodes + block-in 边
+1. 将 VideoContext / ImageContext 内嵌子块展开为 flat nodes + block-in 边
 2. 从 Start 节点的 `flow-out` 推导 `entryNodeId`（若 Start.data.entryNodeId 为空）
 3. 从 Video 节点的 `flow-out` 同步 `data.nextNodeId`
 4. 保留节点 `position` 供下次打开恢复布局

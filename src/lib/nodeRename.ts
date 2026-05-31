@@ -1,6 +1,6 @@
 import type { FmvNodeType } from '../types/project';
 
-export type NodeRenameField = 'title' | 'text' | 'decisionText';
+export type NodeRenameField = 'title' | 'text' | 'decisionText' | 'label';
 
 export interface NodeRenameConfig {
   field: NodeRenameField;
@@ -17,7 +17,11 @@ export function getNodeRenameConfig(
     case 'End':
     case 'Video':
     case 'VideoContext':
+    case 'Image':
+    case 'ImageContext':
       return { field: 'title', value: (data.title as string) ?? '', placeholder: type };
+    case 'HotspotBlock':
+      return { field: 'label', value: (data.label as string) ?? '', placeholder: '热区' };
     case 'Comment':
       return { field: 'text', value: (data.text as string) ?? '', placeholder: '注释' };
     case 'VideoBlock':

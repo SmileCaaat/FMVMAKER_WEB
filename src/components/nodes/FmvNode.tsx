@@ -13,8 +13,12 @@ function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
   const imagePath = (data.image as string | undefined)?.trim();
   const audioBlocks = (data.audioBlocks as AudioEmbeddedBlock[] | undefined) ?? [];
 
-  const isBlock = nodeType === 'VideoBlock' || nodeType === 'ImageBlock' || nodeType === 'TextBlock';
-  const isContext = nodeType === 'VideoContext';
+  const isBlock =
+    nodeType === 'VideoBlock' ||
+    nodeType === 'ImageBlock' ||
+    nodeType === 'TextBlock' ||
+    nodeType === 'HotspotBlock';
+  const isContext = nodeType === 'VideoContext' || nodeType === 'ImageContext';
   const supportsAudio = !isBlock && nodeType !== 'Comment';
   const hasFlowIn = nodeType !== 'Start';
   const hasFlowOut = nodeType !== 'End' && !isBlock;
@@ -41,10 +45,23 @@ function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
         </div>
       )}
 
+      {nodeType === 'Image' && (
+        <div className="node-preview-wrap nodrag nopan">
+          <NodeMediaPreview path={imagePath} kind="image" />
+          {imagePath && <div className="node-preview-path">{imagePath.split('/').pop()}</div>}
+        </div>
+      )}
+
       {nodeType === 'ImageBlock' && (
         <div className="node-preview-wrap nodrag nopan">
           <NodeMediaPreview path={imagePath} kind="image" />
           {imagePath && <div className="node-preview-path">{imagePath.split('/').pop()}</div>}
+        </div>
+      )}
+
+      {nodeType === 'HotspotBlock' && (
+        <div className="node-preview-wrap nodrag nopan">
+          <div className="node-preview-path">{(data.label as string) || '热区'}</div>
         </div>
       )}
 

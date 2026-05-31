@@ -3,10 +3,27 @@ export type FmvNodeType =
   | 'End'
   | 'Video'
   | 'VideoContext'
+  | 'Image'
+  | 'ImageContext'
   | 'VideoBlock'
   | 'ImageBlock'
   | 'TextBlock'
+  | 'HotspotBlock'
   | 'Comment';
+
+export type ImageFit = 'cover' | 'contain' | 'fill';
+export type ImageAdvanceMode = 'click' | 'auto' | 'clickOrAuto';
+
+export interface KenBurnsSettings {
+  enabled?: boolean;
+  /** 单次往返动画时长（秒） */
+  durationSeconds?: number;
+  scaleFrom?: number;
+  scaleTo?: number;
+  /** 平移百分比，相对画面宽/高 */
+  translateX?: number;
+  translateY?: number;
+}
 
 export interface RectPercent {
   x: number;
@@ -59,6 +76,31 @@ export interface VideoNodeData extends BaseNodeData {
   neededItem?: string;
 }
 
+/** Full-screen static image page on the main flow (not an overlay block). */
+export interface ImageNodeData extends BaseNodeData {
+  image?: string;
+  fit?: ImageFit;
+  backgroundColor?: string;
+  advanceMode?: ImageAdvanceMode;
+  autoAdvanceSeconds?: number;
+  nextNodeId?: string;
+  kenBurns?: KenBurnsSettings;
+  givingItem?: string;
+  neededItem?: string;
+}
+
+export interface ImageContextNodeData extends BaseNodeData {
+  image?: string;
+  fit?: ImageFit;
+  backgroundColor?: string;
+  kenBurns?: KenBurnsSettings;
+  /** 无选项/热区时，背景点击或自动跳转 */
+  advanceMode?: ImageAdvanceMode;
+  autoAdvanceSeconds?: number;
+  neededItem?: string;
+  blocks?: ContextEmbeddedBlock[];
+}
+
 export interface VideoContextNodeData extends BaseNodeData {
   video?: string;
   idleLoopVideo?: string;
@@ -68,12 +110,12 @@ export interface VideoContextNodeData extends BaseNodeData {
   blocks?: ContextEmbeddedBlock[];
 }
 
-export type ContextBlockType = 'VideoBlock' | 'ImageBlock' | 'TextBlock';
+export type ContextBlockType = 'VideoBlock' | 'ImageBlock' | 'TextBlock' | 'HotspotBlock';
 
 export interface ContextEmbeddedBlock {
   id: string;
   type: ContextBlockType;
-  data: VideoBlockNodeData | ImageBlockNodeData | TextBlockNodeData;
+  data: VideoBlockNodeData | ImageBlockNodeData | TextBlockNodeData | HotspotBlockNodeData;
 }
 
 export interface VideoBlockNodeData extends BaseNodeData {
@@ -88,6 +130,14 @@ export interface VideoBlockNodeData extends BaseNodeData {
   clickSound?: string;
   /** 0–1，仅在本按钮配置了 clickSound 时生效；否则用项目默认音量 */
   clickSoundVolume?: number;
+}
+
+export interface HotspotBlockNodeData extends BaseNodeData {
+  label?: string;
+  hotspotRect?: RectPercent;
+  destinationNodeId?: string;
+  neededItem?: string;
+  givingItem?: string;
 }
 
 export interface ImageBlockNodeData extends BaseNodeData {
@@ -134,9 +184,12 @@ export type FmvNodeData =
   | EndNodeData
   | VideoNodeData
   | VideoContextNodeData
+  | ImageNodeData
+  | ImageContextNodeData
   | VideoBlockNodeData
   | ImageBlockNodeData
   | TextBlockNodeData
+  | HotspotBlockNodeData
   | AudioBlockNodeData
   | CommentNodeData;
 
@@ -193,6 +246,13 @@ export const DEFAULT_BUTTON_RECT: RectPercent = {
   y: 0.8,
   width: 0.25,
   height: 0.08,
+};
+
+export const DEFAULT_HOTSPOT_RECT: RectPercent = {
+  x: 0.35,
+  y: 0.35,
+  width: 0.3,
+  height: 0.3,
 };
 
 export function createEmptyProject(name = 'FmvMaker Web Project'): FmvProject {

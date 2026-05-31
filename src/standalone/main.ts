@@ -1,9 +1,20 @@
 import './player.css';
 import type { FmvProject, FmvProjectNode, InventoryItem } from '../types/project';
+import { isFlowContextType, isImagePageNodeType } from '../lib/contextNodeTypes';
+import {
+  getImageAdvanceMode,
+  getImageAutoAdvanceMs,
+  getImagePageStyle,
+  getImagePath,
+  imageAdvanceOnAuto,
+  imageAdvanceOnClick,
+} from '../lib/imagePageRuntime';
+import { applyKenBurnsToElement } from '../lib/kenBurns';
 import {
   applyBlockClick,
   buildContextNode,
-  canShowVideoBlock,
+  canShowInteractiveBlock,
+  contextHasInteractiveBlocks,
   filterOverlayBlocks,
   getIdleVideo,
   getMainVideo,
@@ -38,7 +49,9 @@ function mediaUrl(relativePath: string): string {
 
 class StandalonePlayer {
   private project: FmvProject;
+  private stageEl: HTMLElement;
   private videoEl: HTMLVideoElement;
+  private pageImageEl: HTMLImageElement;
   private overlayEl: HTMLElement;
   private statusEl: HTMLElement;
   private currentNodeId: string | null = null;
@@ -47,10 +60,15 @@ class StandalonePlayer {
   private inventory = new Set<string>();
   private ownedItems = new Map<string, InventoryItem & { wasUsed?: boolean }>();
   private activeAudios: ActiveAudioHandle[] = [];
+  private imageAdvanceLock = false;
+  private imageAdvanceTimer: number | null = null;
+  private stageClickHandler: (() => void) | null = null;
 
   constructor(project: FmvProject) {
     this.project = project;
+    this.stageEl = document.querySelector('.player-stage') as HTMLElement;
     this.videoEl = document.getElementById('video') as HTMLVideoElement;
+    this.pageImageEl = document.getElementById('page-image') as HTMLImageElement;
     this.overlayEl = document.getElementById('overlay') as HTMLElement;
     this.statusEl = document.getElementById('status') as HTMLElement;
     document.title = project.projectName || 'FmvMaker';
@@ -69,9 +87,73 @@ class StandalonePlayer {
     this.overlayEl.innerHTML = '';
   }
 
+  private clearImageAdvance() {
+    if (this.imageAdvanceTimer !== null) {
+      window.clearTimeout(this.imageAdvanceTimer);
+      this.imageAdvanceTimer = null;
+    }
+    if (this.stageClickHandler) {
+      this.stageEl.removeEventListener('click', this.stageClickHandler);
+      this.stageClickHandler = null;
+    }
+    this.stageEl.classList.remove('player-stage-clickable');
+  }
+
+  private renderInteractiveBlocks(node: FmvProjectNode) {
+    if (!this.showChoices || !isFlowContextType(node.type)) return;
+
+    const ctx = buildContextNode(this.project, node);
+    const blocks = [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
+      canShowInteractiveBlock(b, this.inventory, this.ownedItems),
+    );
+
+    for (const block of blocks) {
+      if (block.type === 'HotspotBlock') {
+        const d = block.data as {
+          label?: string;
+          hotspotRect?: { x: number; y: number; width: number; height: number };
+        };
+        const rect = d.hotspotRect ?? { x: 0.3, y: 0.3, width: 0.2, height: 0.2 };
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hotspot-button';
+        btn.title = d.label ?? '热区';
+        btn.style.left = `${rect.x * 100}%`;
+        btn.style.top = `${rect.y * 100}%`;
+        btn.style.width = `${rect.width * 100}%`;
+        btn.style.height = `${rect.height * 100}%`;
+        btn.onclick = () => void this.handleChoice(block);
+        this.overlayEl.appendChild(btn);
+        continue;
+      }
+
+      const d = block.data as {
+        decisionText?: string;
+        buttonRect?: { x: number; y: number; width: number; height: number };
+        buttonStyle?: { backgroundColor?: string; color?: string; borderRadius?: number; fontSize?: number };
+      };
+      const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
+      const style = d.buttonStyle ?? {};
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice-button';
+      btn.textContent = d.decisionText ?? '选项';
+      btn.style.left = `${rect.x * 100}%`;
+      btn.style.top = `${rect.y * 100}%`;
+      btn.style.width = `${rect.width * 100}%`;
+      btn.style.height = `${rect.height * 100}%`;
+      btn.style.backgroundColor = style.backgroundColor ?? '#2563eb';
+      btn.style.color = style.color ?? '#fff';
+      btn.style.borderRadius = `${style.borderRadius ?? 8}px`;
+      btn.style.fontSize = `${style.fontSize ?? 16}px`;
+      btn.onclick = () => void this.handleChoice(block);
+      this.overlayEl.appendChild(btn);
+    }
+  }
+
   private renderOverlays(node: FmvProjectNode, currentPhase: PlayerPhase) {
     this.clearOverlay();
-    if (node.type !== 'VideoContext') return;
+    if (!isFlowContextType(node.type)) return;
 
     const ctx = buildContextNode(this.project, node);
     const imgs = filterOverlayBlocks(ctx.blocks.imageBlocks, currentPhase, 'ImageBlock');
@@ -104,32 +186,7 @@ class StandalonePlayer {
       this.overlayEl.appendChild(el);
     }
 
-    if (this.showChoices) {
-      const blocks = ctx.blocks.videoBlocks.filter((b) => canShowVideoBlock(b, this.inventory, this.ownedItems));
-      for (const block of blocks) {
-        const d = block.data as {
-          decisionText?: string;
-          buttonRect?: { x: number; y: number; width: number; height: number };
-          buttonStyle?: { backgroundColor?: string; color?: string; borderRadius?: number; fontSize?: number };
-        };
-        const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
-        const style = d.buttonStyle ?? {};
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'choice-button';
-        btn.textContent = d.decisionText ?? '选项';
-        btn.style.left = `${rect.x * 100}%`;
-        btn.style.top = `${rect.y * 100}%`;
-        btn.style.width = `${rect.width * 100}%`;
-        btn.style.height = `${rect.height * 100}%`;
-        btn.style.backgroundColor = style.backgroundColor ?? '#2563eb';
-        btn.style.color = style.color ?? '#fff';
-        btn.style.borderRadius = `${style.borderRadius ?? 8}px`;
-        btn.style.fontSize = `${style.fontSize ?? 16}px`;
-        btn.onclick = () => void this.handleChoice(block);
-        this.overlayEl.appendChild(btn);
-      }
-    }
+    this.renderInteractiveBlocks(node);
   }
 
   private async syncNodeAudio(node: FmvProjectNode, currentPhase: PlayerPhase) {
@@ -137,7 +194,68 @@ class StandalonePlayer {
     await playAudioBlocks(blocks, (path) => mediaUrl(path), this.activeAudios);
   }
 
+  private hidePageImage() {
+    this.pageImageEl.hidden = true;
+    this.pageImageEl.removeAttribute('src');
+    applyKenBurnsToElement(this.pageImageEl);
+    this.stageEl.style.backgroundColor = '#000';
+  }
+
+  private showPageImage(node: FmvProjectNode) {
+    const path = getImagePath(node);
+    const style = getImagePageStyle(node);
+    this.videoEl.hidden = true;
+    this.videoEl.pause();
+    this.videoEl.removeAttribute('src');
+    if (!path) {
+      this.hidePageImage();
+      return;
+    }
+    this.pageImageEl.src = mediaUrl(path);
+    this.pageImageEl.style.objectFit = style.fit;
+    applyKenBurnsToElement(this.pageImageEl, style.kenBurns);
+    this.stageEl.style.backgroundColor = style.backgroundColor;
+    this.pageImageEl.hidden = false;
+  }
+
+  private setupImageAdvance(node: FmvProjectNode) {
+    this.clearImageAdvance();
+    this.imageAdvanceLock = false;
+    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(this.project, node))) {
+      return;
+    }
+    const mode = getImageAdvanceMode(node);
+    if (imageAdvanceOnClick(mode)) {
+      this.stageEl.classList.add('player-stage-clickable');
+      this.stageClickHandler = () => void this.advanceFromImage();
+      this.stageEl.addEventListener('click', this.stageClickHandler);
+    }
+    if (imageAdvanceOnAuto(mode)) {
+      this.imageAdvanceTimer = window.setTimeout(() => {
+        void this.advanceFromImage();
+      }, getImageAutoAdvanceMs(node));
+    }
+  }
+
+  private async advanceFromImage() {
+    if (this.imageAdvanceLock) return;
+    const node = getNodeById(this.project, this.currentNodeId);
+    if (!node || !isImagePageNodeType(node.type)) return;
+    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(this.project, node))) return;
+    this.imageAdvanceLock = true;
+    this.clearImageAdvance();
+    const next = resolveNextAfterVideo(this.project, node);
+    this.imageAdvanceLock = false;
+    if (next) {
+      await this.playNode(next);
+    } else {
+      this.setStatus('播放结束');
+    }
+  }
+
   private loadVideo(path: string, loop: boolean) {
+    this.hidePageImage();
+    this.videoEl.hidden = false;
     if (!path) {
       this.videoEl.removeAttribute('src');
       this.videoEl.load();
@@ -166,6 +284,7 @@ class StandalonePlayer {
       this.setStatus(`节点不存在: ${nodeId}`);
       return;
     }
+    this.clearImageAdvance();
     if (node.type === 'End') {
       this.currentNodeId = nodeId;
       this.phase = 'main';
@@ -174,6 +293,22 @@ class StandalonePlayer {
       this.showChoices = false;
       this.clearOverlay();
       await this.syncNodeAudio(node, 'main');
+      return;
+    }
+    if (isImagePageNodeType(node.type)) {
+      this.currentNodeId = nodeId;
+      this.phase = 'main';
+      this.setStatus(`${node.type === 'ImageContext' ? '图片上下文' : '图片'}: ${(node.data as { title?: string }).title ?? node.type}`);
+      this.showPageImage(node);
+      this.renderOverlays(node, 'main');
+      await this.syncNodeAudio(node, 'main');
+      if (node.type === 'ImageContext') {
+        this.showChoices = contextHasInteractiveBlocks(buildContextNode(this.project, node));
+        this.renderOverlays(node, 'main');
+      } else {
+        this.showChoices = false;
+      }
+      this.setupImageAdvance(node);
       return;
     }
     if (node.type !== 'Video' && node.type !== 'VideoContext') {
@@ -226,7 +361,7 @@ class StandalonePlayer {
   }
 
   private async handleChoice(block: FmvProjectNode) {
-    if (!canShowVideoBlock(block, this.inventory, this.ownedItems)) return;
+    if (!canShowInteractiveBlock(block, this.inventory, this.ownedItems)) return;
 
     const click = resolveClickSoundForBlock(block, this.project);
     if (click) {

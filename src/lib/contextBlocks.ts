@@ -1,11 +1,12 @@
 import type {
   ContextBlockType,
   ContextEmbeddedBlock,
+  HotspotBlockNodeData,
   ImageBlockNodeData,
   TextBlockNodeData,
   VideoBlockNodeData,
 } from '../types/project';
-import { DEFAULT_BUTTON_RECT } from '../types/project';
+import { DEFAULT_BUTTON_RECT, DEFAULT_HOTSPOT_RECT } from '../types/project';
 
 export function createContextBlockId(type: ContextBlockType): string {
   return `block_${type.toLowerCase()}_${crypto.randomUUID().slice(0, 8)}`;
@@ -13,7 +14,7 @@ export function createContextBlockId(type: ContextBlockType): string {
 
 export function defaultEmbeddedBlockData(
   type: ContextBlockType,
-): VideoBlockNodeData | ImageBlockNodeData | TextBlockNodeData {
+): VideoBlockNodeData | ImageBlockNodeData | TextBlockNodeData | HotspotBlockNodeData {
   switch (type) {
     case 'VideoBlock':
       return {
@@ -22,6 +23,12 @@ export function defaultEmbeddedBlockData(
         buttonRect: { ...DEFAULT_BUTTON_RECT },
         buttonStyle: { backgroundColor: '#2563eb', color: '#fff', borderRadius: 8, fontSize: 16 },
         buttonStylePresetId: 'preset_primary',
+      };
+    case 'HotspotBlock':
+      return {
+        label: '热区',
+        destinationNodeId: '',
+        hotspotRect: { ...DEFAULT_HOTSPOT_RECT },
       };
     case 'ImageBlock':
       return { image: '', x: 0.1, y: 0.1, width: 0.3, height: 0.3, opacity: 1, showTiming: 'onStart' };
@@ -49,6 +56,9 @@ export function getEmbeddedBlockLabel(block: ContextEmbeddedBlock): string {
   if (block.type === 'ImageBlock' && typeof d.image === 'string' && d.image) {
     return d.image.split('/').pop() ?? 'Image';
   }
+  if (block.type === 'HotspotBlock' && typeof d.label === 'string' && d.label) {
+    return d.label;
+  }
   return block.type.replace('Block', '');
 }
 
@@ -56,6 +66,7 @@ const BLOCK_COLORS: Record<ContextBlockType, string> = {
   VideoBlock: '#f59e0b',
   ImageBlock: '#06b6d4',
   TextBlock: '#ec4899',
+  HotspotBlock: '#f97316',
 };
 
 export function getContextBlockColor(type: ContextBlockType): string {
@@ -64,6 +75,13 @@ export function getContextBlockColor(type: ContextBlockType): string {
 
 export const CONTEXT_BLOCK_TYPES: { type: ContextBlockType; label: string; short: string }[] = [
   { type: 'VideoBlock', label: 'VideoBlock', short: '选项' },
+  { type: 'HotspotBlock', label: 'HotspotBlock', short: '热区' },
   { type: 'ImageBlock', label: 'ImageBlock', short: '图片' },
   { type: 'TextBlock', label: 'TextBlock', short: '文字' },
 ];
+
+/** Blocks available when adding to ImageContext (no VideoBlock duplicate naming - includes all) */
+export const IMAGE_CONTEXT_BLOCK_TYPES = CONTEXT_BLOCK_TYPES;
+
+/** Blocks for VideoContext (no Hotspot on video layer by default - still allow for advanced?) */
+export const VIDEO_CONTEXT_BLOCK_TYPES = CONTEXT_BLOCK_TYPES.filter((b) => b.type !== 'HotspotBlock');

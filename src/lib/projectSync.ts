@@ -6,9 +6,11 @@ import type {
   FmvProjectEdge,
   FmvProjectNode,
   VideoContextNodeData,
+  ImageContextNodeData,
 } from '../types/project';
+import { isFlowContextType } from './contextNodeTypes';
 
-const BLOCK_TYPES = new Set<FmvNodeType>(['VideoBlock', 'ImageBlock', 'TextBlock']);
+const BLOCK_TYPES = new Set<FmvNodeType>(['VideoBlock', 'ImageBlock', 'TextBlock', 'HotspotBlock']);
 
 export function projectToFlow(project: FmvProject): { nodes: Node[]; edges: Edge[] } {
   const blockIdsToAbsorb = new Set<string>();
@@ -18,7 +20,7 @@ export function projectToFlow(project: FmvProject): { nodes: Node[]; edges: Edge
     if (edge.targetHandle !== 'block-in') continue;
     const blockNode = project.nodes.find((n) => n.id === edge.source);
     const contextNode = project.nodes.find((n) => n.id === edge.target);
-    if (!blockNode || contextNode?.type !== 'VideoContext' || !BLOCK_TYPES.has(blockNode.type)) continue;
+    if (!blockNode || !isFlowContextType(contextNode?.type) || !BLOCK_TYPES.has(blockNode.type)) continue;
 
     blockIdsToAbsorb.add(blockNode.id);
     const list = contextBlocks.get(contextNode.id) ?? [];
@@ -34,7 +36,7 @@ export function projectToFlow(project: FmvProject): { nodes: Node[]; edges: Edge
     .filter((n) => !blockIdsToAbsorb.has(n.id))
     .map((n) => {
       const data: Record<string, unknown> = { ...n.data, nodeType: n.type, label: getNodeLabel(n) };
-      if (n.type === 'VideoContext') {
+      if (isFlowContextType(n.type)) {
         data.blocks = contextBlocks.get(n.id) ?? [];
       }
       return {
@@ -79,7 +81,11 @@ export function flowToProject(
     }));
 
   for (const n of nodes) {
-    const raw = n.data as VideoContextNodeData & { blocks?: ContextEmbeddedBlock[]; nodeType?: string; label?: string };
+    const raw = n.data as (VideoContextNodeData | ImageContextNodeData) & {
+      blocks?: ContextEmbeddedBlock[];
+      nodeType?: string;
+      label?: string;
+    };
     const { blocks, nodeType, label, ...rest } = raw;
     void nodeType;
     void label;
@@ -91,7 +97,7 @@ export function flowToProject(
       data: rest,
     });
 
-    if (n.type === 'VideoContext' && blocks?.length) {
+    if (isFlowContextType(n.type) && blocks?.length) {
       let offsetY = n.position.y + 100;
       for (const block of blocks) {
         fmvNodes.push({
@@ -120,7 +126,7 @@ export function flowToProject(
     entryNodeId = startEdge?.target ?? '';
   }
 
-  syncVideoNextIds(fmvNodes, fmvEdges);
+  syncFlowNextIds(fmvNodes, fmvEdges);
   syncBlockDestinations(fmvNodes, fmvEdges);
 
   if (startNode) {
@@ -146,9 +152,9 @@ export function flowToProject(
   };
 }
 
-function syncVideoNextIds(nodes: FmvProjectNode[], edges: FmvProjectEdge[]) {
+function syncFlowNextIds(nodes: FmvProjectNode[], edges: FmvProjectEdge[]) {
   for (const node of nodes) {
-    if (node.type !== 'Video') continue;
+    if (node.type !== 'Video' && node.type !== 'Image') continue;
     const out = edges.find((e) => e.source === node.id && e.sourceHandle === 'flow-out');
     (node.data as { nextNodeId?: string }).nextNodeId = out?.target ?? '';
   }
@@ -156,7 +162,7 @@ function syncVideoNextIds(nodes: FmvProjectNode[], edges: FmvProjectEdge[]) {
 
 function syncBlockDestinations(nodes: FmvProjectNode[], edges: FmvProjectEdge[]) {
   for (const node of nodes) {
-    if (node.type !== 'VideoBlock') continue;
+    if (node.type !== 'VideoBlock' && node.type !== 'HotspotBlock') continue;
     const data = node.data as { destinationNodeId?: string };
     if (data.destinationNodeId) continue;
     const out = edges.find((e) => e.source === node.id && e.sourceHandle === 'flow-out');
@@ -171,6 +177,7 @@ function getNodeLabel(n: FmvProjectNode): string {
     return text ? text.slice(0, 20) : '注释';
   }
   if (typeof d.title === 'string' && d.title) return d.title;
+  if (typeof d.label === 'string' && d.label) return d.label;
   if (typeof d.decisionText === 'string' && d.decisionText) return d.decisionText;
   if (typeof d.text === 'string' && d.text) return d.text.slice(0, 20);
   return n.type;

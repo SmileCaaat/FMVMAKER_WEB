@@ -38,7 +38,9 @@ import {
   defaultAudioBlockData,
 } from '../lib/audioBlocks';
 import { canRenameNode } from '../lib/nodeRename';
-import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, VideoContextNodeData } from '../types/project';
+import { isFlowContextType } from '../lib/contextNodeTypes';
+import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, VideoContextNodeData, ImageContextNodeData } from '../types/project';
+import { DEFAULT_HOTSPOT_RECT } from '../types/project';
 import { createEmptyProject, createNodeId } from '../types/project';
 
 const MAX_HISTORY = 80;
@@ -140,8 +142,34 @@ function defaultDataForType(type: FmvNodeType): Record<string, unknown> {
       return { title: '结束' };
     case 'Video':
       return { title: '视频节点', video: '', idleLoopVideo: '', isLooping: false, nextNodeId: '' };
+    case 'Image':
+      return {
+        title: '图片节点',
+        image: '',
+        fit: 'cover',
+        backgroundColor: '#000000',
+        advanceMode: 'click',
+        autoAdvanceSeconds: 3,
+        nextNodeId: '',
+      };
     case 'VideoContext':
       return { title: '视频上下文', video: '', idleLoopVideo: '', isLooping: false, blocks: [] };
+    case 'ImageContext':
+      return {
+        title: '图片上下文',
+        image: '',
+        fit: 'cover',
+        backgroundColor: '#000000',
+        advanceMode: 'click',
+        autoAdvanceSeconds: 3,
+        blocks: [],
+      };
+    case 'HotspotBlock':
+      return {
+        label: '热区',
+        destinationNodeId: '',
+        hotspotRect: { ...DEFAULT_HOTSPOT_RECT },
+      };
     case 'VideoBlock':
       return {
         decisionText: '选项',
@@ -595,8 +623,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     };
     set({
       nodes: get().nodes.map((n) => {
-        if (n.id !== contextId || n.type !== 'VideoContext') return n;
-        const data = n.data as VideoContextNodeData;
+        if (n.id !== contextId || !isFlowContextType(n.type)) return n;
+        const data = n.data as VideoContextNodeData | ImageContextNodeData;
         const blocks = [...(data.blocks ?? []), block];
         return { ...n, data: { ...data, blocks } };
       }),
@@ -609,8 +637,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   removeContextBlock: (contextId, blockId) => {
     set({
       nodes: get().nodes.map((n) => {
-        if (n.id !== contextId || n.type !== 'VideoContext') return n;
-        const data = n.data as VideoContextNodeData;
+        if (n.id !== contextId || !isFlowContextType(n.type)) return n;
+        const data = n.data as VideoContextNodeData | ImageContextNodeData;
         return {
           ...n,
           data: { ...data, blocks: (data.blocks ?? []).filter((b) => b.id !== blockId) },
@@ -623,8 +651,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   updateContextBlock: (contextId, blockId, patch) => {
     set({
       nodes: get().nodes.map((n) => {
-        if (n.id !== contextId || n.type !== 'VideoContext') return n;
-        const data = n.data as VideoContextNodeData;
+        if (n.id !== contextId || !isFlowContextType(n.type)) return n;
+        const data = n.data as VideoContextNodeData | ImageContextNodeData;
         const blocks = (data.blocks ?? []).map((b) => {
           if (b.id !== blockId) return b;
           const nextData = { ...b.data, ...patch };
@@ -638,7 +666,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   updateNodeData: (id, data) => {
     set({
       nodes: get().nodes.map((n) =>
-        n.id === id ? { ...n, data: { ...n.data, ...data, label: data.title ?? data.decisionText ?? data.text ?? n.data.label } } : n,
+        n.id === id ? { ...n, data: { ...n.data, ...data, label: data.title ?? data.label ?? data.decisionText ?? data.text ?? n.data.label } } : n,
       ),
     });
   },

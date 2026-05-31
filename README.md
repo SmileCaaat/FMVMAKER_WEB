@@ -14,11 +14,12 @@
 |------|------|
 | **项目** | 新建 / 打开 / 保存本地目录 · 导入 / 导出 JSON · 打包 ZIP 独立播放器 |
 | **编排** | React Flow 节点画布 · 框选多选 · 拖线连接 · Comment 注释 · 撤销重做 |
-| **节点** | Start / End / Video / VideoContext / VideoBlock / ImageBlock / TextBlock |
-| **子块** | VideoContext 内嵌选项、立绘、字幕；Inspector 16:9 画面预览 |
+| **节点** | Start / End / Video / VideoContext / **Image** / **ImageContext** / VideoBlock / **HotspotBlock** / ImageBlock / TextBlock |
+| **子块** | VideoContext / **ImageContext** 内嵌选项、热区、立绘、字幕；Inspector 16:9 画面预览 |
+| **图片页** | **Image** 全屏 CG · **Ken Burns** 缓慢缩放平移 · **ImageContext** 无视频分支 |
 | **音频** | 节点内 **AudioBlock**（BGM/音效）· VideoBlock **点击音效** |
 | **编辑** | 快捷键与右键菜单 · **F2** 重命名节点 · 按钮样式预设 |
-| **播放** | 主视频 · 微动循环 idle · 分支选项 · 图片/文字叠加 |
+| **播放** | 主视频 · 微动循环 idle · 分支选项 · **热区点击** · 图片/文字叠加 |
 
 ## 环境要求
 

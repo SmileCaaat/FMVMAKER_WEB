@@ -3,7 +3,8 @@ import ButtonStyleEditor from './ButtonStyleEditor';
 import InspectorStagePreview from './InspectorStagePreview';
 import { useAssetPreviewUrl } from '../hooks/useAssetPreviewUrl';
 import { useProjectStore } from '../store/useProjectStore';
-import type { FmvNodeType } from '../types/project';
+import type { FmvNodeType, KenBurnsSettings } from '../types/project';
+import { DEFAULT_HOTSPOT_RECT } from '../types/project';
 
 function Field({
   label,
@@ -212,6 +213,199 @@ function VideoForm({ node, update }: { node: Node; update: (d: Record<string, un
   );
 }
 
+function KenBurnsFields({
+  kenBurns,
+  onChange,
+}: {
+  kenBurns?: KenBurnsSettings;
+  onChange: (next: KenBurnsSettings) => void;
+}) {
+  const kb = kenBurns ?? {};
+  const patch = (partial: Partial<KenBurnsSettings>) => onChange({ ...kb, ...partial });
+
+  return (
+    <>
+      <Field label="Ken Burns 动效">
+        <input type="checkbox" checked={!!kb.enabled} onChange={(e) => patch({ enabled: e.target.checked })} />
+      </Field>
+      {kb.enabled && (
+        <>
+          <Field label="durationSeconds">
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={kb.durationSeconds ?? 8}
+              onChange={(e) => patch({ durationSeconds: parseFloat(e.target.value) || 8 })}
+            />
+          </Field>
+          <Field label="scaleFrom">
+            <input
+              type="number"
+              min={0.5}
+              max={2}
+              step={0.01}
+              value={kb.scaleFrom ?? 1}
+              onChange={(e) => patch({ scaleFrom: parseFloat(e.target.value) || 1 })}
+            />
+          </Field>
+          <Field label="scaleTo">
+            <input
+              type="number"
+              min={0.5}
+              max={2}
+              step={0.01}
+              value={kb.scaleTo ?? 1.12}
+              onChange={(e) => patch({ scaleTo: parseFloat(e.target.value) || 1.12 })}
+            />
+          </Field>
+          <Field label="translateX (%)">
+            <input
+              type="number"
+              min={-50}
+              max={50}
+              step={1}
+              value={kb.translateX ?? 0}
+              onChange={(e) => patch({ translateX: parseFloat(e.target.value) || 0 })}
+            />
+          </Field>
+          <Field label="translateY (%)">
+            <input
+              type="number"
+              min={-50}
+              max={50}
+              step={1}
+              value={kb.translateY ?? 0}
+              onChange={(e) => patch({ translateY: parseFloat(e.target.value) || 0 })}
+            />
+          </Field>
+          <p className="hint">缓慢缩放/平移，营造伪动态 CG 效果</p>
+        </>
+      )}
+    </>
+  );
+}
+
+function ImageForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    title?: string;
+    image?: string;
+    fit?: string;
+    backgroundColor?: string;
+    advanceMode?: string;
+    autoAdvanceSeconds?: number;
+    nextNodeId?: string;
+    kenBurns?: KenBurnsSettings;
+  };
+  const showAutoSeconds = d.advanceMode === 'auto' || d.advanceMode === 'clickOrAuto';
+
+  return (
+    <>
+      <Field label="title">
+        <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="image">
+        <ImageSelect value={d.image ?? ''} onChange={(v) => update({ image: v })} />
+      </Field>
+      <Field label="fit">
+        <select value={d.fit ?? 'cover'} onChange={(e) => update({ fit: e.target.value })}>
+          <option value="cover">cover — 裁切铺满</option>
+          <option value="contain">contain — 完整显示</option>
+          <option value="fill">fill — 拉伸填满</option>
+        </select>
+      </Field>
+      <Field label="backgroundColor">
+        <input
+          type="color"
+          value={d.backgroundColor?.match(/^#[0-9a-f]{6}$/i) ? d.backgroundColor : '#000000'}
+          onChange={(e) => update({ backgroundColor: e.target.value })}
+        />
+      </Field>
+      <Field label="advanceMode">
+        <select value={d.advanceMode ?? 'click'} onChange={(e) => update({ advanceMode: e.target.value })}>
+          <option value="click">click — 点击继续</option>
+          <option value="auto">auto — 自动跳转</option>
+          <option value="clickOrAuto">clickOrAuto — 可点击或等待</option>
+        </select>
+      </Field>
+      {showAutoSeconds && (
+        <Field label="autoAdvanceSeconds">
+          <input
+            type="number"
+            min={0.1}
+            step={0.5}
+            value={d.autoAdvanceSeconds ?? 3}
+            onChange={(e) => update({ autoAdvanceSeconds: parseFloat(e.target.value) || 3 })}
+          />
+        </Field>
+      )}
+      <Field label="nextNodeId">
+        <NodeIdSelect value={d.nextNodeId ?? ''} onChange={(v) => update({ nextNodeId: v })} excludeId={node.id} />
+      </Field>
+      <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />
+      <p className="hint">全屏静态图片页，适用于 CG、标题页、过场图</p>
+    </>
+  );
+}
+
+function ImageContextForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    title?: string;
+    image?: string;
+    fit?: string;
+    backgroundColor?: string;
+    advanceMode?: string;
+    autoAdvanceSeconds?: number;
+    kenBurns?: KenBurnsSettings;
+  };
+  const showAutoSeconds = d.advanceMode === 'auto' || d.advanceMode === 'clickOrAuto';
+
+  return (
+    <>
+      <Field label="title">
+        <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="image">
+        <ImageSelect value={d.image ?? ''} onChange={(v) => update({ image: v })} />
+      </Field>
+      <Field label="fit">
+        <select value={d.fit ?? 'cover'} onChange={(e) => update({ fit: e.target.value })}>
+          <option value="cover">cover — 裁切铺满</option>
+          <option value="contain">contain — 完整显示</option>
+          <option value="fill">fill — 拉伸填满</option>
+        </select>
+      </Field>
+      <Field label="backgroundColor">
+        <input
+          type="color"
+          value={d.backgroundColor?.match(/^#[0-9a-f]{6}$/i) ? d.backgroundColor : '#000000'}
+          onChange={(e) => update({ backgroundColor: e.target.value })}
+        />
+      </Field>
+      <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />
+      <Field label="advanceMode">
+        <select value={d.advanceMode ?? 'click'} onChange={(e) => update({ advanceMode: e.target.value })}>
+          <option value="click">click — 无选项时点击继续</option>
+          <option value="auto">auto — 无选项时自动跳转</option>
+          <option value="clickOrAuto">clickOrAuto — 可点击或等待</option>
+        </select>
+      </Field>
+      {showAutoSeconds && (
+        <Field label="autoAdvanceSeconds">
+          <input
+            type="number"
+            min={0.1}
+            step={0.5}
+            value={d.autoAdvanceSeconds ?? 3}
+            onChange={(e) => update({ autoAdvanceSeconds: parseFloat(e.target.value) || 3 })}
+          />
+        </Field>
+      )}
+      <p className="hint">全屏底图 + 选项按钮 / 热区 / 叠加图 / 文字；有交互子块时不走 advanceMode</p>
+    </>
+  );
+}
+
 function VideoContextForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
   const d = node.data as {
     title?: string;
@@ -310,6 +504,56 @@ function VideoBlockForm({
         </Field>
       )}
       <p className="hint">留空则使用 Start 节点中配置的项目默认点击音效</p>
+    </>
+  );
+}
+
+function HotspotBlockForm({
+  node,
+  update,
+  excludeNodeId,
+}: {
+  node: Node;
+  update: (d: Record<string, unknown>) => void;
+  excludeNodeId?: string;
+}) {
+  const d = node.data as {
+    label?: string;
+    destinationNodeId?: string;
+    neededItem?: string;
+    givingItem?: string;
+    hotspotRect?: { x: number; y: number; width: number; height: number };
+  };
+  const rect = d.hotspotRect ?? DEFAULT_HOTSPOT_RECT;
+
+  return (
+    <>
+      <InspectorStagePreview
+        mode="hotspot"
+        rect={rect}
+        onRectChange={(hotspotRect) => update({ hotspotRect })}
+        hotspotLabel={d.label ?? '热区'}
+      />
+      <Field label="label">
+        <input value={d.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
+      </Field>
+      <Field label="destinationNodeId">
+        <NodeIdSelect
+          value={d.destinationNodeId ?? ''}
+          onChange={(v) => update({ destinationNodeId: v })}
+          excludeId={excludeNodeId ?? node.id}
+        />
+      </Field>
+      <Field label="neededItem">
+        <input value={d.neededItem ?? ''} onChange={(e) => update({ neededItem: e.target.value })} placeholder="物品 ID，可留空" />
+      </Field>
+      <Field label="givingItem">
+        <input value={d.givingItem ?? ''} onChange={(e) => update({ givingItem: e.target.value })} placeholder="物品 ID，可留空" />
+      </Field>
+      <Field label="hotspotRect">
+        <RectEditor rect={rect} onChange={(hotspotRect) => update({ hotspotRect })} />
+      </Field>
+      <p className="hint">透明可点区域，播放器中不可见；编辑器预览显示虚线框</p>
     </>
   );
 }
@@ -532,7 +776,7 @@ export default function PropertyPanel() {
     }
   }
 
-  if (type === 'VideoContext' && selectedContextBlockId) {
+  if ((type === 'VideoContext' || type === 'ImageContext') && selectedContextBlockId) {
     const blocks = (node.data as { blocks?: { id: string; type: FmvNodeType; data: Record<string, unknown> }[] }).blocks ?? [];
     const block = blocks.find((b) => b.id === selectedContextBlockId);
     if (block) {
@@ -541,12 +785,15 @@ export default function PropertyPanel() {
       return (
         <aside className="property-panel">
           <button type="button" className="btn btn-sm panel-back" onClick={() => selectContextBlock(null)}>
-            ← VideoContext
+            ← {type}
           </button>
           <h3>{block.type}</h3>
           <p className="node-id">{block.id}</p>
           {block.type === 'VideoBlock' && (
             <VideoBlockForm node={blockNode} update={blockUpdate} excludeNodeId={node.id} />
+          )}
+          {block.type === 'HotspotBlock' && (
+            <HotspotBlockForm node={blockNode} update={blockUpdate} excludeNodeId={node.id} />
           )}
           {block.type === 'ImageBlock' && <ImageBlockForm node={blockNode} update={blockUpdate} />}
           {block.type === 'TextBlock' && <TextBlockForm node={blockNode} update={blockUpdate} />}
@@ -569,8 +816,11 @@ export default function PropertyPanel() {
       {type === 'Start' && <StartForm node={node} update={update} />}
       {type === 'End' && <EndForm node={node} update={update} />}
       {type === 'Video' && <VideoForm node={node} update={update} />}
+      {type === 'Image' && <ImageForm node={node} update={update} />}
+      {type === 'ImageContext' && <ImageContextForm node={node} update={update} />}
       {type === 'VideoContext' && <VideoContextForm node={node} update={update} />}
       {type === 'VideoBlock' && <VideoBlockForm node={node} update={update} />}
+      {type === 'HotspotBlock' && <HotspotBlockForm node={node} update={update} />}
       {type === 'ImageBlock' && <ImageBlockForm node={node} update={update} />}
       {type === 'TextBlock' && <TextBlockForm node={node} update={update} />}
       {type === 'Comment' && <CommentForm node={node} update={update} />}

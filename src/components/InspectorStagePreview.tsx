@@ -13,7 +13,7 @@ function formatPercent(value: number) {
   return `${Math.round(value * 1000) / 10}%`;
 }
 
-export type InspectorPreviewMode = 'image' | 'text' | 'button';
+export type InspectorPreviewMode = 'image' | 'text' | 'button' | 'hotspot';
 
 interface InspectorStagePreviewProps {
   mode: InspectorPreviewMode;
@@ -27,6 +27,7 @@ interface InspectorStagePreviewProps {
   fontSize?: number;
   buttonLabel?: string;
   buttonStyle?: ButtonStyle;
+  hotspotLabel?: string;
 }
 
 export default function InspectorStagePreview({
@@ -41,6 +42,7 @@ export default function InspectorStagePreview({
   fontSize = 24,
   buttonLabel = '选项',
   buttonStyle,
+  hotspotLabel = '热区',
 }: InspectorStagePreviewProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageHeight, setStageHeight] = useState(160);
@@ -198,6 +200,22 @@ export default function InspectorStagePreview({
             onPointerDown={(event) => beginDrag('move', event)}
           >
             {buttonLabel || '选项'}
+            <span className="inspector-preview-handle" onPointerDown={(event) => beginDrag('resize', event)} />
+          </div>
+        )}
+
+        {mode === 'hotspot' && (
+          <div
+            className="inspector-preview-item inspector-preview-hotspot"
+            style={{
+              left: toPercent(rect.x),
+              top: toPercent(rect.y),
+              width: toPercent(rect.width),
+              height: toPercent(rect.height),
+            }}
+            onPointerDown={(event) => beginDrag('move', event)}
+          >
+            {hotspotLabel || '热区'}
             <span className="inspector-preview-handle" onPointerDown={(event) => beginDrag('resize', event)} />
           </div>
         )}

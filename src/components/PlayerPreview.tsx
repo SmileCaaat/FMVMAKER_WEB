@@ -11,20 +11,32 @@ import {
 import {
   applyBlockClick,
   buildContextNode,
-  canShowVideoBlock,
+  canShowInteractiveBlock,
+  contextHasInteractiveBlocks,
   filterOverlayBlocks,
   getIdleVideo,
   getMainVideo,
   getNodeById,
   hasIdleLoop,
   isLoopingMain,
+  isMediaPageNode,
   resolveEntryNodeId,
   resolveNextAfterVideo,
   shouldShowChoicesOnEnd,
   type PlayerPhase,
 } from '../lib/runtimeEngine';
+import { isFlowContextType, isImagePageNodeType } from '../lib/contextNodeTypes';
+import {
+  getImageAdvanceMode,
+  getImageAutoAdvanceMs,
+  getImagePageStyle,
+  getImagePath,
+  imageAdvanceOnAuto,
+  imageAdvanceOnClick,
+} from '../lib/imagePageRuntime';
 import { useProjectStore } from '../store/useProjectStore';
-import type { FmvProjectNode, InventoryItem } from '../types/project';
+import KenBurnsImage from './player/KenBurnsImage';
+import type { FmvProjectNode, ImageFit, InventoryItem, KenBurnsSettings } from '../types/project';
 
 export default function PlayerPreview() {
   const dirHandle = useProjectStore((s) => s.dirHandle);
@@ -42,6 +54,10 @@ export default function PlayerPreview() {
   const [currentNodeId, setCurrentNodeId] = useState<string | null>(null);
   const [phase, setPhase] = useState<PlayerPhase>('main');
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
+  const [imagePageSrc, setImagePageSrc] = useState<string | null>(null);
+  const [imagePageFit, setImagePageFit] = useState<ImageFit>('cover');
+  const [imagePageBg, setImagePageBg] = useState('#000000');
+  const [imagePageKenBurns, setImagePageKenBurns] = useState<KenBurnsSettings | undefined>();
   const [loop, setLoop] = useState(false);
   const [showChoices, setShowChoices] = useState(false);
   const [overlayImages, setOverlayImages] = useState<FmvProjectNode[]>([]);
@@ -55,11 +71,29 @@ export default function PlayerPreview() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const urlCache = useRef<string[]>([]);
   const activeAudios = useRef<ActiveAudioHandle[]>([]);
+  const imageAdvanceLock = useRef(false);
 
   const playableNodes = useMemo(
-    () => project.nodes.filter((n) => n.type === 'Video' || n.type === 'VideoContext'),
+    () => project.nodes.filter((n) => isMediaPageNode(n)),
     [project.nodes],
   );
+
+  const currentNode = useMemo(
+    () => getNodeById(project, currentNodeId),
+    [project, currentNodeId],
+  );
+
+  const imagePageInteractive = useMemo(() => {
+    if (!currentNode || !isFlowContextType(currentNode.type)) return false;
+    return contextHasInteractiveBlocks(buildContextNode(project, currentNode));
+  }, [project, currentNode]);
+
+  const imageClickAdvance =
+    currentNode &&
+    isImagePageNodeType(currentNode.type) &&
+    imagePageSrc &&
+    !imagePageInteractive &&
+    imageAdvanceOnClick(getImageAdvanceMode(currentNode));
 
   const revokeUrls = useCallback(() => {
     stopActiveAudios(activeAudios.current);
@@ -83,12 +117,33 @@ export default function PlayerPreview() {
     [dirHandle],
   );
 
+  const loadImagePage = useCallback(
+    async (node: FmvProjectNode) => {
+      const style = getImagePageStyle(node);
+      setImagePageFit(style.fit);
+      setImagePageBg(style.backgroundColor);
+      setImagePageKenBurns(style.kenBurns);
+      const path = getImagePath(node);
+      if (!dirHandle || !path) {
+        setImagePageSrc(null);
+        return;
+      }
+      const url = await createObjectUrl(dirHandle, path);
+      if (url) {
+        urlCache.current.push(url);
+        setImagePageSrc(url);
+      }
+    },
+    [dirHandle],
+  );
+
   const loadVideo = useCallback(
     async (path: string, shouldLoop: boolean) => {
       if (!dirHandle || !path) {
         setVideoSrc(null);
         return;
       }
+      setImagePageSrc(null);
       const url = await createObjectUrl(dirHandle, path);
       if (url) {
         urlCache.current.push(url);
@@ -101,7 +156,7 @@ export default function PlayerPreview() {
 
   const updateOverlays = useCallback(
     async (node: FmvProjectNode, currentPhase: PlayerPhase) => {
-      if (node.type !== 'VideoContext') {
+      if (!isFlowContextType(node.type)) {
         setOverlayImages([]);
         setOverlayTexts([]);
         return;
@@ -140,13 +195,33 @@ export default function PlayerPreview() {
         setStatus(`节点不存在: ${nodeId}`);
         return;
       }
+      imageAdvanceLock.current = false;
       if (node.type === 'End') {
         setCurrentNodeId(nodeId);
         setPhase('main');
         setShowChoices(false);
         setVideoSrc(null);
+        setImagePageSrc(null);
         await syncNodeAudio(node, 'main');
         setStatus('到达结束节点');
+        return;
+      }
+      if (isImagePageNodeType(node.type)) {
+        setCurrentNodeId(nodeId);
+        setPhase('main');
+        setVideoSrc(null);
+        setStatus(`${node.type === 'ImageContext' ? '图片上下文' : '图片'}: ${(node.data as { title?: string }).title ?? node.type}`);
+        await loadImagePage(node);
+        await updateOverlays(node, 'main');
+        await syncNodeAudio(node, 'main');
+        if (node.type === 'ImageContext') {
+          const ctx = buildContextNode(project, node);
+          setShowChoices(contextHasInteractiveBlocks(ctx));
+        } else {
+          setShowChoices(false);
+          setOverlayImages([]);
+          setOverlayTexts([]);
+        }
         return;
       }
       if (node.type !== 'Video' && node.type !== 'VideoContext') {
@@ -154,6 +229,7 @@ export default function PlayerPreview() {
         setPhase('main');
         setShowChoices(false);
         setVideoSrc(null);
+        setImagePageSrc(null);
         await syncNodeAudio(node, 'main');
         const next = resolveNextAfterVideo(project, node);
         if (next) await playNode(next);
@@ -163,6 +239,7 @@ export default function PlayerPreview() {
       setCurrentNodeId(nodeId);
       setPhase('main');
       setShowChoices(false);
+      setImagePageSrc(null);
       setStatus(`播放: ${(node.data as { title?: string }).title ?? node.type}`);
 
       const mainPath = getMainVideo(node);
@@ -174,12 +251,48 @@ export default function PlayerPreview() {
         setShowChoices(true);
       }
     },
-    [project, loadVideo, updateOverlays, syncNodeAudio],
+    [project, loadVideo, loadImagePage, updateOverlays, syncNodeAudio],
   );
+
+  const advanceFromImage = useCallback(async () => {
+    if (imageAdvanceLock.current) return;
+    imageAdvanceLock.current = true;
+    const node = getNodeById(project, currentNodeId);
+    if (!node || !isImagePageNodeType(node.type)) {
+      imageAdvanceLock.current = false;
+      return;
+    }
+    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(project, node))) {
+      imageAdvanceLock.current = false;
+      return;
+    }
+    const next = resolveNextAfterVideo(project, node);
+    imageAdvanceLock.current = false;
+    if (next) {
+      await playNode(next);
+    } else {
+      setStatus('播放结束');
+    }
+  }, [project, currentNodeId, playNode]);
+
+  const advanceFromImageRef = useRef(advanceFromImage);
+  advanceFromImageRef.current = advanceFromImage;
+
+  useEffect(() => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || !isImagePageNodeType(node.type) || !imagePageSrc) return;
+    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(project, node))) return;
+    const mode = getImageAdvanceMode(node);
+    if (!imageAdvanceOnAuto(mode)) return;
+    const timer = window.setTimeout(() => {
+      void advanceFromImageRef.current();
+    }, getImageAutoAdvanceMs(node));
+    return () => window.clearTimeout(timer);
+  }, [project, currentNodeId, imagePageSrc]);
 
   useEffect(() => {
     const entry = resolveEntryNodeId(project);
-    playNode(entry);
+    void playNode(entry);
     return () => revokeUrls();
   }, []);
 
@@ -212,7 +325,7 @@ export default function PlayerPreview() {
 
   const handleChoice = useCallback(
     async (block: FmvProjectNode) => {
-      if (!canShowVideoBlock(block, inventory, ownedItems)) return;
+      if (!canShowInteractiveBlock(block, inventory, ownedItems)) return;
 
       const click = resolveClickSoundForBlock(block, project);
       if (click && dirHandle) {
@@ -237,9 +350,11 @@ export default function PlayerPreview() {
 
   const visibleBlocks = useMemo(() => {
     const node = getNodeById(project, currentNodeId);
-    if (!node || node.type !== 'VideoContext') return [];
+    if (!node || !isFlowContextType(node.type) || !showChoices) return [];
     const ctx = buildContextNode(project, node);
-    return ctx.blocks.videoBlocks.filter((b) => canShowVideoBlock(b, inventory, ownedItems));
+    return [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
+      canShowInteractiveBlock(b, inventory, ownedItems),
+    );
   }, [project, currentNodeId, inventory, ownedItems, showChoices]);
 
   return (
@@ -265,7 +380,23 @@ export default function PlayerPreview() {
         <span className="player-status">{status}</span>
       </header>
 
-      <div className="player-stage">
+      <div
+        className={`player-stage ${imageClickAdvance ? 'player-stage-clickable' : ''}`}
+        style={imagePageSrc ? { backgroundColor: imagePageBg } : undefined}
+        onClick={imageClickAdvance ? () => void advanceFromImage() : undefined}
+        onKeyDown={
+          imageClickAdvance
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  void advanceFromImage();
+                }
+              }
+            : undefined
+        }
+        role={imageClickAdvance ? 'button' : undefined}
+        tabIndex={imageClickAdvance ? 0 : undefined}
+      >
         {videoSrc ? (
           <video
             ref={videoRef}
@@ -276,6 +407,14 @@ export default function PlayerPreview() {
             playsInline
             loop={loop}
             onEnded={loop ? undefined : handleEnded}
+          />
+        ) : imagePageSrc ? (
+          <KenBurnsImage
+            key={imagePageSrc}
+            src={imagePageSrc}
+            fit={imagePageFit}
+            backgroundColor={imagePageBg}
+            kenBurns={imagePageKenBurns}
           />
         ) : (
           <div className="player-placeholder">无视频 / 已结束</div>
@@ -319,6 +458,28 @@ export default function PlayerPreview() {
           })}
           {showChoices &&
             visibleBlocks.map((block) => {
+              if (block.type === 'HotspotBlock') {
+                const d = block.data as {
+                  label?: string;
+                  hotspotRect?: { x: number; y: number; width: number; height: number };
+                };
+                const rect = d.hotspotRect ?? { x: 0.3, y: 0.3, width: 0.2, height: 0.2 };
+                return (
+                  <button
+                    key={block.id}
+                    type="button"
+                    className="hotspot-button"
+                    title={d.label ?? '热区'}
+                    style={{
+                      left: `${rect.x * 100}%`,
+                      top: `${rect.y * 100}%`,
+                      width: `${rect.width * 100}%`,
+                      height: `${rect.height * 100}%`,
+                    }}
+                    onClick={() => handleChoice(block)}
+                  />
+                );
+              }
               const d = block.data as {
                 decisionText?: string;
                 buttonRect?: { x: number; y: number; width: number; height: number };
