@@ -1,5 +1,5 @@
 import type { AudioEmbeddedBlock, FmvProjectNode } from '../types/project';
-import type { PlayerPhase } from './runtimeEngine';
+import { matchesShowTiming, type ShowTimingContext } from './runtimeEngine';
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -9,14 +9,8 @@ export function getNodeAudioBlocks(node: FmvProjectNode): AudioEmbeddedBlock[] {
   return (node.data as { audioBlocks?: AudioEmbeddedBlock[] }).audioBlocks ?? [];
 }
 
-export function filterAudioBlocks(blocks: AudioEmbeddedBlock[], phase: PlayerPhase): AudioEmbeddedBlock[] {
-  return blocks.filter((block) => {
-    const timing = block.data.showTiming ?? 'onStart';
-    if (timing === 'always') return true;
-    if (timing === 'onStart' && phase === 'main') return true;
-    if (timing === 'onIdle' && phase === 'idle') return true;
-    return false;
-  });
+export function filterAudioBlocks(blocks: AudioEmbeddedBlock[], ctx: ShowTimingContext): AudioEmbeddedBlock[] {
+  return blocks.filter((block) => matchesShowTiming(block.data.showTiming, ctx));
 }
 
 export interface ActiveAudioHandle {

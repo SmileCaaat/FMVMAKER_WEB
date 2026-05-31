@@ -99,6 +99,7 @@ body {
 .player-overlay-viewport {
   position: absolute;
   inset: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -137,6 +138,74 @@ body {
 .choice-button {
   border: none;
   cursor: pointer;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    filter 0.2s ease,
+    background-color 0.2s ease;
+  will-change: transform;
+}
+
+.choice-button-enter {
+  animation: choice-button-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.choice-button--lift:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+.choice-button--lift:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.choice-button--glow:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 8px 28px rgba(59, 130, 246, 0.35),
+    0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+.choice-button--glow:active {
+  transform: scale(0.98);
+}
+
+.choice-button--pulse {
+  animation:
+    choice-button-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    choice-button-pulse 2.4s ease-in-out 0.5s infinite;
+}
+
+.choice-button--pulse:hover {
+  animation-play-state: paused;
+  transform: translateY(-2px) scale(1.02);
+}
+
+@keyframes choice-button-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes choice-button-pulse {
+  0%,
+  100% {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  }
 }
 
 .hotspot-button {
@@ -220,10 +289,18 @@ body {
   font-weight: 600;
   background: #dc2626;
   color: #fff;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .failed-action-btn:hover {
   background: #b91c1c;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.4);
+}
+
+.failed-action-btn:active {
+  transform: scale(0.98);
 }
 
 .end-panel {
@@ -313,8 +390,16 @@ body {
   font-weight: 600;
   background: #16a34a;
   color: #fff;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .end-action-btn:hover {
   background: #15803d;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.4);
+}
+
+.end-action-btn:active {
+  transform: scale(0.98);
 }

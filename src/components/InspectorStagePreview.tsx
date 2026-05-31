@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ButtonStyle, RectPercent } from '../types/project';
+import { buildChoiceButtonStyle, resolveButtonMotion } from '../lib/buttonStyleRuntime';
 import { scaleOverlayFontSize } from '../lib/overlayLayout';
+import { cn } from '@/lib/utils';
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -142,7 +144,18 @@ export default function InspectorStagePreview({
   const scaledButtonFontSize = scaleOverlayFontSize(buttonStyle?.fontSize ?? 16, stageHeight);
 
   const style = buttonStyle ?? {};
+  const motion = resolveButtonMotion(style);
   const canResize = mode !== 'text';
+  const previewButtonStyle =
+    mode === 'button'
+      ? {
+          ...buildChoiceButtonStyle(style, scaledButtonFontSize),
+          left: toPercent(rect.x),
+          top: toPercent(rect.y),
+          width: toPercent(rect.width),
+          height: toPercent(rect.height),
+        }
+      : null;
 
   return (
     <div className="inspector-preview">
@@ -189,19 +202,10 @@ export default function InspectorStagePreview({
           </div>
         )}
 
-        {mode === 'button' && (
+        {mode === 'button' && previewButtonStyle && (
           <div
-            className="inspector-preview-item inspector-preview-button"
-            style={{
-              left: toPercent(rect.x),
-              top: toPercent(rect.y),
-              width: toPercent(rect.width),
-              height: toPercent(rect.height),
-              backgroundColor: style.backgroundColor ?? '#2563eb',
-              color: style.color ?? '#ffffff',
-              borderRadius: style.borderRadius ?? 8,
-              fontSize: scaledButtonFontSize,
-            }}
+            className={cn('inspector-preview-item inspector-preview-button', motion !== 'none' && `choice-button--${motion}`)}
+            style={previewButtonStyle}
             onPointerDown={(event) => beginDrag('move', event)}
           >
             {buttonLabel || '选项'}

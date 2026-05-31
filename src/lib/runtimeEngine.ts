@@ -1,9 +1,36 @@
-import type { FmvProject, FmvProjectNode, InventoryItem } from '../types/project';
+import type { ContextEmbeddedBlock, FmvProject, FmvProjectNode, InventoryItem } from '../types/project';
 import { getBlocksForContext, getFlowTarget } from './projectSync';
 import { isFlowContextType, isImagePageNodeType } from './contextNodeTypes';
 import { getBlockVariableConditions, satisfiesVariableConditions } from './variableRuntime';
 
 export type PlayerPhase = 'main' | 'idle' | 'ended';
+
+export type ShowTiming = 'onStart' | 'onIdle' | 'always';
+
+/** 叠加层 / 内嵌音频的显示时机上下文 */
+export interface ShowTimingContext {
+  phase: PlayerPhase;
+  /** 选项按钮 / 热区是否已显示（分支交互阶段） */
+  showChoices: boolean;
+}
+
+/**
+ * onStart：主视频阶段且尚未进入分支 UI
+ * onIdle：idle 微动阶段，或主视频结束 / 循环主视频 / ImageContext 已显示分支 UI
+ * always：始终显示
+ */
+export function matchesShowTiming(
+  timing: ShowTiming | string | undefined,
+  ctx: ShowTimingContext,
+): boolean {
+  const t = timing ?? 'onStart';
+  if (t === 'always') return true;
+  const inMainPlayback = ctx.phase === 'main' && !ctx.showChoices;
+  const inBranchPhase = ctx.phase === 'idle' || (ctx.phase === 'main' && ctx.showChoices);
+  if (t === 'onStart') return inMainPlayback;
+  if (t === 'onIdle') return inBranchPhase;
+  return false;
+}
 
 export interface RuntimeContextNode {
   node: FmvProjectNode;
@@ -30,8 +57,20 @@ export function getNodeById(project: FmvProject, id: string | null): FmvProjectN
 export function buildContextNode(
   project: FmvProject,
   node: FmvProjectNode,
+  embeddedBlocks?: ContextEmbeddedBlock[],
 ): RuntimeContextNode {
-  const blocks = getBlocksForContext(node.id, project.nodes, project.edges);
+  let blocks = getBlocksForContext(node.id, project.nodes, project.edges);
+  if (blocks.length === 0 && embeddedBlocks?.length) {
+    blocks = embeddedBlocks.map(
+      (block) =>
+        ({
+          id: block.id,
+          type: block.type,
+          position: { x: 0, y: 0 },
+          data: block.data,
+        }) as FmvProjectNode,
+    );
+  }
   return {
     node,
     blocks: {
@@ -68,12 +107,45 @@ export function isLoopingMain(node: FmvProjectNode): boolean {
   return Boolean((node.data as { isLooping?: boolean }).isLooping);
 }
 
-export function shouldShowChoicesOnStart(node: FmvProjectNode, phase: PlayerPhase): boolean {
-  if (node.type === 'ImageContext') return phase === 'main';
+export function shouldShowChoicesOnStart(
+  node: FmvProjectNode,
+  phase: PlayerPhase,
+  hasInteractiveBlocks = false,
+): boolean {
+  if (node.type === 'ImageContext') return phase === 'main' && hasInteractiveBlocks;
   if (node.type !== 'VideoContext') return false;
   if (phase === 'idle') return true;
   if (phase === 'main' && isLoopingMain(node)) return true;
   return false;
+}
+
+export function resolveBranchUiVisible(
+  node: FmvProjectNode,
+  phase: PlayerPhase,
+  endChoicesRevealed: boolean,
+  hasInteractiveBlocks: boolean,
+): boolean {
+  if (!isFlowContextType(node.type)) return false;
+  if (shouldShowChoicesOnStart(node, phase, hasInteractiveBlocks)) return true;
+  if (endChoicesRevealed && node.type === 'VideoContext') return true;
+  return false;
+}
+
+export function buildShowTimingContext(
+  node: FmvProjectNode,
+  phase: PlayerPhase,
+  endChoicesRevealed: boolean,
+  project: FmvProject,
+  embeddedBlocks?: ContextEmbeddedBlock[],
+): ShowTimingContext {
+  const ctx = buildContextNode(project, node, embeddedBlocks);
+  const showChoices = resolveBranchUiVisible(
+    node,
+    phase,
+    endChoicesRevealed,
+    contextHasInteractiveBlocks(ctx),
+  );
+  return { phase, showChoices };
 }
 
 export function shouldShowChoicesOnEnd(node: FmvProjectNode, phase: PlayerPhase): boolean {
@@ -170,16 +242,13 @@ export function applyBlockClick(
 
 export function filterOverlayBlocks(
   blocks: FmvProjectNode[],
-  phase: PlayerPhase,
+  ctx: ShowTimingContext,
   kind: 'ImageBlock' | 'TextBlock',
 ): FmvProjectNode[] {
   return blocks.filter((b) => {
     if (b.type !== kind) return false;
-    const timing = (b.data as { showTiming?: string }).showTiming ?? 'onStart';
-    if (timing === 'always') return true;
-    if (timing === 'onStart' && phase === 'main') return true;
-    if (timing === 'onIdle' && phase === 'idle') return true;
-    return false;
+    const timing = (b.data as { showTiming?: ShowTiming }).showTiming;
+    return matchesShowTiming(timing, ctx);
   });
 }
 

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createObjectUrl } from '../lib/fileSystem';
 import { playOneShotSound, resolveClickSoundForBlock } from '../lib/buttonClickRuntime';
+import {
+  buildChoiceButtonStyle,
+  getChoiceButtonClassName,
+  getChoiceButtonEnterDelay,
+} from '../lib/buttonStyleRuntime';
 import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLayout';
 import {
   filterAudioBlocks,
@@ -12,17 +17,19 @@ import {
 import {
   applyBlockClick,
   buildContextNode,
+  buildShowTimingContext,
   canShowInteractiveBlock,
   contextHasInteractiveBlocks,
   filterOverlayBlocks,
   getNodeById,
   hasIdleLoop,
-  isLoopingMain,
   isMediaPageNode,
+  resolveBranchUiVisible,
   resolveEntryNodeId,
   resolveNextAfterVideo,
   shouldShowChoicesOnEnd,
   type PlayerPhase,
+  type ShowTimingContext,
 } from '../lib/runtimeEngine';
 import { isFlowContextType, isImagePageNodeType } from '../lib/contextNodeTypes';
 import {
@@ -58,26 +65,37 @@ import { EMPTY_STAGE_MEDIA, hasVisibleStageMedia } from '../lib/stageMediaRuntim
 import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
 import { useProjectStore } from '../store/useProjectStore';
 import PlayerStageMedia, { type PlayerStageMediaHandle } from './player/PlayerStageMedia';
-import type { FmvProjectNode, InventoryItem } from '../types/project';
+import type { ContextEmbeddedBlock, FmvProjectNode, InventoryItem } from '../types/project';
 
 export default function PlayerPreview() {
   const dirHandle = useProjectStore((s) => s.dirHandle);
   const getProjectJson = useProjectStore((s) => s.getProjectJson);
   const setMode = useProjectStore((s) => s.setMode);
   const nodes = useProjectStore((s) => s.nodes);
+  const edges = useProjectStore((s) => s.edges);
   const buttonClickSound = useProjectStore((s) => s.buttonClickSound);
   const buttonClickSoundVolume = useProjectStore((s) => s.buttonClickSoundVolume);
 
   const project = useMemo(
     () => getProjectJson(),
-    [getProjectJson, nodes, buttonClickSound, buttonClickSoundVolume],
+    [getProjectJson, nodes, edges, buttonClickSound, buttonClickSoundVolume],
+  );
+
+  const getEmbeddedBlocks = useCallback(
+    (contextId: string | null | undefined): ContextEmbeddedBlock[] | undefined => {
+      if (!contextId) return undefined;
+      const flowNode = nodes.find((n) => n.id === contextId);
+      if (!flowNode || !isFlowContextType(flowNode.type as string)) return undefined;
+      return (flowNode.data as { blocks?: ContextEmbeddedBlock[] }).blocks;
+    },
+    [nodes],
   );
 
   const [currentNodeId, setCurrentNodeId] = useState<string | null>(null);
   const [phase, setPhase] = useState<PlayerPhase>('main');
   const [stageBackground, setStageBackground] = useState('#000000');
   const [mediaRevision, setMediaRevision] = useState(0);
-  const [showChoices, setShowChoices] = useState(false);
+  const [endChoicesRevealed, setEndChoicesRevealed] = useState(false);
   const [overlayImages, setOverlayImages] = useState<FmvProjectNode[]>([]);
   const [overlayTexts, setOverlayTexts] = useState<FmvProjectNode[]>([]);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
@@ -104,15 +122,33 @@ export default function PlayerPreview() {
     [project.nodes],
   );
 
+  const phaseRef = useRef(phase);
+  const currentNodeIdRef = useRef(currentNodeId);
+  const endChoicesRevealedRef = useRef(endChoicesRevealed);
+  phaseRef.current = phase;
+  currentNodeIdRef.current = currentNodeId;
+  endChoicesRevealedRef.current = endChoicesRevealed;
+
   const currentNode = useMemo(
     () => getNodeById(project, currentNodeId),
     [project, currentNodeId],
   );
 
+  const branchUiVisible = useMemo(() => {
+    if (!currentNode || !isFlowContextType(currentNode.type)) return false;
+    const ctx = buildContextNode(project, currentNode, getEmbeddedBlocks(currentNode.id));
+    return resolveBranchUiVisible(
+      currentNode,
+      phase,
+      endChoicesRevealed,
+      contextHasInteractiveBlocks(ctx),
+    );
+  }, [project, currentNode, phase, endChoicesRevealed, getEmbeddedBlocks]);
+
   const imagePageInteractive = useMemo(() => {
     if (!currentNode || !isFlowContextType(currentNode.type)) return false;
-    return contextHasInteractiveBlocks(buildContextNode(project, currentNode));
-  }, [project, currentNode]);
+    return contextHasInteractiveBlocks(buildContextNode(project, currentNode, getEmbeddedBlocks(currentNode.id)));
+  }, [project, currentNode, getEmbeddedBlocks]);
 
   const hasCurrentImageMedia = useMemo(() => {
     void mediaRevision;
@@ -133,12 +169,12 @@ export default function PlayerPreview() {
   }, []);
 
   const syncNodeAudio = useCallback(
-    async (node: FmvProjectNode, currentPhase: PlayerPhase) => {
+    async (node: FmvProjectNode, timingCtx: ShowTimingContext) => {
       if (!dirHandle) {
         stopActiveAudios(activeAudios.current);
         return;
       }
-      const blocks = filterAudioBlocks(getNodeAudioBlocks(node), currentPhase);
+      const blocks = filterAudioBlocks(getNodeAudioBlocks(node), timingCtx);
       await playAudioBlocks(blocks, async (path) => {
         const url = await createObjectUrl(dirHandle, path);
         if (url) urlCache.current.push(url);
@@ -186,15 +222,15 @@ export default function PlayerPreview() {
   );
 
   const updateOverlays = useCallback(
-    async (node: FmvProjectNode, currentPhase: PlayerPhase) => {
+    async (node: FmvProjectNode, timingCtx: ShowTimingContext) => {
       if (!isFlowContextType(node.type)) {
         setOverlayImages([]);
         setOverlayTexts([]);
         return;
       }
-      const ctx = buildContextNode(project, node);
-      const imgs = filterOverlayBlocks(ctx.blocks.imageBlocks, currentPhase, 'ImageBlock');
-      const texts = filterOverlayBlocks(ctx.blocks.textBlocks, currentPhase, 'TextBlock');
+      const ctx = buildContextNode(project, node, getEmbeddedBlocks(node.id));
+      const imgs = filterOverlayBlocks(ctx.blocks.imageBlocks, timingCtx, 'ImageBlock');
+      const texts = filterOverlayBlocks(ctx.blocks.textBlocks, timingCtx, 'TextBlock');
       setOverlayImages(imgs);
       setOverlayTexts(texts);
 
@@ -212,7 +248,7 @@ export default function PlayerPreview() {
       }
       setImageUrls(urls);
     },
-    [project, dirHandle],
+    [project, dirHandle, getEmbeddedBlocks],
   );
 
   const playNode = useCallback(
@@ -227,6 +263,7 @@ export default function PlayerPreview() {
         return;
       }
       imageAdvanceLock.current = false;
+      setEndChoicesRevealed(false);
       const fromNode = getNodeById(project, currentNodeId);
       if (getNodeVariableEffects(node)?.length) {
         applyVariableEffects(getNodeVariableEffects(node), variablesRef.current);
@@ -235,37 +272,35 @@ export default function PlayerPreview() {
       if (node.type === 'End') {
         setCurrentNodeId(nodeId);
         setPhase('main');
-        setShowChoices(false);
+        setEndChoicesRevealed(false);
         setOverlayImages([]);
         setOverlayTexts([]);
         await applyStageForNode(node, fromNode, 'main');
-        await syncNodeAudio(node, 'main');
+        await syncNodeAudio(node, { phase: 'main', showChoices: false });
         setStatus(`结局: ${getEndData(node).title ?? 'End'}`);
         return;
       }
       if (node.type === 'Failed') {
         setCurrentNodeId(nodeId);
         setPhase('main');
-        setShowChoices(false);
+        setEndChoicesRevealed(false);
         setOverlayImages([]);
         setOverlayTexts([]);
         await applyStageForNode(node, fromNode, 'main');
-        await syncNodeAudio(node, 'main');
+        await syncNodeAudio(node, { phase: 'main', showChoices: false });
         setStatus(`失败: ${getFailedData(node).title ?? 'Failed'}`);
         return;
       }
       if (isImagePageNodeType(node.type)) {
         setCurrentNodeId(nodeId);
         setPhase('main');
+        setEndChoicesRevealed(false);
         setStatus(`${node.type === 'ImageContext' ? '图片上下文' : '图片'}: ${(node.data as { title?: string }).title ?? node.type}`);
         await applyStageForNode(node, fromNode, 'main');
-        await updateOverlays(node, 'main');
-        await syncNodeAudio(node, 'main');
-        if (node.type === 'ImageContext') {
-          const ctx = buildContextNode(project, node);
-          setShowChoices(contextHasInteractiveBlocks(ctx));
-        } else {
-          setShowChoices(false);
+        const imageTiming = buildShowTimingContext(node, 'main', false, project, getEmbeddedBlocks(node.id));
+        await updateOverlays(node, imageTiming);
+        await syncNodeAudio(node, imageTiming);
+        if (node.type !== 'ImageContext') {
           setOverlayImages([]);
           setOverlayTexts([]);
         }
@@ -274,8 +309,8 @@ export default function PlayerPreview() {
       if (node.type !== 'Video' && node.type !== 'VideoContext') {
         setCurrentNodeId(nodeId);
         setPhase('main');
-        setShowChoices(false);
-        await syncNodeAudio(node, 'main');
+        setEndChoicesRevealed(false);
+        await syncNodeAudio(node, { phase: 'main', showChoices: false });
         const next = resolveNextAfterVideo(project, node);
         if (next) await playNode(next);
         return;
@@ -283,18 +318,15 @@ export default function PlayerPreview() {
 
       setCurrentNodeId(nodeId);
       setPhase('main');
-      setShowChoices(false);
+      setEndChoicesRevealed(false);
       setStatus(`播放: ${(node.data as { title?: string }).title ?? node.type}`);
 
       await applyStageForNode(node, fromNode, 'main');
-      await updateOverlays(node, 'main');
-      await syncNodeAudio(node, 'main');
-
-      if (node.type === 'VideoContext' && isLoopingMain(node)) {
-        setShowChoices(true);
-      }
+      const videoTiming = buildShowTimingContext(node, 'main', false, project, getEmbeddedBlocks(node.id));
+      await updateOverlays(node, videoTiming);
+      await syncNodeAudio(node, videoTiming);
     },
-    [project, currentNodeId, applyStageForNode, updateOverlays, syncNodeAudio, bumpVariables],
+    [project, currentNodeId, applyStageForNode, updateOverlays, syncNodeAudio, bumpVariables, getEmbeddedBlocks],
   );
 
   const resetPlayerInventory = useCallback(() => {
@@ -386,7 +418,7 @@ export default function PlayerPreview() {
       imageAdvanceLock.current = false;
       return;
     }
-    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(project, node))) {
+    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(project, node, getEmbeddedBlocks(node.id)))) {
       imageAdvanceLock.current = false;
       return;
     }
@@ -405,7 +437,7 @@ export default function PlayerPreview() {
   useEffect(() => {
     const node = getNodeById(project, currentNodeId);
     if (!node || !isImagePageNodeType(node.type) || !hasCurrentImageMedia) return;
-    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(project, node))) return;
+    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(project, node, getEmbeddedBlocks(node.id)))) return;
     const mode = getImageAdvanceMode(node);
     if (!imageAdvanceOnAuto(mode)) return;
     const timer = window.setTimeout(() => {
@@ -433,20 +465,26 @@ export default function PlayerPreview() {
   }, []);
 
   const handleEnded = useCallback(async () => {
-    const node = getNodeById(project, currentNodeId);
+    const node = getNodeById(project, currentNodeIdRef.current);
     if (!node) return;
+    const currentPhase = phaseRef.current;
+    const embedded = getEmbeddedBlocks(node.id);
 
-    if (phase === 'main' && hasIdleLoop(node)) {
+    if (currentPhase === 'main' && hasIdleLoop(node)) {
       setPhase('idle');
+      setEndChoicesRevealed(false);
+      const idleTiming = buildShowTimingContext(node, 'idle', false, project, embedded);
       await applyStageForNode(node, node, 'idle', 'internal');
-      await updateOverlays(node, 'idle');
-      await syncNodeAudio(node, 'idle');
-      setShowChoices(true);
+      await updateOverlays(node, idleTiming);
+      await syncNodeAudio(node, idleTiming);
       return;
     }
 
-    if (node.type === 'VideoContext' && shouldShowChoicesOnEnd(node, phase)) {
-      setShowChoices(true);
+    if (node.type === 'VideoContext' && shouldShowChoicesOnEnd(node, currentPhase)) {
+      setEndChoicesRevealed(true);
+      const endTiming = buildShowTimingContext(node, currentPhase, true, project, embedded);
+      await updateOverlays(node, endTiming);
+      await syncNodeAudio(node, endTiming);
       return;
     }
 
@@ -456,7 +494,7 @@ export default function PlayerPreview() {
     } else {
       setStatus('播放结束');
     }
-  }, [project, currentNodeId, phase, applyStageForNode, updateOverlays, playNode, syncNodeAudio]);
+  }, [project, applyStageForNode, updateOverlays, playNode, syncNodeAudio, getEmbeddedBlocks]);
 
   const handleChoice = useCallback(
     async (block: FmvProjectNode) => {
@@ -482,7 +520,7 @@ export default function PlayerPreview() {
           return m;
         });
       }
-      setShowChoices(false);
+      setEndChoicesRevealed(false);
       if (dest) await playNode(dest);
     },
     [project, dirHandle, inventory, ownedItems, playNode, bumpVariables],
@@ -490,12 +528,12 @@ export default function PlayerPreview() {
 
   const visibleBlocks = useMemo(() => {
     const node = getNodeById(project, currentNodeId);
-    if (!node || !isFlowContextType(node.type) || !showChoices) return [];
-    const ctx = buildContextNode(project, node);
+    if (!node || !isFlowContextType(node.type) || !branchUiVisible) return [];
+    const ctx = buildContextNode(project, node, getEmbeddedBlocks(node.id));
     return [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
       canShowInteractiveBlock(b, inventory, ownedItems, variablesRef.current),
     );
-  }, [project, currentNodeId, inventory, ownedItems, showChoices, variablesTick]);
+  }, [project, currentNodeId, inventory, ownedItems, branchUiVisible, getEmbeddedBlocks, variablesTick]);
 
   return (
     <div className="player">
@@ -630,7 +668,7 @@ export default function PlayerPreview() {
               </div>
             );
           })}
-          {showChoices &&
+          {branchUiVisible &&
             visibleBlocks.map((block) => {
               if (block.type === 'HotspotBlock') {
                 const d = block.data as {
@@ -657,24 +695,23 @@ export default function PlayerPreview() {
               const d = block.data as {
                 decisionText?: string;
                 buttonRect?: { x: number; y: number; width: number; height: number };
-                buttonStyle?: { backgroundColor?: string; color?: string; borderRadius?: number; fontSize?: number };
+                buttonStyle?: import('../types/project').ButtonStyle;
               };
               const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
               const style = d.buttonStyle ?? {};
+              const choiceIndex = visibleBlocks.slice(0, visibleBlocks.indexOf(block)).filter((b) => b.type === 'VideoBlock').length;
               return (
                 <button
                   key={block.id}
                   type="button"
-                  className="choice-button"
+                  className={getChoiceButtonClassName(style)}
                   style={{
                     left: `${rect.x * 100}%`,
                     top: `${rect.y * 100}%`,
                     width: `${rect.width * 100}%`,
                     height: `${rect.height * 100}%`,
-                    backgroundColor: style.backgroundColor ?? '#2563eb',
-                    color: style.color ?? '#fff',
-                    borderRadius: style.borderRadius ?? 8,
-                    fontSize: scaleOverlayFontSize(style.fontSize ?? 16, overlayFrameHeight),
+                    ...buildChoiceButtonStyle(style, scaleOverlayFontSize(style.fontSize ?? 16, overlayFrameHeight)),
+                    animationDelay: getChoiceButtonEnterDelay(choiceIndex),
                   }}
                   onClick={() => handleChoice(block)}
                 >

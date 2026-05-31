@@ -27,16 +27,18 @@ import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLa
 import {
   applyBlockClick,
   buildContextNode,
+  buildShowTimingContext,
   canShowInteractiveBlock,
   contextHasInteractiveBlocks,
   filterOverlayBlocks,
   getNodeById,
   hasIdleLoop,
-  isLoopingMain,
+  resolveBranchUiVisible,
   resolveEntryNodeId,
   resolveNextAfterVideo,
   shouldShowChoicesOnEnd,
   type PlayerPhase,
+  type ShowTimingContext,
 } from '../lib/runtimeEngine';
 import {
   filterAudioBlocks,
@@ -45,6 +47,7 @@ import {
   type ActiveAudioHandle,
 } from '../lib/nodeAudioRuntime';
 import { playOneShotSound, resolveClickSoundForBlock } from '../lib/buttonClickRuntime';
+import { applyChoiceButtonDom } from '../lib/buttonStyleRuntime';
 import { StageMediaController } from '../lib/stageMediaController';
 import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
 import {
@@ -93,7 +96,7 @@ class StandalonePlayer {
   private statusEl: HTMLElement;
   private currentNodeId: string | null = null;
   private phase: PlayerPhase = 'main';
-  private showChoices = false;
+  private endChoicesRevealed = false;
   private inventory = new Set<string>();
   private ownedItems = new Map<string, InventoryItem & { wasUsed?: boolean }>();
   private variables = new Map<string, number>();
@@ -348,13 +351,25 @@ class StandalonePlayer {
     this.stageEl.classList.remove('player-stage-clickable');
   }
 
+  private isBranchUiVisible(node: FmvProjectNode): boolean {
+    const ctx = buildContextNode(this.project, node);
+    return resolveBranchUiVisible(
+      node,
+      this.phase,
+      this.endChoicesRevealed,
+      contextHasInteractiveBlocks(ctx),
+    );
+  }
+
   private renderInteractiveBlocks(node: FmvProjectNode) {
-    if (!this.showChoices || !isFlowContextType(node.type)) return;
+    if (!this.isBranchUiVisible(node) || !isFlowContextType(node.type)) return;
 
     const ctx = buildContextNode(this.project, node);
     const blocks = [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
       canShowInteractiveBlock(b, this.inventory, this.ownedItems, this.variables),
     );
+
+    let choiceIndex = 0;
 
     for (const block of blocks) {
       if (block.type === 'HotspotBlock') {
@@ -379,34 +394,31 @@ class StandalonePlayer {
       const d = block.data as {
         decisionText?: string;
         buttonRect?: { x: number; y: number; width: number; height: number };
-        buttonStyle?: { backgroundColor?: string; color?: string; borderRadius?: number; fontSize?: number };
+        buttonStyle?: import('../types/project').ButtonStyle;
       };
       const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
       const style = d.buttonStyle ?? {};
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'choice-button';
       btn.textContent = d.decisionText ?? '选项';
       btn.style.left = `${rect.x * 100}%`;
       btn.style.top = `${rect.y * 100}%`;
       btn.style.width = `${rect.width * 100}%`;
       btn.style.height = `${rect.height * 100}%`;
-      btn.style.backgroundColor = style.backgroundColor ?? '#2563eb';
-      btn.style.color = style.color ?? '#fff';
-      btn.style.borderRadius = `${style.borderRadius ?? 8}px`;
-      btn.style.fontSize = `${scaleOverlayFontSize(style.fontSize ?? 16, this.overlayFrameHeight)}px`;
+      applyChoiceButtonDom(btn, style, scaleOverlayFontSize(style.fontSize ?? 16, this.overlayFrameHeight), choiceIndex);
+      choiceIndex += 1;
       btn.onclick = () => void this.handleChoice(block);
       this.overlayEl.appendChild(btn);
     }
   }
 
-  private renderOverlays(node: FmvProjectNode, currentPhase: PlayerPhase) {
+  private renderOverlays(node: FmvProjectNode, timingCtx: ShowTimingContext) {
     this.clearOverlay();
     if (!isFlowContextType(node.type)) return;
 
     const ctx = buildContextNode(this.project, node);
-    const imgs = filterOverlayBlocks(ctx.blocks.imageBlocks, currentPhase, 'ImageBlock');
-    const texts = filterOverlayBlocks(ctx.blocks.textBlocks, currentPhase, 'TextBlock');
+    const imgs = filterOverlayBlocks(ctx.blocks.imageBlocks, timingCtx, 'ImageBlock');
+    const texts = filterOverlayBlocks(ctx.blocks.textBlocks, timingCtx, 'TextBlock');
 
     for (const img of imgs) {
       const d = img.data as { image?: string; x?: number; y?: number; width?: number; height?: number; opacity?: number };
@@ -438,8 +450,8 @@ class StandalonePlayer {
     this.renderInteractiveBlocks(node);
   }
 
-  private async syncNodeAudio(node: FmvProjectNode, currentPhase: PlayerPhase) {
-    const blocks = filterAudioBlocks(getNodeAudioBlocks(node), currentPhase);
+  private async syncNodeAudio(node: FmvProjectNode, timingCtx: ShowTimingContext) {
+    const blocks = filterAudioBlocks(getNodeAudioBlocks(node), timingCtx);
     await playAudioBlocks(blocks, (path) => mediaUrl(path), this.activeAudios);
   }
 
@@ -492,16 +504,17 @@ class StandalonePlayer {
     this.clearImageAdvance();
     this.hideFailedPanel();
     this.hideEndPanel();
+    this.endChoicesRevealed = false;
     applyVariableEffects(getNodeVariableEffects(node), this.variables);
 
     if (node.type === 'End') {
       this.currentNodeId = nodeId;
       this.phase = 'main';
-      this.showChoices = false;
+      this.endChoicesRevealed = false;
       this.clearOverlay();
       await this.applyStageForNode(node, fromNode, 'main');
       this.renderEndPanel(node);
-      await this.syncNodeAudio(node, 'main');
+      await this.syncNodeAudio(node, { phase: 'main', showChoices: false });
       this.setStatus(`结局: ${getEndData(node).title ?? 'End'}`);
       return;
     }
@@ -509,11 +522,11 @@ class StandalonePlayer {
     if (node.type === 'Failed') {
       this.currentNodeId = nodeId;
       this.phase = 'main';
-      this.showChoices = false;
+      this.endChoicesRevealed = false;
       this.clearOverlay();
       await this.applyStageForNode(node, fromNode, 'main');
       this.renderFailedPanel(node);
-      await this.syncNodeAudio(node, 'main');
+      await this.syncNodeAudio(node, { phase: 'main', showChoices: false });
       this.setStatus(`失败: ${getFailedData(node).title ?? 'Failed'}`);
       return;
     }
@@ -523,20 +536,15 @@ class StandalonePlayer {
       this.phase = 'main';
       this.setStatus(`${node.type === 'ImageContext' ? '图片上下文' : '图片'}: ${(node.data as { title?: string }).title ?? node.type}`);
       await this.applyStageForNode(node, fromNode, 'main');
-      this.renderOverlays(node, 'main');
-      await this.syncNodeAudio(node, 'main');
-      if (node.type === 'ImageContext') {
-        this.showChoices = contextHasInteractiveBlocks(buildContextNode(this.project, node));
-        this.renderOverlays(node, 'main');
-      } else {
-        this.showChoices = false;
-      }
+      const imageTiming = buildShowTimingContext(node, 'main', false, this.project);
+      this.renderOverlays(node, imageTiming);
+      await this.syncNodeAudio(node, imageTiming);
       this.setupImageAdvance(node);
       return;
     }
 
     if (node.type !== 'Video' && node.type !== 'VideoContext') {
-      await this.syncNodeAudio(node, 'main');
+      await this.syncNodeAudio(node, { phase: 'main', showChoices: false });
       const next = resolveNextAfterVideo(this.project, node);
       if (next) await this.playNode(next);
       return;
@@ -544,17 +552,13 @@ class StandalonePlayer {
 
     this.currentNodeId = nodeId;
     this.phase = 'main';
-    this.showChoices = false;
+    this.endChoicesRevealed = false;
     this.setStatus(`播放: ${(node.data as { title?: string }).title ?? node.type}`);
 
     await this.applyStageForNode(node, fromNode, 'main');
-    this.renderOverlays(node, 'main');
-    await this.syncNodeAudio(node, 'main');
-
-    if (node.type === 'VideoContext' && isLoopingMain(node)) {
-      this.showChoices = true;
-      this.renderOverlays(node, 'main');
-    }
+    const videoTiming = buildShowTimingContext(node, 'main', false, this.project);
+    this.renderOverlays(node, videoTiming);
+    await this.syncNodeAudio(node, videoTiming);
   }
 
   private async handleEnded() {
@@ -563,16 +567,19 @@ class StandalonePlayer {
 
     if (this.phase === 'main' && hasIdleLoop(node)) {
       this.phase = 'idle';
+      this.endChoicesRevealed = false;
+      const idleTiming = buildShowTimingContext(node, 'idle', false, this.project);
       await this.applyStageForNode(node, node, 'idle', 'internal');
-      this.showChoices = true;
-      this.renderOverlays(node, 'idle');
-      await this.syncNodeAudio(node, 'idle');
+      this.renderOverlays(node, idleTiming);
+      await this.syncNodeAudio(node, idleTiming);
       return;
     }
 
     if (node.type === 'VideoContext' && shouldShowChoicesOnEnd(node, this.phase)) {
-      this.showChoices = true;
-      this.renderOverlays(node, this.phase);
+      this.endChoicesRevealed = true;
+      const endTiming = buildShowTimingContext(node, this.phase, true, this.project);
+      this.renderOverlays(node, endTiming);
+      await this.syncNodeAudio(node, endTiming);
       return;
     }
 
@@ -602,7 +609,7 @@ class StandalonePlayer {
         this.ownedItems.set(giving, { id: giving, name: giving });
       }
     }
-    this.showChoices = false;
+    this.endChoicesRevealed = false;
     if (dest) await this.playNode(dest);
   }
 }

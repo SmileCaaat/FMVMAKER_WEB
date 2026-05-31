@@ -21,7 +21,7 @@ export function defaultEmbeddedBlockData(
         decisionText: '选项',
         destinationNodeId: '',
         buttonRect: { ...DEFAULT_BUTTON_RECT },
-        buttonStyle: { backgroundColor: '#2563eb', color: '#fff', borderRadius: 8, fontSize: 16 },
+        buttonStyle: { backgroundColor: '#2563eb', color: '#fff', borderRadius: 8, fontSize: 16, motion: 'lift' },
         buttonStylePresetId: 'preset_primary',
       };
     case 'HotspotBlock':

@@ -75,6 +75,7 @@ export function flowToProject(
   internalTransitionDurationMs?: number,
 ): FmvProject {
   const fmvNodes: FmvProjectNode[] = [];
+  const blockInEdgesFromFlow = edges.filter((e) => e.targetHandle === 'block-in');
   const fmvEdges: FmvProjectEdge[] = edges
     .filter((e) => e.targetHandle !== 'block-in')
     .map((e) => ({
@@ -84,6 +85,7 @@ export function flowToProject(
       sourceHandle: e.sourceHandle ?? null,
       targetHandle: e.targetHandle ?? null,
     }));
+  const expandedBlockIds = new Set<string>();
 
   for (const n of nodes) {
     const raw = n.data as (VideoContextNodeData | ImageContextNodeData) & {
@@ -105,6 +107,7 @@ export function flowToProject(
     if (isFlowContextType(n.type) && blocks?.length) {
       let offsetY = n.position.y + 100;
       for (const block of blocks) {
+        expandedBlockIds.add(block.id);
         fmvNodes.push({
           id: block.id,
           type: block.type,
@@ -120,6 +123,28 @@ export function flowToProject(
         });
         offsetY += 72;
       }
+    }
+  }
+
+  for (const edge of blockInEdgesFromFlow) {
+    if (expandedBlockIds.has(edge.source)) continue;
+    const blockNode = nodes.find((node) => node.id === edge.source);
+    if (blockNode && BLOCK_TYPES.has(blockNode.type as FmvNodeType) && !fmvNodes.some((node) => node.id === blockNode.id)) {
+      fmvNodes.push({
+        id: blockNode.id,
+        type: blockNode.type as FmvNodeType,
+        position: blockNode.position,
+        data: blockNode.data as FmvProjectNode['data'],
+      });
+    }
+    if (!fmvEdges.some((e) => e.id === edge.id)) {
+      fmvEdges.push({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        sourceHandle: edge.sourceHandle ?? 'block-out',
+        targetHandle: 'block-in',
+      });
     }
   }
 

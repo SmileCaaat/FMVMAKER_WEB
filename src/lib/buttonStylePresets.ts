@@ -7,31 +7,53 @@ export const DEFAULT_BUTTON_STYLE_PRESETS: ButtonStylePreset[] = [
     id: 'preset_primary',
     name: '主色按钮',
     builtIn: true,
-    style: { backgroundColor: '#2563eb', color: '#ffffff', borderRadius: 8, fontSize: 16 },
+    style: { backgroundColor: '#2563eb', color: '#ffffff', borderRadius: 8, fontSize: 16, motion: 'lift' },
   },
   {
     id: 'preset_danger',
     name: '强调红',
     builtIn: true,
-    style: { backgroundColor: '#dc2626', color: '#ffffff', borderRadius: 8, fontSize: 16 },
+    style: { backgroundColor: '#dc2626', color: '#ffffff', borderRadius: 8, fontSize: 16, motion: 'lift' },
   },
   {
     id: 'preset_outline',
     name: '透明描边',
     builtIn: true,
-    style: { backgroundColor: 'rgba(15, 23, 42, 0.55)', color: '#ffffff', borderRadius: 999, fontSize: 15 },
+    style: {
+      backgroundColor: 'rgba(15, 23, 42, 0.55)',
+      color: '#ffffff',
+      borderRadius: 999,
+      fontSize: 15,
+      borderColor: 'rgba(255, 255, 255, 0.45)',
+      borderWidth: 1,
+      motion: 'glow',
+    },
   },
   {
     id: 'preset_soft',
     name: '柔和圆角',
     builtIn: true,
-    style: { backgroundColor: '#8b5cf6', color: '#ffffff', borderRadius: 16, fontSize: 18 },
+    style: { backgroundColor: '#8b5cf6', color: '#ffffff', borderRadius: 16, fontSize: 18, motion: 'pulse' },
   },
   {
     id: 'preset_minimal',
     name: '简约白',
     builtIn: true,
-    style: { backgroundColor: '#f8fafc', color: '#0f172a', borderRadius: 6, fontSize: 14 },
+    style: { backgroundColor: '#f8fafc', color: '#0f172a', borderRadius: 6, fontSize: 14, motion: 'lift' },
+  },
+  {
+    id: 'preset_glass',
+    name: '玻璃拟态',
+    builtIn: true,
+    style: {
+      backgroundColor: 'rgba(255, 255, 255, 0.12)',
+      color: '#ffffff',
+      borderRadius: 12,
+      fontSize: 16,
+      borderColor: 'rgba(255, 255, 255, 0.28)',
+      borderWidth: 1,
+      motion: 'glow',
+    },
   },
 ];
 
@@ -59,7 +81,10 @@ export function stylesEqual(a: ButtonStyle | undefined, b: ButtonStyle | undefin
     (left.backgroundColor ?? '#2563eb') === (right.backgroundColor ?? '#2563eb') &&
     (left.color ?? '#ffffff') === (right.color ?? '#ffffff') &&
     (left.borderRadius ?? 8) === (right.borderRadius ?? 8) &&
-    (left.fontSize ?? 16) === (right.fontSize ?? 16)
+    (left.fontSize ?? 16) === (right.fontSize ?? 16) &&
+    (left.borderColor ?? '') === (right.borderColor ?? '') &&
+    (left.borderWidth ?? 0) === (right.borderWidth ?? 0) &&
+    (left.motion ?? 'lift') === (right.motion ?? 'lift')
   );
 }
 

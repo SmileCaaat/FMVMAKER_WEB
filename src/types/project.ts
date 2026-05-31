@@ -73,11 +73,17 @@ export interface VariableEffect {
   value: number;
 }
 
+export type ButtonMotion = 'none' | 'lift' | 'glow' | 'pulse';
+
 export interface ButtonStyle {
   backgroundColor?: string;
   color?: string;
   borderRadius?: number;
   fontSize?: number;
+  borderColor?: string;
+  borderWidth?: number;
+  /** 悬停/出现时的动效，默认 lift */
+  motion?: ButtonMotion;
 }
 
 export interface ButtonStylePreset {

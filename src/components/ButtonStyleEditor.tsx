@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CUSTOM_STYLE_PRESET_ID, resolveActivePresetId } from '../lib/buttonStylePresets';
 import { useProjectStore } from '../store/useProjectStore';
-import type { ButtonStyle } from '../types/project';
+import { BUTTON_MOTION_LABELS } from '../lib/buttonStyleRuntime';
+import type { ButtonMotion, ButtonStyle } from '../types/project';
 
 function Field({
   label,
@@ -154,6 +155,35 @@ export default function ButtonStyleEditor({ style, presetId, onChange }: ButtonS
             value={style.fontSize ?? 16}
             onChange={(e) => patchStyle({ fontSize: parseInt(e.target.value, 10) })}
           />
+        </Field>
+        <Field label="描边色">
+          <input
+            type="color"
+            value={style.borderColor?.startsWith('#') ? style.borderColor : '#ffffff'}
+            onChange={(e) => patchStyle({ borderColor: e.target.value, borderWidth: style.borderWidth || 1 })}
+          />
+        </Field>
+        <Field label={`描边宽度 (${style.borderWidth ?? 0}px)`}>
+          <input
+            type="range"
+            min={0}
+            max={4}
+            step={1}
+            value={style.borderWidth ?? 0}
+            onChange={(e) => patchStyle({ borderWidth: parseInt(e.target.value, 10) })}
+          />
+        </Field>
+        <Field label="动效">
+          <select
+            value={style.motion ?? 'lift'}
+            onChange={(e) => patchStyle({ motion: e.target.value as ButtonMotion })}
+          >
+            {(Object.keys(BUTTON_MOTION_LABELS) as ButtonMotion[]).map((key) => (
+              <option key={key} value={key}>
+                {BUTTON_MOTION_LABELS[key]}
+              </option>
+            ))}
+          </select>
         </Field>
       </div>
 

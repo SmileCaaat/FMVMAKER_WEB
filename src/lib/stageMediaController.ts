@@ -149,7 +149,9 @@ export class StageMediaController {
   private async ensureFrontVideoPlaying(): Promise<void> {
     const video = this.getFrontVideo();
     if (!video || video.loop) return;
-    if (!video.paused && !video.ended) return;
+    // 非循环主视频自然播完后应触发 ended → idle / 出选项，不能在这里重播
+    if (video.ended) return;
+    if (!video.paused) return;
     try {
       await video.play();
     } catch {
