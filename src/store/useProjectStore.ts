@@ -1,0 +1,769 @@
+import type { Edge, Node } from '@xyflow/react';
+import { create } from 'zustand';
+import {
+  createNewProjectOnDisk,
+  downloadProjectJson,
+  openProjectDirectory,
+  pickProjectDirectory,
+  saveProjectToDirectory,
+  scanProjectAssets,
+} from '../lib/fileSystem';
+import { downloadPackBlob, packProjectToZip } from '../lib/projectPackager';
+import { flowToProject, projectToFlow } from '../lib/projectSync';
+import { parseProjectJson, pickProjectJsonFile } from '../lib/projectImport';
+import type { ClipboardPayload, GraphSnapshot } from '../lib/graphCommands';
+import {
+  copyNodesToClipboard,
+  deleteNodes,
+  deleteNodesWithReconnect,
+  disconnectNodes,
+  duplicateNodesInPlace,
+  getTargetNodes,
+  nodeHasConnections,
+  pasteClipboard,
+  selectAllNodes,
+} from '../lib/graphCommands';
+import { alignNodesTop, getLayoutTargetIds, wrapSelectionWithComment } from '../lib/graphLayout';
+import {
+  createButtonStylePresetId,
+  DEFAULT_BUTTON_STYLE_PRESETS,
+  mergeButtonStylePresets,
+} from '../lib/buttonStylePresets';
+import {
+  createContextBlockId,
+  defaultEmbeddedBlockData,
+} from '../lib/contextBlocks';
+import {
+  createAudioBlockId,
+  defaultAudioBlockData,
+} from '../lib/audioBlocks';
+import { canRenameNode } from '../lib/nodeRename';
+import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, VideoContextNodeData } from '../types/project';
+import { createEmptyProject, createNodeId } from '../types/project';
+
+const MAX_HISTORY = 80;
+
+function cloneSnapshot(nodes: Node[], edges: Edge[]): GraphSnapshot {
+  return {
+    nodes: structuredClone(nodes),
+    edges: structuredClone(edges),
+  };
+}
+
+function clearHistoryState() {
+  return { past: [] as GraphSnapshot[], future: [] as GraphSnapshot[], clipboard: null as ClipboardPayload | null };
+}
+
+interface ProjectState {
+  mode: AppMode;
+  projectName: string;
+  entryNodeId: string;
+  inventory: FmvProject['inventory'];
+  buttonStylePresets: ButtonStylePreset[];
+  buttonClickSound: string;
+  buttonClickSoundVolume: number;
+  nodes: Node[];
+  edges: Edge[];
+  selectedNodeId: string | null;
+  selectedContextBlockId: string | null;
+  selectedAudioBlockId: string | null;
+  renamingNodeId: string | null;
+  dirHandle: import('../lib/fileSystem').ProjectDirHandle | null;
+  projectPath: string;
+  assets: AssetIndex;
+  statusMessage: string;
+  past: GraphSnapshot[];
+  future: GraphSnapshot[];
+  clipboard: ClipboardPayload | null;
+  pasteAnchor: { x: number; y: number } | null;
+
+  setMode: (mode: AppMode) => void;
+  setStatus: (msg: string) => void;
+  loadProjectState: (
+    handle: import('../lib/fileSystem').ProjectDirHandle,
+    project: FmvProject,
+    assets: AssetIndex,
+    message: string,
+  ) => void;
+  resetToUntitled: (projectName?: string) => void;
+  createProject: (projectName: string) => Promise<void>;
+  openProjectFromDisk: () => Promise<void>;
+  refreshAssets: () => Promise<void>;
+  setNodes: (nodes: Node[]) => void;
+  setEdges: (edges: Edge[]) => void;
+  selectNode: (id: string | null) => void;
+  beginNodeRename: (nodeId?: string | null) => void;
+  endNodeRename: () => void;
+  selectContextBlock: (blockId: string | null) => void;
+  selectAudioBlock: (blockId: string | null) => void;
+  addContextBlock: (contextId: string, blockType: ContextBlockType) => void;
+  removeContextBlock: (contextId: string, blockId: string) => void;
+  updateContextBlock: (contextId: string, blockId: string, data: Record<string, unknown>) => void;
+  addAudioBlock: (nodeId: string) => void;
+  removeAudioBlock: (nodeId: string, blockId: string) => void;
+  updateAudioBlock: (nodeId: string, blockId: string, data: Record<string, unknown>) => void;
+  updateNodeData: (id: string, data: Record<string, unknown>) => void;
+  addNode: (type: FmvNodeType, position: { x: number; y: number }) => string;
+  duplicateNode: (id: string) => void;
+  deleteNode: (id: string) => void;
+  commitHistory: () => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
+  disconnectSelected: (primaryId?: string | null) => void;
+  cutSelected: (primaryId?: string | null) => void;
+  copySelected: (primaryId?: string | null) => void;
+  pasteFromClipboard: (flowAnchor?: { x: number; y: number }) => void;
+  duplicateSelected: (primaryId?: string | null) => void;
+  deleteSelected: (primaryId?: string | null) => void;
+  deleteSelectedWithReconnect: (primaryId?: string | null) => void;
+  selectAllNodesAction: () => void;
+  addCommentAroundSelection: (primaryId?: string | null) => void;
+  alignSelectedTop: (primaryId?: string | null) => void;
+  addButtonStylePreset: (name: string, style: ButtonStyle) => string;
+  removeButtonStylePreset: (id: string) => void;
+  updateProjectClickSound: (patch: { buttonClickSound?: string; buttonClickSoundVolume?: number }) => void;
+  setPasteAnchor: (anchor: { x: number; y: number } | null) => void;
+  getProjectJson: () => FmvProject;
+  saveProject: () => Promise<void>;
+  packProject: () => Promise<void>;
+  exportProject: () => void;
+  importProjectFromJson: () => Promise<void>;
+}
+
+function defaultDataForType(type: FmvNodeType): Record<string, unknown> {
+  switch (type) {
+    case 'Start':
+      return { title: '开始', entryNodeId: '' };
+    case 'End':
+      return { title: '结束' };
+    case 'Video':
+      return { title: '视频节点', video: '', idleLoopVideo: '', isLooping: false, nextNodeId: '' };
+    case 'VideoContext':
+      return { title: '视频上下文', video: '', idleLoopVideo: '', isLooping: false, blocks: [] };
+    case 'VideoBlock':
+      return {
+        decisionText: '选项',
+        destinationNodeId: '',
+        buttonRect: { x: 0.1, y: 0.8, width: 0.25, height: 0.08 },
+        buttonStyle: { backgroundColor: '#2563eb', color: '#fff', borderRadius: 8, fontSize: 16 },
+        buttonStylePresetId: 'preset_primary',
+      };
+    case 'ImageBlock':
+      return { image: '', x: 0.1, y: 0.1, width: 0.3, height: 0.3, opacity: 1, showTiming: 'onStart' };
+    case 'TextBlock':
+      return { text: '文字', x: 0.1, y: 0.5, fontSize: 24, color: '#ffffff', showTiming: 'onStart' };
+    case 'Comment':
+      return { text: '注释', label: '注释' };
+    default:
+      return {};
+  }
+}
+
+const initialProject = createEmptyProject('未命名项目');
+const initialFlow = projectToFlow(initialProject);
+
+export const useProjectStore = create<ProjectState>((set, get) => ({
+  mode: 'editor',
+  projectName: initialProject.projectName,
+  entryNodeId: initialProject.entryNodeId,
+  inventory: initialProject.inventory,
+  buttonStylePresets: DEFAULT_BUTTON_STYLE_PRESETS,
+  buttonClickSound: '',
+  buttonClickSoundVolume: 1,
+  nodes: initialFlow.nodes,
+  edges: initialFlow.edges,
+  selectedNodeId: null,
+  selectedContextBlockId: null,
+  selectedAudioBlockId: null,
+  renamingNodeId: null,
+  dirHandle: null,
+  projectPath: '',
+  assets: { videos: [], images: [], texts: [], audio: [] },
+  statusMessage: '未保存的项目 · 可通过「新建项目」选择本地目录并创建 Assets 文件夹',
+  past: [],
+  future: [],
+  clipboard: null,
+  pasteAnchor: null,
+
+  setMode: (mode) => set({ mode }),
+  setStatus: (statusMessage) => set({ statusMessage }),
+
+  commitHistory: () => {
+    const { nodes, edges, past } = get();
+    const nextPast = [...past, cloneSnapshot(nodes, edges)];
+    if (nextPast.length > MAX_HISTORY) nextPast.shift();
+    set({ past: nextPast, future: [] });
+  },
+
+  undo: () => {
+    const { past, future, nodes, edges } = get();
+    if (past.length === 0) return;
+    const previous = past[past.length - 1];
+    set({
+      past: past.slice(0, -1),
+      future: [cloneSnapshot(nodes, edges), ...future].slice(0, MAX_HISTORY),
+      nodes: previous.nodes,
+      edges: previous.edges,
+      selectedNodeId: previous.nodes.find((n) => n.selected)?.id ?? null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      statusMessage: '已撤销',
+    });
+  },
+
+  redo: () => {
+    const { past, future, nodes, edges } = get();
+    if (future.length === 0) return;
+    const next = future[0];
+    set({
+      past: [...past, cloneSnapshot(nodes, edges)].slice(-MAX_HISTORY),
+      future: future.slice(1),
+      nodes: next.nodes,
+      edges: next.edges,
+      selectedNodeId: next.nodes.find((n) => n.selected)?.id ?? null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      statusMessage: '已重做',
+    });
+  },
+
+  canUndo: () => get().past.length > 0,
+  canRedo: () => get().future.length > 0,
+
+  setPasteAnchor: (pasteAnchor) => set({ pasteAnchor }),
+
+  disconnectSelected: (primaryId) => {
+    const { nodes, edges } = get();
+    const targets = getTargetNodes(nodes, primaryId ?? get().selectedNodeId);
+    if (targets.length === 0) return;
+    const ids = new Set(targets.map((n) => n.id));
+    if (![...ids].some((id) => nodeHasConnections(id, edges))) {
+      set({ statusMessage: '当前节点没有连线' });
+      return;
+    }
+    get().commitHistory();
+    set({
+      edges: disconnectNodes(ids, edges),
+      statusMessage: '已断开节点连线',
+    });
+  },
+
+  copySelected: (primaryId) => {
+    const { nodes, edges } = get();
+    const targets = getTargetNodes(nodes, primaryId ?? get().selectedNodeId);
+    const payload = copyNodesToClipboard(targets, edges);
+    if (!payload) {
+      set({ statusMessage: '请先选择节点' });
+      return;
+    }
+    set({ clipboard: payload, statusMessage: `已复制 ${targets.length} 个节点` });
+  },
+
+  cutSelected: (primaryId) => {
+    const { nodes, edges } = get();
+    const targets = getTargetNodes(nodes, primaryId ?? get().selectedNodeId);
+    if (targets.length === 0) {
+      set({ statusMessage: '请先选择节点' });
+      return;
+    }
+    const payload = copyNodesToClipboard(targets, edges);
+    if (!payload) return;
+    get().commitHistory();
+    const ids = new Set(targets.map((n) => n.id));
+    const next = deleteNodes(ids, nodes, edges);
+    set({
+      clipboard: payload,
+      nodes: next.nodes,
+      edges: next.edges,
+      selectedNodeId: null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      statusMessage: `已剪切 ${targets.length} 个节点`,
+    });
+  },
+
+  pasteFromClipboard: (flowAnchor) => {
+    const { clipboard, nodes, edges, pasteAnchor } = get();
+    if (!clipboard) {
+      set({ statusMessage: '剪贴板为空' });
+      return;
+    }
+    get().commitHistory();
+    const anchor = flowAnchor ?? pasteAnchor ?? undefined;
+    const next = pasteClipboard(clipboard, nodes, edges, anchor);
+    set({
+      nodes: next.nodes,
+      edges: next.edges,
+      selectedNodeId: next.nodes.find((n) => n.selected)?.id ?? null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      pasteAnchor: null,
+      statusMessage: `已粘贴 ${clipboard.nodes.length} 个节点`,
+    });
+  },
+
+  duplicateSelected: (primaryId) => {
+    const { nodes, edges } = get();
+    const targets = getTargetNodes(nodes, primaryId ?? get().selectedNodeId);
+    if (targets.length === 0) {
+      set({ statusMessage: '请先选择节点' });
+      return;
+    }
+    get().commitHistory();
+    const next = duplicateNodesInPlace(targets, nodes, edges);
+    set({
+      nodes: next.nodes,
+      edges: next.edges,
+      selectedNodeId: next.nodes.find((n) => n.selected)?.id ?? null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      statusMessage: `已复制 ${targets.length} 个节点`,
+    });
+  },
+
+  deleteSelected: (primaryId) => {
+    const { nodes, edges } = get();
+    const targets = getTargetNodes(nodes, primaryId ?? get().selectedNodeId);
+    if (targets.length === 0) return;
+    get().commitHistory();
+    const ids = new Set(targets.map((n) => n.id));
+    const next = deleteNodes(ids, nodes, edges);
+    set({
+      nodes: next.nodes,
+      edges: next.edges,
+      selectedNodeId: null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      statusMessage: `已删除 ${targets.length} 个节点`,
+    });
+  },
+
+  deleteSelectedWithReconnect: (primaryId) => {
+    const { nodes, edges } = get();
+    const targets = getTargetNodes(nodes, primaryId ?? get().selectedNodeId);
+    if (targets.length === 0) return;
+    get().commitHistory();
+    const ids = new Set(targets.map((n) => n.id));
+    const next = deleteNodesWithReconnect(ids, nodes, edges);
+    set({
+      nodes: next.nodes,
+      edges: next.edges,
+      selectedNodeId: null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      statusMessage: `已删除并重连 ${targets.length} 个节点`,
+    });
+  },
+
+  selectAllNodesAction: () => {
+    const { nodes } = get();
+    set({
+      nodes: selectAllNodes(nodes),
+      selectedNodeId: nodes[0]?.id ?? null,
+      statusMessage: `已全选 ${nodes.length} 个节点`,
+    });
+  },
+
+  addCommentAroundSelection: (primaryId) => {
+    const { nodes } = get();
+    const ids = getLayoutTargetIds(nodes, primaryId ?? get().selectedNodeId);
+    if (ids.size === 0) {
+      set({ statusMessage: '请先框选或选择节点' });
+      return;
+    }
+    get().commitHistory();
+    set({
+      nodes: wrapSelectionWithComment(nodes, ids),
+      statusMessage: `已为 ${ids.size} 个节点添加注释`,
+    });
+  },
+
+  alignSelectedTop: (primaryId) => {
+    const { nodes } = get();
+    const ids = getLayoutTargetIds(nodes, primaryId ?? get().selectedNodeId);
+    if (ids.size < 2) {
+      set({ statusMessage: '请选择至少两个节点进行顶部对齐' });
+      return;
+    }
+    get().commitHistory();
+    set({
+      nodes: alignNodesTop(nodes, ids),
+      statusMessage: `已顶部对齐 ${ids.size} 个节点`,
+    });
+  },
+
+  addButtonStylePreset: (name, style) => {
+    const id = createButtonStylePresetId();
+    const preset: ButtonStylePreset = { id, name, style: { ...style } };
+    set({
+      buttonStylePresets: [...get().buttonStylePresets, preset],
+      statusMessage: `已保存按钮样式「${name}」`,
+    });
+    return id;
+  },
+
+  removeButtonStylePreset: (id) => {
+    const preset = get().buttonStylePresets.find((p) => p.id === id);
+    if (!preset || preset.builtIn) return;
+    set({
+      buttonStylePresets: get().buttonStylePresets.filter((p) => p.id !== id),
+      statusMessage: `已删除按钮样式「${preset.name}」`,
+    });
+  },
+
+  updateProjectClickSound: (patch) => {
+    set({
+      buttonClickSound: patch.buttonClickSound ?? get().buttonClickSound,
+      buttonClickSoundVolume:
+        patch.buttonClickSoundVolume !== undefined
+          ? Math.min(1, Math.max(0, patch.buttonClickSoundVolume))
+          : get().buttonClickSoundVolume,
+    });
+  },
+
+  loadProjectState: (handle, project, assets, message) => {
+    const flow = projectToFlow(project);
+    set({
+      mode: 'editor',
+      dirHandle: handle,
+      projectPath: handle.name,
+      projectName: project.projectName,
+      entryNodeId: project.entryNodeId,
+      inventory: project.inventory ?? [],
+      buttonStylePresets: mergeButtonStylePresets(project.buttonStylePresets),
+      buttonClickSound: project.buttonClickSound ?? '',
+      buttonClickSoundVolume: project.buttonClickSoundVolume ?? 1,
+      nodes: flow.nodes,
+      edges: flow.edges,
+      selectedNodeId: null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      assets,
+      statusMessage: message,
+      ...clearHistoryState(),
+    });
+  },
+
+  resetToUntitled: (projectName = '未命名项目') => {
+    const project = createEmptyProject(projectName);
+    const flow = projectToFlow(project);
+    set({
+      mode: 'editor',
+      dirHandle: null,
+      projectPath: '',
+      projectName: project.projectName,
+      entryNodeId: project.entryNodeId,
+      inventory: project.inventory,
+      buttonStylePresets: DEFAULT_BUTTON_STYLE_PRESETS,
+      buttonClickSound: '',
+      buttonClickSoundVolume: 1,
+      nodes: flow.nodes,
+      edges: flow.edges,
+      selectedNodeId: null,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      assets: { videos: [], images: [], texts: [], audio: [] },
+      statusMessage: '未保存的项目 · 请通过「新建项目」或「保存项目」关联本地目录',
+      ...clearHistoryState(),
+    });
+  },
+
+  createProject: async (projectName) => {
+    const { handle, project, assets } = await createNewProjectOnDisk(projectName);
+    get().loadProjectState(
+      handle,
+      project,
+      assets,
+      `已创建项目：${project.projectName}（${handle.name}/Assets/video|image|text|audio）`,
+    );
+  },
+
+  openProjectFromDisk: async () => {
+    const { handle, project, assets } = await openProjectDirectory();
+    get().loadProjectState(handle, project, assets, `已打开项目：${project.projectName}`);
+  },
+
+  refreshAssets: async () => {
+    const { dirHandle } = get();
+    if (!dirHandle) return;
+    const assets = await scanProjectAssets(dirHandle);
+    set({ assets, statusMessage: '已刷新资源列表' });
+  },
+
+  setNodes: (nodes) => set({ nodes }),
+  setEdges: (edges) => set({ edges }),
+  selectNode: (selectedNodeId) =>
+    set({
+      selectedNodeId,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      renamingNodeId: null,
+      nodes: get().nodes.map((n) => ({ ...n, selected: selectedNodeId ? n.id === selectedNodeId : false })),
+    }),
+
+  beginNodeRename: (nodeId) => {
+    const id = nodeId ?? get().selectedNodeId;
+    if (!id) {
+      set({ statusMessage: '请先选择节点' });
+      return;
+    }
+    const node = get().nodes.find((n) => n.id === id);
+    if (!node) return;
+    if (!canRenameNode(node.type as FmvNodeType, node.data as Record<string, unknown>)) {
+      set({ statusMessage: '该节点类型不支持重命名' });
+      return;
+    }
+    set({
+      renamingNodeId: id,
+      selectedNodeId: id,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+      nodes: get().nodes.map((n) => ({ ...n, selected: n.id === id })),
+      statusMessage: '重命名中 · Enter 确认 · Esc 取消',
+    });
+  },
+
+  endNodeRename: () => set({ renamingNodeId: null }),
+
+  selectContextBlock: (selectedContextBlockId) =>
+    set({ selectedContextBlockId, selectedAudioBlockId: null }),
+  selectAudioBlock: (selectedAudioBlockId) =>
+    set({ selectedAudioBlockId, selectedContextBlockId: null }),
+
+  addAudioBlock: (nodeId) => {
+    const block: AudioEmbeddedBlock = {
+      id: createAudioBlockId(),
+      type: 'AudioBlock',
+      data: defaultAudioBlockData(),
+    };
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== nodeId || n.type === 'Comment') return n;
+        const data = n.data as { audioBlocks?: AudioEmbeddedBlock[] };
+        const audioBlocks = [...(data.audioBlocks ?? []), block];
+        return { ...n, data: { ...data, audioBlocks } };
+      }),
+      selectedNodeId: nodeId,
+      selectedAudioBlockId: block.id,
+      selectedContextBlockId: null,
+    });
+  },
+
+  removeAudioBlock: (nodeId, blockId) => {
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== nodeId) return n;
+        const data = n.data as { audioBlocks?: AudioEmbeddedBlock[] };
+        return {
+          ...n,
+          data: { ...data, audioBlocks: (data.audioBlocks ?? []).filter((b) => b.id !== blockId) },
+        };
+      }),
+      selectedAudioBlockId: get().selectedAudioBlockId === blockId ? null : get().selectedAudioBlockId,
+    });
+  },
+
+  updateAudioBlock: (nodeId, blockId, patch) => {
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== nodeId) return n;
+        const data = n.data as { audioBlocks?: AudioEmbeddedBlock[] };
+        const audioBlocks = (data.audioBlocks ?? []).map((b) =>
+          b.id === blockId ? { ...b, data: { ...b.data, ...patch } } : b,
+        );
+        return { ...n, data: { ...data, audioBlocks } };
+      }),
+    });
+  },
+
+  addContextBlock: (contextId, blockType) => {
+    const block: ContextEmbeddedBlock = {
+      id: createContextBlockId(blockType),
+      type: blockType,
+      data: defaultEmbeddedBlockData(blockType),
+    };
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== contextId || n.type !== 'VideoContext') return n;
+        const data = n.data as VideoContextNodeData;
+        const blocks = [...(data.blocks ?? []), block];
+        return { ...n, data: { ...data, blocks } };
+      }),
+      selectedNodeId: contextId,
+      selectedContextBlockId: block.id,
+      selectedAudioBlockId: null,
+    });
+  },
+
+  removeContextBlock: (contextId, blockId) => {
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== contextId || n.type !== 'VideoContext') return n;
+        const data = n.data as VideoContextNodeData;
+        return {
+          ...n,
+          data: { ...data, blocks: (data.blocks ?? []).filter((b) => b.id !== blockId) },
+        };
+      }),
+      selectedContextBlockId: get().selectedContextBlockId === blockId ? null : get().selectedContextBlockId,
+    });
+  },
+
+  updateContextBlock: (contextId, blockId, patch) => {
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== contextId || n.type !== 'VideoContext') return n;
+        const data = n.data as VideoContextNodeData;
+        const blocks = (data.blocks ?? []).map((b) => {
+          if (b.id !== blockId) return b;
+          const nextData = { ...b.data, ...patch };
+          return { ...b, data: nextData };
+        });
+        return { ...n, data: { ...data, blocks } };
+      }),
+    });
+  },
+
+  updateNodeData: (id, data) => {
+    set({
+      nodes: get().nodes.map((n) =>
+        n.id === id ? { ...n, data: { ...n.data, ...data, label: data.title ?? data.decisionText ?? data.text ?? n.data.label } } : n,
+      ),
+    });
+  },
+
+  addNode: (type, position) => {
+    const id = createNodeId(type);
+    const data = { ...defaultDataForType(type), nodeType: type, label: type };
+    set({
+      nodes: [...get().nodes, { id, type, position, data }],
+      selectedNodeId: id,
+    });
+    return id;
+  },
+
+  duplicateNode: (id) => {
+    get().duplicateSelected(id);
+  },
+
+  deleteNode: (id) => {
+    get().deleteSelected(id);
+  },
+
+  getProjectJson: () => {
+    const { projectName, inventory, nodes, edges, buttonStylePresets, buttonClickSound, buttonClickSoundVolume } =
+      get();
+    return flowToProject(
+      projectName,
+      inventory,
+      nodes,
+      edges,
+      buttonStylePresets,
+      buttonClickSound,
+      buttonClickSoundVolume,
+    );
+  },
+
+  saveProject: async () => {
+    const { dirHandle, getProjectJson } = get();
+    const project = getProjectJson();
+
+    if (dirHandle) {
+      const { ok, assets } = await saveProjectToDirectory(dirHandle, project);
+      set({
+        assets,
+        projectName: project.projectName,
+        statusMessage: ok ? `项目已保存到 ${dirHandle.name}/` : '保存失败，请检查文件夹权限',
+      });
+      if (!ok) downloadProjectJson(project);
+      return;
+    }
+
+    const handle = await pickProjectDirectory();
+    const { ok, assets } = await saveProjectToDirectory(handle, project);
+    set({
+      dirHandle: handle,
+      projectPath: handle.name,
+      assets,
+      projectName: project.projectName,
+      statusMessage: ok
+        ? `项目已保存到 ${handle.name}/（已创建 Assets/video、Assets/image、Assets/text、Assets/audio）`
+        : '保存失败，已改为下载 JSON',
+    });
+    if (!ok) downloadProjectJson(project);
+  },
+
+  packProject: async () => {
+    const { dirHandle, getProjectJson } = get();
+    if (!dirHandle) {
+      set({ statusMessage: '请先新建/打开/保存项目以关联本地目录，打包需要读取 Assets 中的媒体文件' });
+      return;
+    }
+
+    try {
+      const project = getProjectJson();
+      const { blob, filename } = await packProjectToZip(project, dirHandle);
+      downloadPackBlob(blob, filename);
+      set({
+        statusMessage: `已打包下载 ${filename}。解压后双击 index.html 即可在浏览器中运行（无需 Node.js）`,
+      });
+    } catch (error) {
+      set({ statusMessage: `打包失败: ${(error as Error).message}` });
+    }
+  },
+
+  exportProject: () => {
+    downloadProjectJson(get().getProjectJson());
+    set({ statusMessage: '已导出 JSON 文件' });
+  },
+
+  importProjectFromJson: async () => {
+    try {
+      const file = await pickProjectJsonFile();
+      const text = await file.text();
+      const project = parseProjectJson(text, file.name);
+      const { dirHandle } = get();
+
+      let assets: AssetIndex = { videos: [], images: [], texts: [], audio: [] };
+      if (dirHandle) {
+        assets = await scanProjectAssets(dirHandle);
+      }
+
+      const flow = projectToFlow(project);
+      set({
+        mode: 'editor',
+        projectName: project.projectName,
+        entryNodeId: project.entryNodeId,
+        inventory: project.inventory ?? [],
+        buttonStylePresets: mergeButtonStylePresets(project.buttonStylePresets),
+        buttonClickSound: project.buttonClickSound ?? '',
+        buttonClickSoundVolume: project.buttonClickSoundVolume ?? 1,
+        nodes: flow.nodes,
+        edges: flow.edges,
+        selectedNodeId: null,
+        selectedContextBlockId: null,
+        selectedAudioBlockId: null,
+        renamingNodeId: null,
+        assets,
+        statusMessage: dirHandle
+          ? `已导入 JSON：${project.projectName}（${flow.nodes.length} 个节点，已保留目录 ${dirHandle.name}）`
+          : `已导入 JSON：${project.projectName}（${flow.nodes.length} 个节点）。请保存/新建项目以关联 Assets 目录`,
+        ...clearHistoryState(),
+      });
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return;
+      set({ statusMessage: `导入 JSON 失败：${(error as Error).message}` });
+    }
+  },
+}));

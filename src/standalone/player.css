@@ -1,0 +1,68 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  color: #fff;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.player-stage {
+  position: relative;
+  flex: 1;
+  background: #000;
+  overflow: hidden;
+}
+
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: block;
+}
+
+.overlay-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay-image,
+.overlay-text,
+.choice-button {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.overlay-image {
+  object-fit: contain;
+}
+
+.overlay-text {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  white-space: pre-wrap;
+}
+
+.choice-button {
+  border: none;
+  cursor: pointer;
+}
+
+.player-status {
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.75);
+  font-size: 13px;
+}

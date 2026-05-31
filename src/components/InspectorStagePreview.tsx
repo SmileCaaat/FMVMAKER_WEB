@@ -1,0 +1,209 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ButtonStyle, RectPercent } from '../types/project';
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function toPercent(value: number) {
+  return `${value * 100}%`;
+}
+
+function formatPercent(value: number) {
+  return `${Math.round(value * 1000) / 10}%`;
+}
+
+export type InspectorPreviewMode = 'image' | 'text' | 'button';
+
+interface InspectorStagePreviewProps {
+  mode: InspectorPreviewMode;
+  rect: RectPercent;
+  onRectChange?: (rect: RectPercent) => void;
+  onTextPositionChange?: (x: number, y: number) => void;
+  imageUrl?: string | null;
+  opacity?: number;
+  text?: string;
+  textColor?: string;
+  fontSize?: number;
+  buttonLabel?: string;
+  buttonStyle?: ButtonStyle;
+}
+
+export default function InspectorStagePreview({
+  mode,
+  rect,
+  onRectChange,
+  onTextPositionChange,
+  imageUrl,
+  opacity = 1,
+  text = '',
+  textColor = '#ffffff',
+  fontSize = 24,
+  buttonLabel = '选项',
+  buttonStyle,
+}: InspectorStagePreviewProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stageHeight, setStageHeight] = useState(160);
+  const [drag, setDrag] = useState<
+    | {
+        kind: 'move' | 'resize';
+        pointerId: number;
+        startRect: RectPercent;
+        startPointer: { x: number; y: number };
+      }
+    | null
+  >(null);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setStageHeight(el.clientHeight || 160));
+    observer.observe(el);
+    setStageHeight(el.clientHeight || 160);
+    return () => observer.disconnect();
+  }, []);
+
+  const pointerToNormalized = useCallback((clientX: number, clientY: number) => {
+    const bounds = stageRef.current?.getBoundingClientRect();
+    if (!bounds) return { x: 0, y: 0 };
+    return {
+      x: clamp((clientX - bounds.left) / bounds.width, 0, 1),
+      y: clamp((clientY - bounds.top) / bounds.height, 0, 1),
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!drag) return;
+
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerId !== drag.pointerId) return;
+      const point = pointerToNormalized(event.clientX, event.clientY);
+      const dx = point.x - drag.startPointer.x;
+      const dy = point.y - drag.startPointer.y;
+      const start = drag.startRect;
+
+      if (drag.kind === 'move') {
+        const next = {
+          ...start,
+          x: clamp(start.x + dx, 0, 1 - start.width),
+          y: clamp(start.y + dy, 0, 1 - start.height),
+        };
+        onRectChange?.(next);
+        if (mode === 'text') {
+          onTextPositionChange?.(next.x, next.y);
+        }
+        return;
+      }
+
+      onRectChange?.({
+        ...start,
+        width: clamp(start.width + dx, 0.05, 1 - start.x),
+        height: clamp(start.height + dy, 0.05, 1 - start.y),
+      });
+    };
+
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== drag.pointerId) return;
+      setDrag(null);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [drag, mode, onRectChange, onTextPositionChange, pointerToNormalized]);
+
+  const beginDrag = (kind: 'move' | 'resize', event: React.PointerEvent) => {
+    if (kind === 'resize' && mode === 'text') return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDrag({
+      kind,
+      pointerId: event.pointerId,
+      startRect: { ...rect },
+      startPointer: pointerToNormalized(event.clientX, event.clientY),
+    });
+  };
+
+  const REFERENCE_HEIGHT = 720;
+  const scaledFontSize = Math.max(8, (fontSize / REFERENCE_HEIGHT) * stageHeight);
+  const scaledButtonFontSize = Math.max(8, ((buttonStyle?.fontSize ?? 16) / REFERENCE_HEIGHT) * stageHeight);
+
+  const style = buttonStyle ?? {};
+  const canResize = mode !== 'text';
+
+  return (
+    <div className="inspector-preview">
+      <div className="inspector-preview-header">
+        <span>画面预览</span>
+        <span className="inspector-preview-meta">
+          X {formatPercent(rect.x)} · Y {formatPercent(rect.y)}
+          {canResize ? ` · 宽 ${formatPercent(rect.width)} · 高 ${formatPercent(rect.height)}` : ''}
+        </span>
+      </div>
+
+      <div ref={stageRef} className="inspector-preview-stage">
+        <div className="inspector-preview-grid" aria-hidden />
+
+        {mode === 'image' && (
+          <div
+            className="inspector-preview-item inspector-preview-image"
+            style={{
+              left: toPercent(rect.x),
+              top: toPercent(rect.y),
+              width: toPercent(rect.width),
+              height: toPercent(rect.height),
+              opacity,
+            }}
+            onPointerDown={(event) => beginDrag('move', event)}
+          >
+            {imageUrl ? <img src={imageUrl} alt="" draggable={false} /> : <span className="inspector-preview-placeholder">图片</span>}
+            <span className="inspector-preview-handle" onPointerDown={(event) => beginDrag('resize', event)} />
+          </div>
+        )}
+
+        {mode === 'text' && (
+          <div
+            className="inspector-preview-item inspector-preview-text"
+            style={{
+              left: toPercent(rect.x),
+              top: toPercent(rect.y),
+              color: textColor,
+              fontSize: scaledFontSize,
+            }}
+            onPointerDown={(event) => beginDrag('move', event)}
+          >
+            {text || '文字内容'}
+          </div>
+        )}
+
+        {mode === 'button' && (
+          <div
+            className="inspector-preview-item inspector-preview-button"
+            style={{
+              left: toPercent(rect.x),
+              top: toPercent(rect.y),
+              width: toPercent(rect.width),
+              height: toPercent(rect.height),
+              backgroundColor: style.backgroundColor ?? '#2563eb',
+              color: style.color ?? '#ffffff',
+              borderRadius: style.borderRadius ?? 8,
+              fontSize: scaledButtonFontSize,
+            }}
+            onPointerDown={(event) => beginDrag('move', event)}
+          >
+            {buttonLabel || '选项'}
+            <span className="inspector-preview-handle" onPointerDown={(event) => beginDrag('resize', event)} />
+          </div>
+        )}
+      </div>
+
+      <p className="hint inspector-preview-hint">在预览区拖拽移动{canResize ? '，拖拽右下角调整大小' : ''}</p>
+    </div>
+  );
+}

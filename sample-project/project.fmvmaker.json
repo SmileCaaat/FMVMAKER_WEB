@@ -1,0 +1,85 @@
+{
+  "version": "0.1.0",
+  "projectName": "示例 FmvMaker 项目",
+  "entryNodeId": "node_video_001",
+  "nodes": [
+    {
+      "id": "node_start",
+      "type": "Start",
+      "position": { "x": 80, "y": 200 },
+      "data": { "title": "开始", "entryNodeId": "node_video_001" }
+    },
+    {
+      "id": "node_video_001",
+      "type": "Video",
+      "position": { "x": 280, "y": 180 },
+      "data": {
+        "title": "开场视频",
+        "video": "Assets/video/opening.mp4",
+        "idleLoopVideo": "",
+        "isLooping": false,
+        "nextNodeId": "node_context_001"
+      }
+    },
+    {
+      "id": "node_context_001",
+      "type": "VideoContext",
+      "position": { "x": 520, "y": 160 },
+      "data": {
+        "title": "对话分支",
+        "video": "Assets/video/dialog.mp4",
+        "idleLoopVideo": "Assets/video/dialog_idle.mp4",
+        "isLooping": false
+      }
+    },
+    {
+      "id": "node_block_a",
+      "type": "VideoBlock",
+      "position": { "x": 520, "y": 360 },
+      "data": {
+        "decisionText": "选项 A",
+        "destinationNodeId": "node_video_end",
+        "buttonRect": { "x": 0.1, "y": 0.75, "width": 0.35, "height": 0.08 },
+        "buttonStyle": { "backgroundColor": "#2563eb", "color": "#ffffff", "borderRadius": 8, "fontSize": 18 }
+      }
+    },
+    {
+      "id": "node_block_b",
+      "type": "VideoBlock",
+      "position": { "x": 720, "y": 360 },
+      "data": {
+        "decisionText": "选项 B",
+        "destinationNodeId": "node_video_end",
+        "buttonRect": { "x": 0.55, "y": 0.75, "width": 0.35, "height": 0.08 },
+        "buttonStyle": { "backgroundColor": "#7c3aed", "color": "#ffffff", "borderRadius": 8, "fontSize": 18 }
+      }
+    },
+    {
+      "id": "node_video_end",
+      "type": "Video",
+      "position": { "x": 780, "y": 180 },
+      "data": {
+        "title": "结局",
+        "video": "Assets/video/ending.mp4",
+        "idleLoopVideo": "",
+        "isLooping": false,
+        "nextNodeId": "node_end"
+      }
+    },
+    {
+      "id": "node_end",
+      "type": "End",
+      "position": { "x": 1020, "y": 200 },
+      "data": { "title": "结束" }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "node_start", "target": "node_video_001", "sourceHandle": "flow-out", "targetHandle": "flow-in" },
+    { "id": "e2", "source": "node_video_001", "target": "node_context_001", "sourceHandle": "flow-out", "targetHandle": "flow-in" },
+    { "id": "e3", "source": "node_block_a", "target": "node_context_001", "sourceHandle": "block-out", "targetHandle": "block-in" },
+    { "id": "e4", "source": "node_block_b", "target": "node_context_001", "sourceHandle": "block-out", "targetHandle": "block-in" },
+    { "id": "e5", "source": "node_context_001", "target": "node_video_end", "sourceHandle": "flow-out", "targetHandle": "flow-in" },
+    { "id": "e6", "source": "node_video_end", "target": "node_end", "sourceHandle": "flow-out", "targetHandle": "flow-in" }
+  ],
+  "inventory": []
+}

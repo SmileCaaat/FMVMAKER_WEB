@@ -1,0 +1,295 @@
+# JSON 规范
+
+项目配置文件名固定为：
+
+```text
+project.fmvmaker.json
+```
+
+位于项目文件夹根目录。也可通过编辑器 **导出 JSON** 下载，或通过 **导入 JSON** 加载（无需完整文件夹）。
+
+## 顶层结构
+
+```json
+{
+  "version": "0.1.0",
+  "projectName": "项目名称",
+  "entryNodeId": "node_video_001",
+  "nodes": [],
+  "edges": [],
+  "inventory": [],
+  "buttonStylePresets": []
+}
+```
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| version | string | 格式版本，当前 `0.1.0` |
+| projectName | string | 项目显示名称 |
+| entryNodeId | string | 播放入口节点 ID |
+| nodes | FmvProjectNode[] | 所有节点 |
+| edges | FmvProjectEdge[] | 所有连线 |
+| inventory | InventoryItem[] | 物品定义（预留） |
+| buttonStylePresets | ButtonStylePreset[] | 可选，按钮样式预设库 |
+| buttonClickSound | string | 可选，项目默认 VideoBlock 点击音效 |
+| buttonClickSoundVolume | number | 可选，0–1，默认点击音效音量 |
+
+## 按钮样式预设 ButtonStylePreset
+
+```json
+{
+  "id": "preset_primary",
+  "name": "主色按钮",
+  "builtIn": true,
+  "style": {
+    "backgroundColor": "#2563eb",
+    "color": "#ffffff",
+    "borderRadius": 8,
+    "fontSize": 16
+  }
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| id | 唯一标识 |
+| name | 显示名称 |
+| builtIn | 可选，内置预设为 `true`，不可在编辑器中删除 |
+| style | 同 VideoBlock 的 `buttonStyle` 结构 |
+
+VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际渲染仍使用 `buttonStyle` 字段。
+
+## 节点对象 FmvProjectNode
+
+```json
+{
+  "id": "node_video_001",
+  "type": "Video",
+  "position": { "x": 280, "y": 180 },
+  "data": { }
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| id | 全局唯一，建议 `node_{type}_{随机}` |
+| type | 见下表 |
+| position | 编辑器画布坐标 |
+| data | 节点属性，结构见 [节点参考](./节点参考.md) |
+
+**内嵌音频：** Start / End / Video / VideoContext 的 `data.audioBlocks` 为 `AudioEmbeddedBlock[]`，随节点一并保存，不展开为独立节点。
+
+```json
+"audioBlocks": [
+  {
+    "id": "audio_001",
+    "type": "AudioBlock",
+    "data": {
+      "audio": "Assets/audio/bgm.mp3",
+      "volume": 0.8,
+      "playbackRate": 1,
+      "showTiming": "onStart",
+      "loop": true
+    }
+  }
+]
+```
+
+| type | 播放器是否使用 |
+|------|----------------|
+| Start / End / Video / VideoContext / VideoBlock / ImageBlock / TextBlock | 是 |
+| Comment | 否（仅编辑器排版注释） |
+
+## 连线对象 FmvProjectEdge
+
+```json
+{
+  "id": "edge_001",
+  "source": "node_start",
+  "target": "node_video_001",
+  "sourceHandle": "flow-out",
+  "targetHandle": "flow-in"
+}
+```
+
+| sourceHandle | 含义 |
+|--------------|------|
+| `flow-out` | 主流程输出 |
+| `block-out` | Block 挂载输出 |
+
+| targetHandle | 含义 |
+|--------------|------|
+| `flow-in` | 主流程输入 |
+| `block-in` | VideoContext 接收 Block |
+
+## 物品对象 InventoryItem（预留）
+
+```json
+{
+  "id": "key_001",
+  "name": "钥匙",
+  "multiUse": false
+}
+```
+
+## 完整示例
+
+```json
+{
+  "version": "0.1.0",
+  "projectName": "示例 FmvMaker 项目",
+  "entryNodeId": "node_video_001",
+  "buttonStylePresets": [
+    {
+      "id": "preset_primary",
+      "name": "主色按钮",
+      "builtIn": true,
+      "style": {
+        "backgroundColor": "#2563eb",
+        "color": "#ffffff",
+        "borderRadius": 8,
+        "fontSize": 16
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node_start",
+      "type": "Start",
+      "position": { "x": 80, "y": 200 },
+      "data": { "title": "开始", "entryNodeId": "node_video_001" }
+    },
+    {
+      "id": "node_video_001",
+      "type": "Video",
+      "position": { "x": 280, "y": 180 },
+      "data": {
+        "title": "开场视频",
+        "video": "Assets/video/opening.mp4",
+        "idleLoopVideo": "",
+        "isLooping": false,
+        "nextNodeId": "node_context_001",
+        "audioBlocks": [
+          {
+            "id": "audio_opening",
+            "type": "AudioBlock",
+            "data": {
+              "audio": "Assets/audio/opening_bgm.mp3",
+              "volume": 0.7,
+              "playbackRate": 1,
+              "showTiming": "onStart",
+              "loop": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "node_context_001",
+      "type": "VideoContext",
+      "position": { "x": 520, "y": 160 },
+      "data": {
+        "title": "对话分支",
+        "video": "Assets/video/dialog.mp4",
+        "idleLoopVideo": "Assets/video/dialog_idle.mp4",
+        "isLooping": false
+      }
+    },
+    {
+      "id": "node_block_a",
+      "type": "VideoBlock",
+      "position": { "x": 520, "y": 360 },
+      "data": {
+        "decisionText": "选项 A",
+        "destinationNodeId": "node_video_end",
+        "buttonStylePresetId": "preset_primary",
+        "buttonRect": { "x": 0.1, "y": 0.75, "width": 0.35, "height": 0.08 },
+        "buttonStyle": {
+          "backgroundColor": "#2563eb",
+          "color": "#ffffff",
+          "borderRadius": 8,
+          "fontSize": 18
+        }
+      }
+    },
+    {
+      "id": "node_video_end",
+      "type": "Video",
+      "position": { "x": 780, "y": 180 },
+      "data": {
+        "title": "结局",
+        "video": "Assets/video/ending.mp4",
+        "isLooping": false,
+        "nextNodeId": "node_end"
+      }
+    },
+    {
+      "id": "node_end",
+      "type": "End",
+      "position": { "x": 1020, "y": 200 },
+      "data": { "title": "结束" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "node_start",
+      "target": "node_video_001",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "e2",
+      "source": "node_video_001",
+      "target": "node_context_001",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "e3",
+      "source": "node_block_a",
+      "target": "node_context_001",
+      "sourceHandle": "block-out",
+      "targetHandle": "block-in"
+    },
+    {
+      "id": "e4",
+      "source": "node_context_001",
+      "target": "node_video_end",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "e5",
+      "source": "node_video_end",
+      "target": "node_end",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    }
+  ],
+  "inventory": []
+}
+```
+
+## 导入与校验
+
+**导入 JSON** 时会校验：
+
+- 合法 JSON 语法
+- 存在 `nodes`、`edges` 数组
+- 每个节点有 `id`、`type`、`position`
+- 每条连线引用的 source / target 节点存在
+
+校验失败会在状态栏显示错误，不会部分加载。
+
+## 保存与同步规则
+
+编辑器保存时会自动：
+
+1. 将 VideoContext 内嵌子块展开为 flat nodes + block-in 边
+2. 从 Start 节点的 `flow-out` 推导 `entryNodeId`（若 Start.data.entryNodeId 为空）
+3. 从 Video 节点的 `flow-out` 同步 `data.nextNodeId`
+4. 保留节点 `position` 供下次打开恢复布局
+5. 写入 `buttonStylePresets`（若存在）
+
+手动编辑 JSON 后可通过 **打开项目** 或 **导入 JSON** 重新加载。

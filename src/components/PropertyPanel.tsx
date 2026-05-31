@@ -1,0 +1,579 @@
+import type { Node } from '@xyflow/react';
+import ButtonStyleEditor from './ButtonStyleEditor';
+import InspectorStagePreview from './InspectorStagePreview';
+import { useAssetPreviewUrl } from '../hooks/useAssetPreviewUrl';
+import { useProjectStore } from '../store/useProjectStore';
+import type { FmvNodeType } from '../types/project';
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function VideoSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const videos = useProjectStore((s) => s.assets.videos);
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— 未选择 —</option>
+      {videos.map((v) => (
+        <option key={v} value={v}>
+          {v}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function ImageSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const images = useProjectStore((s) => s.assets.images);
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— 未选择 —</option>
+      {images.map((v) => (
+        <option key={v} value={v}>
+          {v}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function AudioSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const audioFiles = useProjectStore((s) => s.assets.audio);
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— 未选择 —</option>
+      {audioFiles.map((v) => (
+        <option key={v} value={v}>
+          {v}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function NodeIdSelect({
+  value,
+  onChange,
+  excludeId,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  excludeId?: string;
+}) {
+  const nodes = useProjectStore((s) => s.nodes);
+  const options = nodes.filter(
+    (n) =>
+      n.id !== excludeId &&
+      n.type !== 'Start' &&
+      n.type !== 'Comment' &&
+      !String(n.type).endsWith('Block'),
+  );
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— 未选择 —</option>
+      {options.map((n) => (
+        <option key={n.id} value={n.id}>
+          {(n.data.label as string) ?? n.type} ({n.id})
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function RectEditor({
+  rect,
+  onChange,
+}: {
+  rect: { x: number; y: number; width: number; height: number };
+  onChange: (r: { x: number; y: number; width: number; height: number }) => void;
+}) {
+  const keys = ['x', 'y', 'width', 'height'] as const;
+  const labels = ['X (0-1)', 'Y (0-1)', '宽 (0-1)', '高 (0-1)'];
+  return (
+    <div className="rect-grid">
+      {keys.map((k, i) => (
+        <label key={k} className="field-inline">
+          <span>{labels[i]}</span>
+          <input
+            type="number"
+            min={0}
+            max={1}
+            step={0.01}
+            value={rect[k]}
+            onChange={(e) => onChange({ ...rect, [k]: parseFloat(e.target.value) || 0 })}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function StartForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as { entryNodeId?: string; title?: string };
+  const buttonClickSound = useProjectStore((s) => s.buttonClickSound);
+  const buttonClickSoundVolume = useProjectStore((s) => s.buttonClickSoundVolume);
+  const updateProjectClickSound = useProjectStore((s) => s.updateProjectClickSound);
+
+  return (
+    <>
+      <Field label="标题">
+        <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="entryNodeId">
+        <NodeIdSelect value={d.entryNodeId ?? ''} onChange={(v) => update({ entryNodeId: v })} excludeId={node.id} />
+      </Field>
+      <Field label="默认按钮点击音效">
+        <AudioSelect
+          value={buttonClickSound}
+          onChange={(v) => updateProjectClickSound({ buttonClickSound: v })}
+        />
+      </Field>
+      {buttonClickSound && (
+        <Field label={`默认点击音量 (${Math.round(buttonClickSoundVolume * 100)}%)`}>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={buttonClickSoundVolume}
+            onChange={(e) => updateProjectClickSound({ buttonClickSoundVolume: parseFloat(e.target.value) })}
+          />
+        </Field>
+      )}
+      <p className="hint">VideoBlock 未单独配置点击音效时，预览与打包播放器将使用此默认音效</p>
+    </>
+  );
+}
+
+function EndForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as { title?: string };
+  return (
+    <Field label="title">
+      <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+    </Field>
+  );
+}
+
+function VideoForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    title?: string;
+    video?: string;
+    idleLoopVideo?: string;
+    isLooping?: boolean;
+    nextNodeId?: string;
+  };
+  return (
+    <>
+      <Field label="title">
+        <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="video">
+        <VideoSelect value={d.video ?? ''} onChange={(v) => update({ video: v })} />
+      </Field>
+      <Field label="idleLoopVideo">
+        <VideoSelect value={d.idleLoopVideo ?? ''} onChange={(v) => update({ idleLoopVideo: v })} />
+      </Field>
+      <Field label="isLooping">
+        <input type="checkbox" checked={!!d.isLooping} onChange={(e) => update({ isLooping: e.target.checked })} />
+      </Field>
+      <Field label="nextNodeId">
+        <NodeIdSelect value={d.nextNodeId ?? ''} onChange={(v) => update({ nextNodeId: v })} excludeId={node.id} />
+      </Field>
+    </>
+  );
+}
+
+function VideoContextForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    title?: string;
+    video?: string;
+    idleLoopVideo?: string;
+    isLooping?: boolean;
+  };
+  return (
+    <>
+      <Field label="title">
+        <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="video">
+        <VideoSelect value={d.video ?? ''} onChange={(v) => update({ video: v })} />
+      </Field>
+      <Field label="idleLoopVideo">
+        <VideoSelect value={d.idleLoopVideo ?? ''} onChange={(v) => update({ idleLoopVideo: v })} />
+      </Field>
+      <Field label="isLooping">
+        <input type="checkbox" checked={!!d.isLooping} onChange={(e) => update({ isLooping: e.target.checked })} />
+      </Field>
+      <p className="hint">在节点内点击 + 添加 VideoBlock / ImageBlock / TextBlock 子块</p>
+    </>
+  );
+}
+
+function VideoBlockForm({
+  node,
+  update,
+  excludeNodeId,
+}: {
+  node: Node;
+  update: (d: Record<string, unknown>) => void;
+  excludeNodeId?: string;
+}) {
+  const d = node.data as {
+    decisionText?: string;
+    destinationNodeId?: string;
+    neededItem?: string;
+    givingItem?: string;
+    buttonRect?: { x: number; y: number; width: number; height: number };
+    buttonStyle?: { backgroundColor?: string; color?: string; borderRadius?: number; fontSize?: number };
+    buttonStylePresetId?: string;
+    clickSound?: string;
+    clickSoundVolume?: number;
+  };
+  const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
+  const style = d.buttonStyle ?? {};
+
+  return (
+    <>
+      <InspectorStagePreview
+        mode="button"
+        rect={rect}
+        onRectChange={(buttonRect) => update({ buttonRect })}
+        buttonLabel={d.decisionText ?? '选项'}
+        buttonStyle={style}
+      />
+      <Field label="decisionText">
+        <input value={d.decisionText ?? ''} onChange={(e) => update({ decisionText: e.target.value })} />
+      </Field>
+      <Field label="destinationNodeId">
+        <NodeIdSelect
+          value={d.destinationNodeId ?? ''}
+          onChange={(v) => update({ destinationNodeId: v })}
+          excludeId={excludeNodeId ?? node.id}
+        />
+      </Field>
+      <Field label="neededItem">
+        <input value={d.neededItem ?? ''} onChange={(e) => update({ neededItem: e.target.value })} placeholder="物品 ID，可留空" />
+      </Field>
+      <Field label="givingItem">
+        <input value={d.givingItem ?? ''} onChange={(e) => update({ givingItem: e.target.value })} placeholder="物品 ID，可留空" />
+      </Field>
+      <Field label="buttonRect">
+        <RectEditor rect={rect} onChange={(buttonRect) => update({ buttonRect })} />
+      </Field>
+      <ButtonStyleEditor
+        style={style}
+        presetId={d.buttonStylePresetId}
+        onChange={(patch) => update(patch)}
+      />
+      <Field label="点击音效">
+        <AudioSelect value={d.clickSound ?? ''} onChange={(v) => update({ clickSound: v })} />
+      </Field>
+      {d.clickSound && (
+        <Field label={`点击音量 (${Math.round((d.clickSoundVolume ?? 1) * 100)}%)`}>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={d.clickSoundVolume ?? 1}
+            onChange={(e) => update({ clickSoundVolume: parseFloat(e.target.value) })}
+          />
+        </Field>
+      )}
+      <p className="hint">留空则使用 Start 节点中配置的项目默认点击音效</p>
+    </>
+  );
+}
+
+function ImageBlockForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    image?: string;
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    opacity?: number;
+    showTiming?: string;
+  };
+  const rect = { x: d.x ?? 0.1, y: d.y ?? 0.1, width: d.width ?? 0.3, height: d.height ?? 0.3 };
+  const imageUrl = useAssetPreviewUrl(d.image);
+
+  return (
+    <>
+      <InspectorStagePreview
+        mode="image"
+        rect={rect}
+        onRectChange={(next) => update({ x: next.x, y: next.y, width: next.width, height: next.height })}
+        imageUrl={imageUrl}
+        opacity={d.opacity ?? 1}
+      />
+      <Field label="image">
+        <ImageSelect value={d.image ?? ''} onChange={(v) => update({ image: v })} />
+      </Field>
+      <Field label="位置与大小">
+        <RectEditor rect={rect} onChange={(r) => update({ x: r.x, y: r.y, width: r.width, height: r.height })} />
+      </Field>
+      <Field label={`opacity (${Math.round((d.opacity ?? 1) * 100)}%)`}>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={d.opacity ?? 1}
+          onChange={(e) => update({ opacity: parseFloat(e.target.value) })}
+        />
+      </Field>
+      <Field label="showTiming">
+        <select value={d.showTiming ?? 'onStart'} onChange={(e) => update({ showTiming: e.target.value })}>
+          <option value="onStart">onStart</option>
+          <option value="onIdle">onIdle</option>
+          <option value="always">always</option>
+        </select>
+      </Field>
+    </>
+  );
+}
+
+function TextBlockForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    text?: string;
+    x?: number;
+    y?: number;
+    fontSize?: number;
+    color?: string;
+    showTiming?: string;
+  };
+  const rect = { x: d.x ?? 0.1, y: d.y ?? 0.5, width: 0.4, height: 0.08 };
+
+  return (
+    <>
+      <InspectorStagePreview
+        mode="text"
+        rect={rect}
+        onRectChange={(next) => update({ x: next.x, y: next.y })}
+        onTextPositionChange={(x, y) => update({ x, y })}
+        text={d.text ?? ''}
+        textColor={d.color ?? '#ffffff'}
+        fontSize={d.fontSize ?? 24}
+      />
+      <Field label="text">
+        <textarea value={d.text ?? ''} onChange={(e) => update({ text: e.target.value })} rows={3} />
+      </Field>
+      <Field label="x">
+        <input type="number" min={0} max={1} step={0.01} value={d.x ?? 0.1} onChange={(e) => update({ x: parseFloat(e.target.value) })} />
+      </Field>
+      <Field label="y">
+        <input type="number" min={0} max={1} step={0.01} value={d.y ?? 0.5} onChange={(e) => update({ y: parseFloat(e.target.value) })} />
+      </Field>
+      <Field label={`fontSize (${d.fontSize ?? 24}px)`}>
+        <input
+          type="range"
+          min={12}
+          max={72}
+          step={1}
+          value={d.fontSize ?? 24}
+          onChange={(e) => update({ fontSize: parseInt(e.target.value, 10) })}
+        />
+      </Field>
+      <Field label="color">
+        <input type="color" value={d.color ?? '#ffffff'} onChange={(e) => update({ color: e.target.value })} />
+      </Field>
+      <Field label="showTiming">
+        <select value={d.showTiming ?? 'onStart'} onChange={(e) => update({ showTiming: e.target.value })}>
+          <option value="onStart">onStart</option>
+          <option value="onIdle">onIdle</option>
+          <option value="always">always</option>
+        </select>
+      </Field>
+    </>
+  );
+}
+
+function CommentForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as { text?: string };
+  return (
+    <>
+      <Field label="注释内容">
+        <textarea value={d.text ?? ''} onChange={(e) => update({ text: e.target.value, label: e.target.value.slice(0, 20) || '注释' })} rows={4} />
+      </Field>
+      <p className="hint">注释仅用于编辑器排版，不影响播放器逻辑</p>
+    </>
+  );
+}
+
+function AudioBlockForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    audio?: string;
+    volume?: number;
+    playbackRate?: number;
+    showTiming?: string;
+    loop?: boolean;
+  };
+
+  return (
+    <>
+      <Field label="音频文件">
+        <AudioSelect value={d.audio ?? ''} onChange={(v) => update({ audio: v })} />
+      </Field>
+      <Field label={`音量 (${Math.round((d.volume ?? 1) * 100)}%)`}>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={d.volume ?? 1}
+          onChange={(e) => update({ volume: parseFloat(e.target.value) })}
+        />
+      </Field>
+      <Field label={`播放速度 (${(d.playbackRate ?? 1).toFixed(2)}x)`}>
+        <input
+          type="range"
+          min={0.25}
+          max={4}
+          step={0.05}
+          value={d.playbackRate ?? 1}
+          onChange={(e) => update({ playbackRate: parseFloat(e.target.value) })}
+        />
+      </Field>
+      <Field label="开始播放时机">
+        <select value={d.showTiming ?? 'onStart'} onChange={(e) => update({ showTiming: e.target.value })}>
+          <option value="onStart">onStart — 主视频阶段</option>
+          <option value="onIdle">onIdle — 微动循环阶段</option>
+          <option value="always">always — 全程</option>
+        </select>
+      </Field>
+      <Field label="循环播放">
+        <input type="checkbox" checked={!!d.loop} onChange={(e) => update({ loop: e.target.checked })} />
+      </Field>
+      <p className="hint">无视频节点（Start/End）时，onStart 在进入节点时播放</p>
+    </>
+  );
+}
+
+export default function PropertyPanel() {
+  const selectedNodeId = useProjectStore((s) => s.selectedNodeId);
+  const selectedContextBlockId = useProjectStore((s) => s.selectedContextBlockId);
+  const selectedAudioBlockId = useProjectStore((s) => s.selectedAudioBlockId);
+  const nodes = useProjectStore((s) => s.nodes);
+  const updateNodeData = useProjectStore((s) => s.updateNodeData);
+  const updateContextBlock = useProjectStore((s) => s.updateContextBlock);
+  const updateAudioBlock = useProjectStore((s) => s.updateAudioBlock);
+  const removeContextBlock = useProjectStore((s) => s.removeContextBlock);
+  const removeAudioBlock = useProjectStore((s) => s.removeAudioBlock);
+  const selectContextBlock = useProjectStore((s) => s.selectContextBlock);
+  const selectAudioBlock = useProjectStore((s) => s.selectAudioBlock);
+
+  const node = nodes.find((n) => n.id === selectedNodeId) ?? null;
+
+  if (!node) {
+    return (
+      <aside className="property-panel empty">
+        <h3>属性面板</h3>
+        <p>点击节点以编辑属性</p>
+      </aside>
+    );
+  }
+
+  const type = node.type as FmvNodeType;
+  const update = (data: Record<string, unknown>) => updateNodeData(node.id, data);
+
+  if (selectedAudioBlockId) {
+    const audioBlocks = (node.data as { audioBlocks?: { id: string; type: string; data: Record<string, unknown> }[] }).audioBlocks ?? [];
+    const audioBlock = audioBlocks.find((b) => b.id === selectedAudioBlockId);
+    if (audioBlock) {
+      const blockUpdate = (data: Record<string, unknown>) => updateAudioBlock(node.id, audioBlock.id, data);
+      const blockNode = { id: audioBlock.id, type: 'AudioBlock', data: audioBlock.data, position: { x: 0, y: 0 } } as Node;
+      return (
+        <aside className="property-panel">
+          <button type="button" className="btn btn-sm panel-back" onClick={() => selectAudioBlock(null)}>
+            ← {type}
+          </button>
+          <h3>AudioBlock</h3>
+          <p className="node-id">{audioBlock.id}</p>
+          <AudioBlockForm node={blockNode} update={blockUpdate} />
+          <button
+            type="button"
+            className="btn btn-sm btn-danger panel-delete-block"
+            onClick={() => removeAudioBlock(node.id, audioBlock.id)}
+          >
+            删除此音频块
+          </button>
+        </aside>
+      );
+    }
+  }
+
+  if (type === 'VideoContext' && selectedContextBlockId) {
+    const blocks = (node.data as { blocks?: { id: string; type: FmvNodeType; data: Record<string, unknown> }[] }).blocks ?? [];
+    const block = blocks.find((b) => b.id === selectedContextBlockId);
+    if (block) {
+      const blockUpdate = (data: Record<string, unknown>) => updateContextBlock(node.id, block.id, data);
+      const blockNode = { id: block.id, type: block.type, data: block.data, position: { x: 0, y: 0 } } as Node;
+      return (
+        <aside className="property-panel">
+          <button type="button" className="btn btn-sm panel-back" onClick={() => selectContextBlock(null)}>
+            ← VideoContext
+          </button>
+          <h3>{block.type}</h3>
+          <p className="node-id">{block.id}</p>
+          {block.type === 'VideoBlock' && (
+            <VideoBlockForm node={blockNode} update={blockUpdate} excludeNodeId={node.id} />
+          )}
+          {block.type === 'ImageBlock' && <ImageBlockForm node={blockNode} update={blockUpdate} />}
+          {block.type === 'TextBlock' && <TextBlockForm node={blockNode} update={blockUpdate} />}
+          <button
+            type="button"
+            className="btn btn-sm btn-danger panel-delete-block"
+            onClick={() => removeContextBlock(node.id, block.id)}
+          >
+            删除此子块
+          </button>
+        </aside>
+      );
+    }
+  }
+
+  return (
+    <aside className="property-panel">
+      <h3>{type}</h3>
+      <p className="node-id">{node.id}</p>
+      {type === 'Start' && <StartForm node={node} update={update} />}
+      {type === 'End' && <EndForm node={node} update={update} />}
+      {type === 'Video' && <VideoForm node={node} update={update} />}
+      {type === 'VideoContext' && <VideoContextForm node={node} update={update} />}
+      {type === 'VideoBlock' && <VideoBlockForm node={node} update={update} />}
+      {type === 'ImageBlock' && <ImageBlockForm node={node} update={update} />}
+      {type === 'TextBlock' && <TextBlockForm node={node} update={update} />}
+      {type === 'Comment' && <CommentForm node={node} update={update} />}
+    </aside>
+  );
+}

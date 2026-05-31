@@ -1,0 +1,106 @@
+# FmvMaker Web
+
+纯网页端互动影视（FMV）编排与预览工具。在浏览器里可视化搭建分支剧情、叠加画面与音频，保存到本地文件夹，并一键打包成可双击运行的 HTML 播放器。
+
+**不依赖 Unity / WebGL / 服务端** — 视频与配置均留在本机。
+
+[中文文档](./docs/README.md) · [使用指南](./docs/使用指南.md) · [JSON 规范](./docs/JSON规范.md)
+
+---
+
+## 特性
+
+| 类别 | 能力 |
+|------|------|
+| **项目** | 新建 / 打开 / 保存本地目录 · 导入 / 导出 JSON · 打包 ZIP 独立播放器 |
+| **编排** | React Flow 节点画布 · 框选多选 · 拖线连接 · Comment 注释 · 撤销重做 |
+| **节点** | Start / End / Video / VideoContext / VideoBlock / ImageBlock / TextBlock |
+| **子块** | VideoContext 内嵌选项、立绘、字幕；Inspector 16:9 画面预览 |
+| **音频** | 节点内 **AudioBlock**（BGM/音效）· VideoBlock **点击音效** |
+| **编辑** | 快捷键与右键菜单 · **F2** 重命名节点 · 按钮样式预设 |
+| **播放** | 主视频 · 微动循环 idle · 分支选项 · 图片/文字叠加 |
+
+## 环境要求
+
+| 用途 | 要求 |
+|------|------|
+| **开发 / 编辑器** | Node.js 20+ · Chrome 或 Edge 桌面版 |
+| **打包后的 ZIP 播放器** | 仅需 Chrome / Edge，**无需 Node.js** |
+
+> 完整功能（读写本地文件夹）依赖 [File System Access API](https://developer.mozilla.org/en-US/docs/Web/API/File_System_Access_API)，目前以 **Chrome / Edge 桌面版** 体验最佳。
+
+## 快速开始
+
+### 方式一：一键启动（Windows）
+
+双击 [`启动.bat`](./启动.bat) — 会自动检测并安装依赖，然后启动开发服务器。
+
+### 方式二：命令行
+
+```bash
+git clone https://github.com/SmileCaaat/FMVMAKER_WEB.git
+cd FMVMAKER_WEB
+npm install
+npm run dev
+```
+
+浏览器打开 **http://localhost:5173**，通过顶栏 **新建项目** 或 **打开项目** 关联本地目录。
+
+## 项目目录结构
+
+```text
+MyFmvProject/
+├── project.fmvmaker.json    # 节点、连线、配置
+└── Assets/
+    ├── video/               # 主视频、微动循环
+    ├── image/               # 立绘、UI 图
+    ├── text/                # 文本资源（可选）
+    └── audio/               # BGM、音效、按钮点击音
+```
+
+示例 JSON 模板见 [`sample-project/`](./sample-project/)（需自行放入 mp4 等媒体文件）。
+
+## 常用操作
+
+| 操作 | 说明 |
+|------|------|
+| 启动预览 | 关联本地目录后，顶栏「启动预览」 |
+| 打包分发 | 顶栏「打包项目」→ 下载 ZIP，解压后双击 `index.html` |
+| 重命名节点 | 选中节点 → **F2** |
+| 默认点击音 | 选中 **Start** 节点 → 属性面板配置 |
+| 节点 BGM | 任意逻辑节点卡片底部 **+ 音频** |
+
+更多快捷键与 Inspector 说明见 [使用指南](./docs/使用指南.md)。
+
+## 技术栈
+
+React 19 · Vite 5 · TypeScript · [@xyflow/react](https://reactflow.dev/) · Zustand · HTML5 Video / Audio · File System Access API
+
+## 构建
+
+```bash
+npm run build      # 编辑器 + 独立播放器模板
+npm run preview    # 预览构建结果
+```
+
+## 与 Unity FmvMaker 的关系
+
+Web 版与 Unity 版在**节点类型、微动循环、选项分支**等概念上对齐，中间格式为 `project.fmvmaker.json`。详见 [项目概述](./docs/项目概述.md)。
+
+## 文档
+
+| 文档 | 内容 |
+|------|------|
+| [docs/README.md](./docs/README.md) | 文档索引 |
+| [项目概述](./docs/项目概述.md) | 定位与能力清单 |
+| [节点参考](./docs/节点参考.md) | 各节点字段说明 |
+| [播放器逻辑](./docs/播放器逻辑.md) | 运行时行为 |
+| [项目打包](./docs/项目打包.md) | ZIP 播放器说明 |
+
+## 许可证
+
+[MIT](./LICENSE)
+
+## 作者
+
+[SmileCaaat](https://github.com/SmileCaaat)

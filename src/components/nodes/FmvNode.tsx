@@ -1,0 +1,65 @@
+import { memo } from 'react';
+import { Handle, Position, type NodeProps } from '@xyflow/react';
+import { getNodeColor } from '../../lib/nodeColors';
+import type { AudioEmbeddedBlock, FmvNodeType } from '../../types/project';
+import NodeAudioBlocksSection from './NodeAudioBlocksSection';
+import NodeInlineTitle from './NodeInlineTitle';
+import NodeMediaPreview from './NodeMediaPreview';
+
+function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
+  const nodeType = (type as FmvNodeType) ?? 'Video';
+  const color = getNodeColor(nodeType);
+  const videoPath = (data.video as string | undefined)?.trim();
+  const imagePath = (data.image as string | undefined)?.trim();
+  const audioBlocks = (data.audioBlocks as AudioEmbeddedBlock[] | undefined) ?? [];
+
+  const isBlock = nodeType === 'VideoBlock' || nodeType === 'ImageBlock' || nodeType === 'TextBlock';
+  const isContext = nodeType === 'VideoContext';
+  const supportsAudio = !isBlock && nodeType !== 'Comment';
+  const hasFlowIn = nodeType !== 'Start';
+  const hasFlowOut = nodeType !== 'End' && !isBlock;
+
+  return (
+    <div className={`fmv-node ${selected ? 'selected' : ''}`} style={{ borderColor: color }}>
+      {hasFlowIn && (
+        <Handle type="target" position={Position.Left} id="flow-in" className="handle-flow" />
+      )}
+      {isContext && (
+        <Handle type="target" position={Position.Top} id="block-in" className="handle-block" />
+      )}
+      <div className="fmv-node-badge" style={{ background: color }}>
+        {nodeType}
+      </div>
+      {id && (
+        <NodeInlineTitle nodeId={id} nodeType={nodeType} data={data as Record<string, unknown>} />
+      )}
+
+      {nodeType === 'Video' && (
+        <div className="node-preview-wrap nodrag nopan">
+          <NodeMediaPreview path={videoPath} kind="video" />
+          {videoPath && <div className="node-preview-path">{videoPath.split('/').pop()}</div>}
+        </div>
+      )}
+
+      {nodeType === 'ImageBlock' && (
+        <div className="node-preview-wrap nodrag nopan">
+          <NodeMediaPreview path={imagePath} kind="image" />
+          {imagePath && <div className="node-preview-path">{imagePath.split('/').pop()}</div>}
+        </div>
+      )}
+
+      {supportsAudio && id && (
+        <NodeAudioBlocksSection nodeId={id} blocks={audioBlocks} isNodeSelected={!!selected} />
+      )}
+
+      {hasFlowOut && (
+        <Handle type="source" position={Position.Right} id="flow-out" className="handle-flow" />
+      )}
+      {isBlock && (
+        <Handle type="source" position={Position.Bottom} id="block-out" className="handle-block" />
+      )}
+    </div>
+  );
+}
+
+export default memo(FmvNodeComponent);
