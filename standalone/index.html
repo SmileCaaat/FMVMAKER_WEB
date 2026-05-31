@@ -9,9 +9,24 @@
   <body>
     <div id="app">
       <div class="player-stage">
-        <video id="video" playsinline></video>
-        <img id="page-image" class="player-page-image" alt="" hidden />
-        <div id="overlay" class="overlay-layer"></div>
+        <div class="player-media-stack">
+          <div id="media-layer-a" class="player-media-layer">
+            <video class="player-layer-video" playsinline hidden></video>
+            <img class="player-layer-image player-page-image" alt="" hidden />
+          </div>
+          <div id="media-layer-b" class="player-media-layer">
+            <video class="player-layer-video" playsinline hidden></video>
+            <img class="player-layer-image player-page-image" alt="" hidden />
+          </div>
+        </div>
+        <div id="transition-overlay" class="transition-fade-overlay"></div>
+        <div class="player-overlay-viewport">
+          <div id="overlay-frame" class="player-overlay-frame">
+            <div id="overlay" class="overlay-layer"></div>
+          </div>
+        </div>
+        <div id="failed-panel" class="failed-panel terminal-panel" hidden></div>
+        <div id="end-panel" class="end-panel terminal-panel" hidden></div>
       </div>
       <div id="status" class="player-status">加载中…</div>
     </div>

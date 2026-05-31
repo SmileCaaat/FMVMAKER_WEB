@@ -68,7 +68,7 @@ export function getValidTargetNodes(
   });
 }
 
-const CREATABLE_TYPES: FmvNodeType[] = ['Video', 'VideoContext', 'Image', 'ImageContext', 'End'];
+const CREATABLE_TYPES: FmvNodeType[] = ['Video', 'VideoContext', 'Image', 'ImageContext', 'End', 'Failed'];
 
 export function getCreatableNodeTypes(
   nodes: Node[],
@@ -101,6 +101,7 @@ export function edgeExists(edges: { source: string; target: string; sourceHandle
 export const CREATABLE_LABELS: Record<FmvNodeType, string> = {
   Start: 'Start',
   End: 'End',
+  Failed: 'Failed',
   Video: 'Video',
   VideoContext: 'Context',
   Image: 'Image',

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ButtonStyle, RectPercent } from '../types/project';
+import { scaleOverlayFontSize } from '../lib/overlayLayout';
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -85,15 +86,20 @@ export default function InspectorStagePreview({
       const start = drag.startRect;
 
       if (drag.kind === 'move') {
+        if (mode === 'text') {
+          const nextX = clamp(start.x + dx, 0, 1);
+          const nextY = clamp(start.y + dy, 0, 1);
+          onRectChange?.({ ...start, x: nextX, y: nextY });
+          onTextPositionChange?.(nextX, nextY);
+          return;
+        }
+
         const next = {
           ...start,
           x: clamp(start.x + dx, 0, 1 - start.width),
           y: clamp(start.y + dy, 0, 1 - start.height),
         };
         onRectChange?.(next);
-        if (mode === 'text') {
-          onTextPositionChange?.(next.x, next.y);
-        }
         return;
       }
 
@@ -132,9 +138,8 @@ export default function InspectorStagePreview({
     });
   };
 
-  const REFERENCE_HEIGHT = 720;
-  const scaledFontSize = Math.max(8, (fontSize / REFERENCE_HEIGHT) * stageHeight);
-  const scaledButtonFontSize = Math.max(8, ((buttonStyle?.fontSize ?? 16) / REFERENCE_HEIGHT) * stageHeight);
+  const scaledFontSize = scaleOverlayFontSize(fontSize, stageHeight);
+  const scaledButtonFontSize = scaleOverlayFontSize(buttonStyle?.fontSize ?? 16, stageHeight);
 
   const style = buttonStyle ?? {};
   const canResize = mode !== 'text';

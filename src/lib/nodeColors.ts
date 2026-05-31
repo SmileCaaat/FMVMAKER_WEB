@@ -3,6 +3,7 @@ import type { FmvNodeType } from '../types/project';
 export const NODE_COLORS: Record<FmvNodeType, string> = {
   Start: '#22c55e',
   End: '#ef4444',
+  Failed: '#dc2626',
   Video: '#3b82f6',
   VideoContext: '#8b5cf6',
   Image: '#6366f1',

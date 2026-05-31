@@ -1,6 +1,8 @@
 import type { Node } from '@xyflow/react';
 import ButtonStyleEditor from './ButtonStyleEditor';
 import InspectorStagePreview from './InspectorStagePreview';
+import { ProjectVariablesEditor, VariableConditionsEditor, VariableEffectsEditor } from './VariableFieldsEditor';
+import { NodeTransitionFieldsEditor, ProjectTransitionEditor } from './TransitionFieldsEditor';
 import { useAssetPreviewUrl } from '../hooks/useAssetPreviewUrl';
 import { useProjectStore } from '../store/useProjectStore';
 import type { FmvNodeType, KenBurnsSettings } from '../types/project';
@@ -85,19 +87,24 @@ function NodeIdSelect({
   value,
   onChange,
   excludeId,
+  forRetry,
+  forReplay,
 }: {
   value: string;
   onChange: (v: string) => void;
   excludeId?: string;
+  /** 重试目标：排除终态节点 */
+  forRetry?: boolean;
+  /** 跳转目标：排除终态节点（重试 / 再看一遍） */
+  forReplay?: boolean;
 }) {
   const nodes = useProjectStore((s) => s.nodes);
-  const options = nodes.filter(
-    (n) =>
-      n.id !== excludeId &&
-      n.type !== 'Start' &&
-      n.type !== 'Comment' &&
-      !String(n.type).endsWith('Block'),
-  );
+  const options = nodes.filter((n) => {
+    if (n.id === excludeId) return false;
+    if (n.type === 'Start' || n.type === 'Comment' || String(n.type).endsWith('Block')) return false;
+    if ((forRetry || forReplay) && (n.type === 'End' || n.type === 'Failed')) return false;
+    return true;
+  });
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">— 未选择 —</option>
@@ -143,6 +150,11 @@ function StartForm({ node, update }: { node: Node; update: (d: Record<string, un
   const buttonClickSound = useProjectStore((s) => s.buttonClickSound);
   const buttonClickSoundVolume = useProjectStore((s) => s.buttonClickSoundVolume);
   const updateProjectClickSound = useProjectStore((s) => s.updateProjectClickSound);
+  const updateProjectTransition = useProjectStore((s) => s.updateProjectTransition);
+  const transitionMode = useProjectStore((s) => s.transitionMode);
+  const transitionDurationMs = useProjectStore((s) => s.transitionDurationMs);
+  const internalTransitionMode = useProjectStore((s) => s.internalTransitionMode);
+  const internalTransitionDurationMs = useProjectStore((s) => s.internalTransitionDurationMs);
 
   return (
     <>
@@ -171,16 +183,284 @@ function StartForm({ node, update }: { node: Node; update: (d: Record<string, un
         </Field>
       )}
       <p className="hint">VideoBlock 未单独配置点击音效时，预览与打包播放器将使用此默认音效</p>
+      <ProjectTransitionEditor
+        transitionMode={transitionMode}
+        transitionDurationMs={transitionDurationMs}
+        internalTransitionMode={internalTransitionMode}
+        internalTransitionDurationMs={internalTransitionDurationMs}
+        onChange={(patch) => updateProjectTransition(patch)}
+      />
+      <ProjectVariablesEditor />
     </>
   );
 }
 
 function EndForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
-  const d = node.data as { title?: string };
+  const variables = useProjectStore((s) => s.variables);
+  const d = node.data as {
+    title?: string;
+    message?: string;
+    subtitle?: string;
+    endingCode?: string;
+    video?: string;
+    videoLoop?: boolean;
+    image?: string;
+    fit?: string;
+    backgroundColor?: string;
+    kenBurns?: KenBurnsSettings;
+    showReturnToStart?: boolean;
+    returnToStartLabel?: string;
+    showReplay?: boolean;
+    replayNodeId?: string;
+    replayLabel?: string;
+    resetVariablesOnReturn?: boolean;
+    resetVariablesOnReplay?: boolean;
+    showScoreSummary?: boolean;
+    scoreSummaryVariableIds?: string[];
+  };
+  const summaryIds = d.scoreSummaryVariableIds ?? [];
+
+  const toggleSummaryVar = (id: string) => {
+    const next = summaryIds.includes(id) ? summaryIds.filter((v) => v !== id) : [...summaryIds, id];
+    update({ scoreSummaryVariableIds: next });
+  };
+
   return (
-    <Field label="title">
-      <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
-    </Field>
+    <>
+      <Field label="title">
+        <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="message">
+        <textarea value={d.message ?? ''} onChange={(e) => update({ message: e.target.value })} rows={2} />
+      </Field>
+      <Field label="subtitle">
+        <input value={d.subtitle ?? ''} onChange={(e) => update({ subtitle: e.target.value })} />
+      </Field>
+      <Field label="endingCode">
+        <input
+          value={d.endingCode ?? ''}
+          onChange={(e) => update({ endingCode: e.target.value })}
+          placeholder="如 GOOD_01 / NORMAL"
+        />
+      </Field>
+      <Field label="video">
+        <VideoSelect value={d.video ?? ''} onChange={(v) => update({ video: v })} />
+      </Field>
+      {d.video && (
+        <Field label="videoLoop">
+          <input type="checkbox" checked={d.videoLoop !== false} onChange={(e) => update({ videoLoop: e.target.checked })} />
+        </Field>
+      )}
+      <Field label="image">
+        <ImageSelect value={d.image ?? ''} onChange={(v) => update({ image: v })} />
+      </Field>
+      <Field label="fit">
+        <select value={d.fit ?? 'cover'} onChange={(e) => update({ fit: e.target.value })}>
+          <option value="cover">cover</option>
+          <option value="contain">contain</option>
+          <option value="fill">fill</option>
+        </select>
+      </Field>
+      <Field label="backgroundColor">
+        <input
+          type="color"
+          value={d.backgroundColor?.match(/^#[0-9a-f]{6}$/i) ? d.backgroundColor : '#000000'}
+          onChange={(e) => update({ backgroundColor: e.target.value })}
+        />
+      </Field>
+      <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />
+      <Field label="showScoreSummary">
+        <input type="checkbox" checked={d.showScoreSummary !== false} onChange={(e) => update({ showScoreSummary: e.target.checked })} />
+      </Field>
+      {d.showScoreSummary !== false && variables.length > 0 && (
+        <Field label="结算展示变量（不选=全部）">
+          <div className="variable-summary-picks">
+            {variables.map((v) => (
+              <label key={v.id} className="checkbox-inline">
+                <input
+                  type="checkbox"
+                  checked={summaryIds.includes(v.id)}
+                  onChange={() => toggleSummaryVar(v.id)}
+                />
+                {v.name}
+              </label>
+            ))}
+          </div>
+        </Field>
+      )}
+      <Field label="showReturnToStart">
+        <input
+          type="checkbox"
+          checked={d.showReturnToStart !== false}
+          onChange={(e) => update({ showReturnToStart: e.target.checked })}
+        />
+      </Field>
+      {d.showReturnToStart !== false && (
+        <>
+          <Field label="returnToStartLabel">
+            <input
+              value={d.returnToStartLabel ?? '返回开始'}
+              onChange={(e) => update({ returnToStartLabel: e.target.value })}
+            />
+          </Field>
+          <Field label="resetVariablesOnReturn">
+            <input
+              type="checkbox"
+              checked={d.resetVariablesOnReturn !== false}
+              onChange={(e) => update({ resetVariablesOnReturn: e.target.checked })}
+            />
+          </Field>
+        </>
+      )}
+      <Field label="showReplay">
+        <input type="checkbox" checked={!!d.showReplay} onChange={(e) => update({ showReplay: e.target.checked })} />
+      </Field>
+      {d.showReplay && (
+        <>
+          <Field label="replayNodeId">
+            <NodeIdSelect
+              value={d.replayNodeId ?? ''}
+              onChange={(v) => update({ replayNodeId: v })}
+              excludeId={node.id}
+              forReplay
+            />
+          </Field>
+          <Field label="replayLabel">
+            <input value={d.replayLabel ?? '再看一遍'} onChange={(e) => update({ replayLabel: e.target.value })} />
+          </Field>
+          <Field label="resetVariablesOnReplay">
+            <input
+              type="checkbox"
+              checked={!!d.resetVariablesOnReplay}
+              onChange={(e) => update({ resetVariablesOnReplay: e.target.checked })}
+            />
+          </Field>
+        </>
+      )}
+      <p className="hint">多结局：每个结局一个 End 节点，用 endingCode 区分。变量条件在选项上配置。</p>
+      <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
+    </>
+  );
+}
+
+function FailedForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    title?: string;
+    message?: string;
+    subtitle?: string;
+    failureCode?: string;
+    video?: string;
+    videoLoop?: boolean;
+    image?: string;
+    fit?: string;
+    backgroundColor?: string;
+    kenBurns?: KenBurnsSettings;
+    showRetry?: boolean;
+    retryNodeId?: string;
+    retryLabel?: string;
+    showReturnToStart?: boolean;
+    returnToStartLabel?: string;
+    resetInventoryOnRetry?: boolean;
+    resetInventoryOnReturn?: boolean;
+  };
+
+  return (
+    <>
+      <Field label="title">
+        <input value={d.title ?? ''} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="message">
+        <textarea value={d.message ?? ''} onChange={(e) => update({ message: e.target.value })} rows={2} />
+      </Field>
+      <Field label="subtitle">
+        <input value={d.subtitle ?? ''} onChange={(e) => update({ subtitle: e.target.value })} />
+      </Field>
+      <Field label="failureCode">
+        <input
+          value={d.failureCode ?? ''}
+          onChange={(e) => update({ failureCode: e.target.value })}
+          placeholder="可选，用于统计或失败图鉴"
+        />
+      </Field>
+      <Field label="video">
+        <VideoSelect value={d.video ?? ''} onChange={(v) => update({ video: v })} />
+      </Field>
+      {d.video && (
+        <Field label="videoLoop">
+          <input type="checkbox" checked={d.videoLoop !== false} onChange={(e) => update({ videoLoop: e.target.checked })} />
+        </Field>
+      )}
+      <Field label="image">
+        <ImageSelect value={d.image ?? ''} onChange={(v) => update({ image: v })} />
+      </Field>
+      <p className="hint">有 video 时优先播放视频；否则显示 image 全屏图</p>
+      <Field label="fit">
+        <select value={d.fit ?? 'cover'} onChange={(e) => update({ fit: e.target.value })}>
+          <option value="cover">cover</option>
+          <option value="contain">contain</option>
+          <option value="fill">fill</option>
+        </select>
+      </Field>
+      <Field label="backgroundColor">
+        <input
+          type="color"
+          value={d.backgroundColor?.match(/^#[0-9a-f]{6}$/i) ? d.backgroundColor : '#000000'}
+          onChange={(e) => update({ backgroundColor: e.target.value })}
+        />
+      </Field>
+      <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />
+      <Field label="showRetry">
+        <input type="checkbox" checked={!!d.showRetry} onChange={(e) => update({ showRetry: e.target.checked })} />
+      </Field>
+      {d.showRetry && (
+        <>
+          <Field label="retryNodeId">
+            <NodeIdSelect
+              value={d.retryNodeId ?? ''}
+              onChange={(v) => update({ retryNodeId: v })}
+              excludeId={node.id}
+              forRetry
+            />
+          </Field>
+          <Field label="retryLabel">
+            <input value={d.retryLabel ?? '再试一次'} onChange={(e) => update({ retryLabel: e.target.value })} />
+          </Field>
+          <Field label="resetInventoryOnRetry">
+            <input
+              type="checkbox"
+              checked={!!d.resetInventoryOnRetry}
+              onChange={(e) => update({ resetInventoryOnRetry: e.target.checked })}
+            />
+          </Field>
+        </>
+      )}
+      <Field label="showReturnToStart">
+        <input
+          type="checkbox"
+          checked={d.showReturnToStart !== false}
+          onChange={(e) => update({ showReturnToStart: e.target.checked })}
+        />
+      </Field>
+      {d.showReturnToStart !== false && (
+        <>
+          <Field label="returnToStartLabel">
+            <input
+              value={d.returnToStartLabel ?? '返回开始'}
+              onChange={(e) => update({ returnToStartLabel: e.target.value })}
+            />
+          </Field>
+          <Field label="resetInventoryOnReturn">
+            <input
+              type="checkbox"
+              checked={d.resetInventoryOnReturn !== false}
+              onChange={(e) => update({ resetInventoryOnReturn: e.target.checked })}
+            />
+          </Field>
+        </>
+      )}
+      <p className="hint">失败终态节点：无 flow-out。从分支 destination 连入即可。</p>
+      <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
+    </>
   );
 }
 
@@ -191,6 +471,7 @@ function VideoForm({ node, update }: { node: Node; update: (d: Record<string, un
     idleLoopVideo?: string;
     isLooping?: boolean;
     nextNodeId?: string;
+    variableEffects?: import('../types/project').VariableEffect[];
   };
   return (
     <>
@@ -209,6 +490,8 @@ function VideoForm({ node, update }: { node: Node; update: (d: Record<string, un
       <Field label="nextNodeId">
         <NodeIdSelect value={d.nextNodeId ?? ''} onChange={(v) => update({ nextNodeId: v })} excludeId={node.id} />
       </Field>
+      <VariableEffectsEditor effects={d.variableEffects} onChange={(variableEffects) => update({ variableEffects })} />
+      <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
     </>
   );
 }
@@ -296,6 +579,7 @@ function ImageForm({ node, update }: { node: Node; update: (d: Record<string, un
     autoAdvanceSeconds?: number;
     nextNodeId?: string;
     kenBurns?: KenBurnsSettings;
+    variableEffects?: import('../types/project').VariableEffect[];
   };
   const showAutoSeconds = d.advanceMode === 'auto' || d.advanceMode === 'clickOrAuto';
 
@@ -343,7 +627,9 @@ function ImageForm({ node, update }: { node: Node; update: (d: Record<string, un
         <NodeIdSelect value={d.nextNodeId ?? ''} onChange={(v) => update({ nextNodeId: v })} excludeId={node.id} />
       </Field>
       <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />
+      <VariableEffectsEditor effects={d.variableEffects} onChange={(variableEffects) => update({ variableEffects })} />
       <p className="hint">全屏静态图片页，适用于 CG、标题页、过场图</p>
+      <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
     </>
   );
 }
@@ -402,6 +688,7 @@ function ImageContextForm({ node, update }: { node: Node; update: (d: Record<str
         </Field>
       )}
       <p className="hint">全屏底图 + 选项按钮 / 热区 / 叠加图 / 文字；有交互子块时不走 advanceMode</p>
+      <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
     </>
   );
 }
@@ -428,6 +715,7 @@ function VideoContextForm({ node, update }: { node: Node; update: (d: Record<str
         <input type="checkbox" checked={!!d.isLooping} onChange={(e) => update({ isLooping: e.target.checked })} />
       </Field>
       <p className="hint">在节点内点击 + 添加 VideoBlock / ImageBlock / TextBlock 子块</p>
+      <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
     </>
   );
 }
@@ -451,6 +739,8 @@ function VideoBlockForm({
     buttonStylePresetId?: string;
     clickSound?: string;
     clickSoundVolume?: number;
+    variableEffects?: import('../types/project').VariableEffect[];
+    variableConditions?: import('../types/project').VariableCondition[];
   };
   const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
   const style = d.buttonStyle ?? {};
@@ -504,6 +794,11 @@ function VideoBlockForm({
         </Field>
       )}
       <p className="hint">留空则使用 Start 节点中配置的项目默认点击音效</p>
+      <VariableConditionsEditor
+        conditions={d.variableConditions}
+        onChange={(variableConditions) => update({ variableConditions })}
+      />
+      <VariableEffectsEditor effects={d.variableEffects} onChange={(variableEffects) => update({ variableEffects })} />
     </>
   );
 }
@@ -523,6 +818,8 @@ function HotspotBlockForm({
     neededItem?: string;
     givingItem?: string;
     hotspotRect?: { x: number; y: number; width: number; height: number };
+    variableEffects?: import('../types/project').VariableEffect[];
+    variableConditions?: import('../types/project').VariableCondition[];
   };
   const rect = d.hotspotRect ?? DEFAULT_HOTSPOT_RECT;
 
@@ -554,6 +851,11 @@ function HotspotBlockForm({
         <RectEditor rect={rect} onChange={(hotspotRect) => update({ hotspotRect })} />
       </Field>
       <p className="hint">透明可点区域，播放器中不可见；编辑器预览显示虚线框</p>
+      <VariableConditionsEditor
+        conditions={d.variableConditions}
+        onChange={(variableConditions) => update({ variableConditions })}
+      />
+      <VariableEffectsEditor effects={d.variableEffects} onChange={(variableEffects) => update({ variableEffects })} />
     </>
   );
 }
@@ -815,6 +1117,7 @@ export default function PropertyPanel() {
       <p className="node-id">{node.id}</p>
       {type === 'Start' && <StartForm node={node} update={update} />}
       {type === 'End' && <EndForm node={node} update={update} />}
+      {type === 'Failed' && <FailedForm node={node} update={update} />}
       {type === 'Video' && <VideoForm node={node} update={update} />}
       {type === 'Image' && <ImageForm node={node} update={update} />}
       {type === 'ImageContext' && <ImageContextForm node={node} update={update} />}

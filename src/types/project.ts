@@ -1,6 +1,7 @@
 export type FmvNodeType =
   | 'Start'
   | 'End'
+  | 'Failed'
   | 'Video'
   | 'VideoContext'
   | 'Image'
@@ -13,6 +14,19 @@ export type FmvNodeType =
 
 export type ImageFit = 'cover' | 'contain' | 'fill';
 export type ImageAdvanceMode = 'click' | 'auto' | 'clickOrAuto';
+
+/** 镜头转场模式：硬切 / 淡入淡出到黑 / 叠化 */
+export type TransitionMode = 'none' | 'fadeBlack' | 'crossfade';
+
+/** 节点级转场覆盖（inherit = 使用项目默认） */
+export type TransitionModeOverride = TransitionMode | 'inherit';
+
+export interface NodeTransitionOverride {
+  enterTransitionMode?: TransitionModeOverride;
+  enterTransitionMs?: number;
+  exitTransitionMode?: TransitionModeOverride;
+  exitTransitionMs?: number;
+}
 
 export interface KenBurnsSettings {
   enabled?: boolean;
@@ -36,6 +50,27 @@ export interface InventoryItem {
   id: string;
   name: string;
   multiUse?: boolean;
+}
+
+/** 项目级数值变量（好感、章节分等），用于分支条件与 End 结算展示 */
+export interface GameVariableDefinition {
+  id: string;
+  name: string;
+  defaultValue?: number;
+}
+
+export type VariableCompareOp = 'gte' | 'lte' | 'gt' | 'lt' | 'eq';
+
+export interface VariableCondition {
+  variableId: string;
+  op: VariableCompareOp;
+  value: number;
+}
+
+export interface VariableEffect {
+  variableId: string;
+  op: 'set' | 'add';
+  value: number;
 }
 
 export interface ButtonStyle {
@@ -63,21 +98,68 @@ export interface StartNodeData extends BaseNodeData {
   entryNodeId?: string;
 }
 
-export interface EndNodeData extends BaseNodeData {
+export interface EndNodeData extends BaseNodeData, NodeTransitionOverride {
   title?: string;
+  message?: string;
+  subtitle?: string;
+  /** 结局标识，如 GOOD_01 / NORMAL，用于多结局图鉴 */
+  endingCode?: string;
+  video?: string;
+  videoLoop?: boolean;
+  image?: string;
+  fit?: ImageFit;
+  backgroundColor?: string;
+  kenBurns?: KenBurnsSettings;
+  showReturnToStart?: boolean;
+  returnToStartLabel?: string;
+  showReplay?: boolean;
+  replayNodeId?: string;
+  replayLabel?: string;
+  resetVariablesOnReturn?: boolean;
+  resetVariablesOnReplay?: boolean;
+  /** 在结局页展示当前变量值 */
+  showScoreSummary?: boolean;
+  /** 留空则展示所有已定义变量 */
+  scoreSummaryVariableIds?: string[];
 }
 
-export interface VideoNodeData extends BaseNodeData {
+/** 主线失败终态：展示失败画面并提供重试 / 返回开始等操作 */
+export interface FailedNodeData extends BaseNodeData, NodeTransitionOverride {
+  title?: string;
+  /** 主失败文案 */
+  message?: string;
+  subtitle?: string;
+  /** 可选，用于统计或失败图鉴索引 */
+  failureCode?: string;
+  /** 失败视频（优先于 image） */
+  video?: string;
+  videoLoop?: boolean;
+  image?: string;
+  fit?: ImageFit;
+  backgroundColor?: string;
+  kenBurns?: KenBurnsSettings;
+  showRetry?: boolean;
+  retryNodeId?: string;
+  retryLabel?: string;
+  showReturnToStart?: boolean;
+  returnToStartLabel?: string;
+  /** 重试或返回开始时是否清空背包 */
+  resetInventoryOnRetry?: boolean;
+  resetInventoryOnReturn?: boolean;
+}
+
+export interface VideoNodeData extends BaseNodeData, NodeTransitionOverride {
   video?: string;
   idleLoopVideo?: string;
   isLooping?: boolean;
   nextNodeId?: string;
   givingItem?: string;
   neededItem?: string;
+  variableEffects?: VariableEffect[];
 }
 
 /** Full-screen static image page on the main flow (not an overlay block). */
-export interface ImageNodeData extends BaseNodeData {
+export interface ImageNodeData extends BaseNodeData, NodeTransitionOverride {
   image?: string;
   fit?: ImageFit;
   backgroundColor?: string;
@@ -87,9 +169,10 @@ export interface ImageNodeData extends BaseNodeData {
   kenBurns?: KenBurnsSettings;
   givingItem?: string;
   neededItem?: string;
+  variableEffects?: VariableEffect[];
 }
 
-export interface ImageContextNodeData extends BaseNodeData {
+export interface ImageContextNodeData extends BaseNodeData, NodeTransitionOverride {
   image?: string;
   fit?: ImageFit;
   backgroundColor?: string;
@@ -101,7 +184,7 @@ export interface ImageContextNodeData extends BaseNodeData {
   blocks?: ContextEmbeddedBlock[];
 }
 
-export interface VideoContextNodeData extends BaseNodeData {
+export interface VideoContextNodeData extends BaseNodeData, NodeTransitionOverride {
   video?: string;
   idleLoopVideo?: string;
   isLooping?: boolean;
@@ -130,6 +213,8 @@ export interface VideoBlockNodeData extends BaseNodeData {
   clickSound?: string;
   /** 0–1，仅在本按钮配置了 clickSound 时生效；否则用项目默认音量 */
   clickSoundVolume?: number;
+  variableEffects?: VariableEffect[];
+  variableConditions?: VariableCondition[];
 }
 
 export interface HotspotBlockNodeData extends BaseNodeData {
@@ -138,6 +223,8 @@ export interface HotspotBlockNodeData extends BaseNodeData {
   destinationNodeId?: string;
   neededItem?: string;
   givingItem?: string;
+  variableEffects?: VariableEffect[];
+  variableConditions?: VariableCondition[];
 }
 
 export interface ImageBlockNodeData extends BaseNodeData {
@@ -182,6 +269,7 @@ export interface CommentNodeData extends BaseNodeData {
 export type FmvNodeData =
   | StartNodeData
   | EndNodeData
+  | FailedNodeData
   | VideoNodeData
   | VideoContextNodeData
   | ImageNodeData
@@ -215,11 +303,19 @@ export interface FmvProject {
   nodes: FmvProjectNode[];
   edges: FmvProjectEdge[];
   inventory: InventoryItem[];
+  /** 数值变量定义（评分 / 好感等） */
+  variables?: GameVariableDefinition[];
   buttonStylePresets?: ButtonStylePreset[];
   /** 项目默认按钮点击音效（VideoBlock 未单独配置时使用） */
   buttonClickSound?: string;
   /** 0–1，项目默认点击音效音量 */
   buttonClickSoundVolume?: number;
+  /** 节点间切换默认转场 */
+  transitionMode?: TransitionMode;
+  transitionDurationMs?: number;
+  /** VideoContext 主视频 → idle 循环（同节点内） */
+  internalTransitionMode?: TransitionMode;
+  internalTransitionDurationMs?: number;
 }
 
 export interface AssetIndex {
@@ -271,6 +367,11 @@ export function createEmptyProject(name = 'FmvMaker Web Project'): FmvProject {
     ],
     edges: [],
     inventory: [],
+    variables: [],
+    transitionMode: 'fadeBlack',
+    transitionDurationMs: 400,
+    internalTransitionMode: 'crossfade',
+    internalTransitionDurationMs: 300,
   };
 }
 

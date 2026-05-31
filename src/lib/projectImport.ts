@@ -85,9 +85,23 @@ function normalizeProject(raw: unknown, fallbackName?: string): FmvProject {
     nodes,
     edges,
     inventory: Array.isArray(data.inventory) ? data.inventory : [],
+    variables: Array.isArray(data.variables) ? data.variables : [],
     buttonStylePresets: Array.isArray(data.buttonStylePresets) ? data.buttonStylePresets : undefined,
     buttonClickSound: typeof data.buttonClickSound === 'string' ? data.buttonClickSound : undefined,
     buttonClickSoundVolume:
       typeof data.buttonClickSoundVolume === 'number' ? data.buttonClickSoundVolume : undefined,
+    transitionMode:
+      data.transitionMode === 'none' || data.transitionMode === 'fadeBlack' || data.transitionMode === 'crossfade'
+        ? data.transitionMode
+        : undefined,
+    transitionDurationMs: typeof data.transitionDurationMs === 'number' ? data.transitionDurationMs : undefined,
+    internalTransitionMode:
+      data.internalTransitionMode === 'none' ||
+      data.internalTransitionMode === 'fadeBlack' ||
+      data.internalTransitionMode === 'crossfade'
+        ? data.internalTransitionMode
+        : undefined,
+    internalTransitionDurationMs:
+      typeof data.internalTransitionDurationMs === 'number' ? data.internalTransitionDurationMs : undefined,
   };
 }

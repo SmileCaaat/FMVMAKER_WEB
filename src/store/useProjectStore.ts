@@ -39,7 +39,7 @@ import {
 } from '../lib/audioBlocks';
 import { canRenameNode } from '../lib/nodeRename';
 import { isFlowContextType } from '../lib/contextNodeTypes';
-import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, VideoContextNodeData, ImageContextNodeData } from '../types/project';
+import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, GameVariableDefinition, TransitionMode, VideoContextNodeData, ImageContextNodeData } from '../types/project';
 import { DEFAULT_HOTSPOT_RECT } from '../types/project';
 import { createEmptyProject, createNodeId } from '../types/project';
 
@@ -61,9 +61,14 @@ interface ProjectState {
   projectName: string;
   entryNodeId: string;
   inventory: FmvProject['inventory'];
+  variables: GameVariableDefinition[];
   buttonStylePresets: ButtonStylePreset[];
   buttonClickSound: string;
   buttonClickSoundVolume: number;
+  transitionMode: TransitionMode;
+  transitionDurationMs: number;
+  internalTransitionMode: TransitionMode;
+  internalTransitionDurationMs: number;
   nodes: Node[];
   edges: Edge[];
   selectedNodeId: string | null;
@@ -126,6 +131,13 @@ interface ProjectState {
   addButtonStylePreset: (name: string, style: ButtonStyle) => string;
   removeButtonStylePreset: (id: string) => void;
   updateProjectClickSound: (patch: { buttonClickSound?: string; buttonClickSoundVolume?: number }) => void;
+  updateProjectTransition: (patch: {
+    transitionMode?: TransitionMode;
+    transitionDurationMs?: number;
+    internalTransitionMode?: TransitionMode;
+    internalTransitionDurationMs?: number;
+  }) => void;
+  setProjectVariables: (variables: GameVariableDefinition[]) => void;
   setPasteAnchor: (anchor: { x: number; y: number } | null) => void;
   getProjectJson: () => FmvProject;
   saveProject: () => Promise<void>;
@@ -139,7 +151,45 @@ function defaultDataForType(type: FmvNodeType): Record<string, unknown> {
     case 'Start':
       return { title: '开始', entryNodeId: '' };
     case 'End':
-      return { title: '结束' };
+      return {
+        title: '结局',
+        message: '感谢游玩',
+        subtitle: '',
+        endingCode: '',
+        video: '',
+        image: '',
+        fit: 'cover',
+        backgroundColor: '#000000',
+        videoLoop: true,
+        showReturnToStart: true,
+        returnToStartLabel: '返回开始',
+        showReplay: false,
+        replayNodeId: '',
+        replayLabel: '再看一遍',
+        resetVariablesOnReturn: true,
+        resetVariablesOnReplay: false,
+        showScoreSummary: true,
+        scoreSummaryVariableIds: [],
+      };
+    case 'Failed':
+      return {
+        title: '任务失败',
+        message: '主线剧情已失败',
+        subtitle: '',
+        failureCode: '',
+        video: '',
+        image: '',
+        fit: 'cover',
+        backgroundColor: '#000000',
+        videoLoop: true,
+        showRetry: true,
+        retryNodeId: '',
+        retryLabel: '再试一次',
+        showReturnToStart: true,
+        returnToStartLabel: '返回开始',
+        resetInventoryOnRetry: false,
+        resetInventoryOnReturn: true,
+      };
     case 'Video':
       return { title: '视频节点', video: '', idleLoopVideo: '', isLooping: false, nextNodeId: '' };
     case 'Image':
@@ -197,9 +247,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   projectName: initialProject.projectName,
   entryNodeId: initialProject.entryNodeId,
   inventory: initialProject.inventory,
+  variables: initialProject.variables ?? [],
   buttonStylePresets: DEFAULT_BUTTON_STYLE_PRESETS,
   buttonClickSound: '',
   buttonClickSoundVolume: 1,
+  transitionMode: 'fadeBlack',
+  transitionDurationMs: 400,
+  internalTransitionMode: 'crossfade',
+  internalTransitionDurationMs: 300,
   nodes: initialFlow.nodes,
   edges: initialFlow.edges,
   selectedNodeId: null,
@@ -458,6 +513,25 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
+  updateProjectTransition: (patch) => {
+    set({
+      transitionMode: patch.transitionMode ?? get().transitionMode,
+      transitionDurationMs:
+        patch.transitionDurationMs !== undefined
+          ? Math.max(0, Math.min(5000, patch.transitionDurationMs))
+          : get().transitionDurationMs,
+      internalTransitionMode: patch.internalTransitionMode ?? get().internalTransitionMode,
+      internalTransitionDurationMs:
+        patch.internalTransitionDurationMs !== undefined
+          ? Math.max(0, Math.min(5000, patch.internalTransitionDurationMs))
+          : get().internalTransitionDurationMs,
+    });
+  },
+
+  setProjectVariables: (variables) => {
+    set({ variables });
+  },
+
   loadProjectState: (handle, project, assets, message) => {
     const flow = projectToFlow(project);
     set({
@@ -467,9 +541,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       projectName: project.projectName,
       entryNodeId: project.entryNodeId,
       inventory: project.inventory ?? [],
+      variables: project.variables ?? [],
       buttonStylePresets: mergeButtonStylePresets(project.buttonStylePresets),
       buttonClickSound: project.buttonClickSound ?? '',
       buttonClickSoundVolume: project.buttonClickSoundVolume ?? 1,
+      transitionMode: project.transitionMode ?? 'fadeBlack',
+      transitionDurationMs: project.transitionDurationMs ?? 400,
+      internalTransitionMode: project.internalTransitionMode ?? 'crossfade',
+      internalTransitionDurationMs: project.internalTransitionDurationMs ?? 300,
       nodes: flow.nodes,
       edges: flow.edges,
       selectedNodeId: null,
@@ -492,9 +571,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       projectName: project.projectName,
       entryNodeId: project.entryNodeId,
       inventory: project.inventory,
+      variables: project.variables ?? [],
       buttonStylePresets: DEFAULT_BUTTON_STYLE_PRESETS,
       buttonClickSound: '',
       buttonClickSoundVolume: 1,
+      transitionMode: project.transitionMode ?? 'fadeBlack',
+      transitionDurationMs: project.transitionDurationMs ?? 400,
+      internalTransitionMode: project.internalTransitionMode ?? 'crossfade',
+      internalTransitionDurationMs: project.internalTransitionDurationMs ?? 300,
       nodes: flow.nodes,
       edges: flow.edges,
       selectedNodeId: null,
@@ -690,16 +774,33 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   getProjectJson: () => {
-    const { projectName, inventory, nodes, edges, buttonStylePresets, buttonClickSound, buttonClickSoundVolume } =
-      get();
-    return flowToProject(
+    const {
       projectName,
       inventory,
+      variables,
       nodes,
       edges,
       buttonStylePresets,
       buttonClickSound,
       buttonClickSoundVolume,
+      transitionMode,
+      transitionDurationMs,
+      internalTransitionMode,
+      internalTransitionDurationMs,
+    } = get();
+    return flowToProject(
+      projectName,
+      inventory,
+      variables,
+      nodes,
+      edges,
+      buttonStylePresets,
+      buttonClickSound,
+      buttonClickSoundVolume,
+      transitionMode,
+      transitionDurationMs,
+      internalTransitionMode,
+      internalTransitionDurationMs,
     );
   },
 
@@ -774,9 +875,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         projectName: project.projectName,
         entryNodeId: project.entryNodeId,
         inventory: project.inventory ?? [],
+        variables: project.variables ?? [],
         buttonStylePresets: mergeButtonStylePresets(project.buttonStylePresets),
         buttonClickSound: project.buttonClickSound ?? '',
         buttonClickSoundVolume: project.buttonClickSoundVolume ?? 1,
+        transitionMode: project.transitionMode ?? 'fadeBlack',
+        transitionDurationMs: project.transitionDurationMs ?? 400,
+        internalTransitionMode: project.internalTransitionMode ?? 'crossfade',
+        internalTransitionDurationMs: project.internalTransitionDurationMs ?? 300,
         nodes: flow.nodes,
         edges: flow.edges,
         selectedNodeId: null,

@@ -10,3 +10,7 @@ export function isFlowContextType(type: string | undefined): type is FlowContext
 export function isImagePageNodeType(type: FmvNodeType | string | undefined): boolean {
   return type === 'Image' || type === 'ImageContext';
 }
+
+export function isTerminalNodeType(type: FmvNodeType | string | undefined): boolean {
+  return type === 'End' || type === 'Failed';
+}

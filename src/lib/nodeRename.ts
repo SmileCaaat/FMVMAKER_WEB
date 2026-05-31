@@ -15,6 +15,7 @@ export function getNodeRenameConfig(
   switch (type) {
     case 'Start':
     case 'End':
+    case 'Failed':
     case 'Video':
     case 'VideoContext':
     case 'Image':

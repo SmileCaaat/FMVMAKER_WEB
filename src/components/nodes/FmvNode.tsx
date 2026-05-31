@@ -21,7 +21,7 @@ function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
   const isContext = nodeType === 'VideoContext' || nodeType === 'ImageContext';
   const supportsAudio = !isBlock && nodeType !== 'Comment';
   const hasFlowIn = nodeType !== 'Start';
-  const hasFlowOut = nodeType !== 'End' && !isBlock;
+  const hasFlowOut = nodeType !== 'End' && nodeType !== 'Failed' && !isBlock;
 
   return (
     <div className={`fmv-node ${selected ? 'selected' : ''}`} style={{ borderColor: color }}>
@@ -49,6 +49,24 @@ function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
         <div className="node-preview-wrap nodrag nopan">
           <NodeMediaPreview path={imagePath} kind="image" />
           {imagePath && <div className="node-preview-path">{imagePath.split('/').pop()}</div>}
+        </div>
+      )}
+
+      {nodeType === 'Failed' && (
+        <div className="node-preview-wrap nodrag nopan">
+          {videoPath ? (
+            <>
+              <NodeMediaPreview path={videoPath} kind="video" />
+              <div className="node-preview-path">{videoPath.split('/').pop()}</div>
+            </>
+          ) : imagePath ? (
+            <>
+              <NodeMediaPreview path={imagePath} kind="image" />
+              <div className="node-preview-path">{imagePath.split('/').pop()}</div>
+            </>
+          ) : (
+            <div className="node-preview-path">{(data.message as string) || '失败页'}</div>
+          )}
         </div>
       )}
 

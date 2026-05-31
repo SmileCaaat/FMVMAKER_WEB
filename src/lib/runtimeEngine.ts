@@ -1,6 +1,7 @@
 import type { FmvProject, FmvProjectNode, InventoryItem } from '../types/project';
 import { getBlocksForContext, getFlowTarget } from './projectSync';
 import { isFlowContextType, isImagePageNodeType } from './contextNodeTypes';
+import { getBlockVariableConditions, satisfiesVariableConditions } from './variableRuntime';
 
 export type PlayerPhase = 'main' | 'idle' | 'ended';
 
@@ -87,7 +88,7 @@ export function resolveNextAfterVideo(
   project: FmvProject,
   node: FmvProjectNode,
 ): string | null {
-  if (node.type === 'End') return null;
+  if (node.type === 'End' || node.type === 'Failed') return null;
   if (node.type === 'Video') {
     const next = (node.data as { nextNodeId?: string }).nextNodeId;
     if (next) return next;
@@ -108,9 +109,14 @@ export function canShowInteractiveBlock(
   block: FmvProjectNode,
   inventory: Set<string>,
   ownedItems: Map<string, InventoryItem & { wasUsed?: boolean }>,
+  variables?: Map<string, number>,
 ): boolean {
   if (block.type !== 'VideoBlock' && block.type !== 'HotspotBlock') return false;
-  return canShowVideoBlock(block, inventory, ownedItems);
+  if (!canShowVideoBlock(block, inventory, ownedItems)) return false;
+  if (variables && !satisfiesVariableConditions(getBlockVariableConditions(block), variables)) {
+    return false;
+  }
+  return true;
 }
 
 /** @deprecated use canShowInteractiveBlock */
@@ -178,5 +184,11 @@ export function filterOverlayBlocks(
 }
 
 export function isMediaPageNode(node: FmvProjectNode): boolean {
-  return node.type === 'Video' || node.type === 'VideoContext' || isImagePageNodeType(node.type);
+  return (
+    node.type === 'Video' ||
+    node.type === 'VideoContext' ||
+    node.type === 'End' ||
+    node.type === 'Failed' ||
+    isImagePageNodeType(node.type)
+  );
 }

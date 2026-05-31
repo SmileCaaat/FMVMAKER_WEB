@@ -1,23 +1,35 @@
 import './player.css';
 import type { FmvProject, FmvProjectNode, InventoryItem } from '../types/project';
+import {
+  getEndData,
+  getEndReturnLabel,
+  getEndReplayLabel,
+  shouldShowEndReplay,
+  shouldShowEndReturnToStart,
+  shouldShowEndScoreSummary,
+} from '../lib/endPageRuntime';
+import {
+  getFailedData,
+  getFailedReturnLabel,
+  getFailedRetryLabel,
+  shouldShowFailedReturnToStart,
+  shouldShowFailedRetry,
+} from '../lib/failedPageRuntime';
 import { isFlowContextType, isImagePageNodeType } from '../lib/contextNodeTypes';
 import {
   getImageAdvanceMode,
   getImageAutoAdvanceMs,
-  getImagePageStyle,
-  getImagePath,
   imageAdvanceOnAuto,
   imageAdvanceOnClick,
 } from '../lib/imagePageRuntime';
-import { applyKenBurnsToElement } from '../lib/kenBurns';
+import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStageMedia';
+import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLayout';
 import {
   applyBlockClick,
   buildContextNode,
   canShowInteractiveBlock,
   contextHasInteractiveBlocks,
   filterOverlayBlocks,
-  getIdleVideo,
-  getMainVideo,
   getNodeById,
   hasIdleLoop,
   isLoopingMain,
@@ -33,6 +45,15 @@ import {
   type ActiveAudioHandle,
 } from '../lib/nodeAudioRuntime';
 import { playOneShotSound, resolveClickSoundForBlock } from '../lib/buttonClickRuntime';
+import { StageMediaController } from '../lib/stageMediaController';
+import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
+import {
+  applyVariableEffects,
+  buildScoreSummaryLines,
+  createInitialVariables,
+  getBlockVariableEffects,
+  getNodeVariableEffects,
+} from '../lib/variableRuntime';
 
 function loadProject(): FmvProject {
   const el = document.getElementById('fmv-project-data');
@@ -47,18 +68,35 @@ function mediaUrl(relativePath: string): string {
   return relativePath.split('/').map(encodeURIComponent).join('/');
 }
 
+function layerMedia(rootId: string): {
+  root: HTMLElement;
+  video: HTMLVideoElement;
+  image: HTMLImageElement;
+} {
+  const root = document.getElementById(rootId) as HTMLElement;
+  return {
+    root,
+    video: root.querySelector('.player-layer-video') as HTMLVideoElement,
+    image: root.querySelector('.player-layer-image') as HTMLImageElement,
+  };
+}
+
 class StandalonePlayer {
   private project: FmvProject;
   private stageEl: HTMLElement;
-  private videoEl: HTMLVideoElement;
-  private pageImageEl: HTMLImageElement;
+  private mediaController: StageMediaController;
   private overlayEl: HTMLElement;
+  private overlayFrameEl: HTMLElement;
+  private failedPanelEl: HTMLElement;
+  private endPanelEl: HTMLElement;
+  private overlayFrameHeight = OVERLAY_REFERENCE_HEIGHT;
   private statusEl: HTMLElement;
   private currentNodeId: string | null = null;
   private phase: PlayerPhase = 'main';
   private showChoices = false;
   private inventory = new Set<string>();
   private ownedItems = new Map<string, InventoryItem & { wasUsed?: boolean }>();
+  private variables = new Map<string, number>();
   private activeAudios: ActiveAudioHandle[] = [];
   private imageAdvanceLock = false;
   private imageAdvanceTimer: number | null = null;
@@ -67,11 +105,28 @@ class StandalonePlayer {
   constructor(project: FmvProject) {
     this.project = project;
     this.stageEl = document.querySelector('.player-stage') as HTMLElement;
-    this.videoEl = document.getElementById('video') as HTMLVideoElement;
-    this.pageImageEl = document.getElementById('page-image') as HTMLImageElement;
+    this.overlayFrameEl = document.getElementById('overlay-frame') as HTMLElement;
     this.overlayEl = document.getElementById('overlay') as HTMLElement;
+    this.failedPanelEl = document.getElementById('failed-panel') as HTMLElement;
+    this.endPanelEl = document.getElementById('end-panel') as HTMLElement;
     this.statusEl = document.getElementById('status') as HTMLElement;
+    this.variables = createInitialVariables(project);
+    this.mediaController = new StageMediaController(
+      layerMedia('media-layer-a'),
+      layerMedia('media-layer-b'),
+      document.getElementById('transition-overlay') as HTMLElement,
+      () => void this.handleEnded(),
+    );
     document.title = project.projectName || 'FmvMaker';
+
+    const syncOverlayFrameHeight = () => {
+      this.overlayFrameHeight = this.overlayFrameEl?.clientHeight || OVERLAY_REFERENCE_HEIGHT;
+    };
+    if (this.overlayFrameEl) {
+      const observer = new ResizeObserver(syncOverlayFrameHeight);
+      observer.observe(this.overlayFrameEl);
+      syncOverlayFrameHeight();
+    }
   }
 
   start() {
@@ -81,6 +136,200 @@ class StandalonePlayer {
 
   private setStatus(text: string) {
     this.statusEl.textContent = text;
+  }
+
+  private async resolveMediaUrl(path: string) {
+    if (!path?.trim()) return null;
+    return mediaUrl(path);
+  }
+
+  private async applyStageForNode(
+    toNode: FmvProjectNode,
+    fromNode: FmvProjectNode | null,
+    currentPhase: PlayerPhase,
+    transitionRole: 'enter' | 'internal' = 'enter',
+  ) {
+    const nextSnapshot = await buildStageMediaForNode(toNode, currentPhase, (path) => this.resolveMediaUrl(path));
+    const fromSnapshot = this.mediaController.getSnapshot();
+    const exit = fromNode
+      ? resolveTransition(this.project, fromNode, 'exit')
+      : { mode: 'none' as const, durationMs: 0 };
+    const enter =
+      transitionRole === 'internal'
+        ? resolveTransition(this.project, toNode, 'internal')
+        : resolveTransition(this.project, toNode, 'enter');
+    const plan =
+      transitionRole === 'internal'
+        ? buildTransitionPlan(enter, enter, fromSnapshot, nextSnapshot)
+        : buildTransitionPlan(exit, enter, fromSnapshot, nextSnapshot);
+    await this.mediaController.transitionTo(nextSnapshot, plan);
+    this.stageEl.style.backgroundColor = getStageBackgroundColor(nextSnapshot);
+  }
+
+  private hideFailedPanel() {
+    this.failedPanelEl.hidden = true;
+    this.failedPanelEl.innerHTML = '';
+  }
+
+  private hideEndPanel() {
+    this.endPanelEl.hidden = true;
+    this.endPanelEl.innerHTML = '';
+  }
+
+  private resetInventoryState() {
+    this.inventory.clear();
+    this.ownedItems.clear();
+  }
+
+  private resetVariablesState() {
+    this.variables = createInitialVariables(this.project);
+  }
+
+  private renderFailedPanel(node: FmvProjectNode) {
+    const d = getFailedData(node);
+    this.failedPanelEl.innerHTML = '';
+
+    const message = document.createElement('h2');
+    message.className = 'failed-message';
+    message.textContent = d.message?.trim() || d.title?.trim() || '任务失败';
+    this.failedPanelEl.appendChild(message);
+
+    if (d.subtitle?.trim()) {
+      const subtitle = document.createElement('p');
+      subtitle.className = 'failed-subtitle';
+      subtitle.textContent = d.subtitle.trim();
+      this.failedPanelEl.appendChild(subtitle);
+    }
+
+    if (d.failureCode?.trim()) {
+      const code = document.createElement('p');
+      code.className = 'failed-code';
+      code.textContent = d.failureCode.trim();
+      this.failedPanelEl.appendChild(code);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'failed-actions';
+
+    if (shouldShowFailedRetry(node)) {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'failed-action-btn';
+      retryBtn.textContent = getFailedRetryLabel(node);
+      retryBtn.onclick = () => void this.handleFailedRetry(node);
+      actions.appendChild(retryBtn);
+    }
+
+    if (shouldShowFailedReturnToStart(node)) {
+      const returnBtn = document.createElement('button');
+      returnBtn.type = 'button';
+      returnBtn.className = 'failed-action-btn';
+      returnBtn.textContent = getFailedReturnLabel(node);
+      returnBtn.onclick = () => void this.handleFailedReturn(node);
+      actions.appendChild(returnBtn);
+    }
+
+    this.failedPanelEl.appendChild(actions);
+    this.failedPanelEl.hidden = false;
+  }
+
+  private renderEndPanel(node: FmvProjectNode) {
+    const d = getEndData(node);
+    this.endPanelEl.innerHTML = '';
+
+    const message = document.createElement('h2');
+    message.className = 'end-message';
+    message.textContent = d.message?.trim() || d.title?.trim() || '感谢游玩';
+    this.endPanelEl.appendChild(message);
+
+    if (d.subtitle?.trim()) {
+      const subtitle = document.createElement('p');
+      subtitle.className = 'end-subtitle';
+      subtitle.textContent = d.subtitle.trim();
+      this.endPanelEl.appendChild(subtitle);
+    }
+
+    if (d.endingCode?.trim()) {
+      const code = document.createElement('p');
+      code.className = 'end-code';
+      code.textContent = d.endingCode.trim();
+      this.endPanelEl.appendChild(code);
+    }
+
+    if (shouldShowEndScoreSummary(node) && (this.project.variables?.length ?? 0) > 0) {
+      const lines = buildScoreSummaryLines(this.project, this.variables, d.scoreSummaryVariableIds);
+      if (lines.length > 0) {
+        const list = document.createElement('ul');
+        list.className = 'end-score-summary';
+        for (const line of lines) {
+          const item = document.createElement('li');
+          const name = document.createElement('span');
+          name.className = 'end-score-name';
+          name.textContent = line.name;
+          const value = document.createElement('span');
+          value.className = 'end-score-value';
+          value.textContent = String(line.value);
+          item.appendChild(name);
+          item.appendChild(value);
+          list.appendChild(item);
+        }
+        this.endPanelEl.appendChild(list);
+      }
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'end-actions';
+
+    if (shouldShowEndReplay(node)) {
+      const replayBtn = document.createElement('button');
+      replayBtn.type = 'button';
+      replayBtn.className = 'end-action-btn';
+      replayBtn.textContent = getEndReplayLabel(node);
+      replayBtn.onclick = () => void this.handleEndReplay(node);
+      actions.appendChild(replayBtn);
+    }
+
+    if (shouldShowEndReturnToStart(node)) {
+      const returnBtn = document.createElement('button');
+      returnBtn.type = 'button';
+      returnBtn.className = 'end-action-btn';
+      returnBtn.textContent = getEndReturnLabel(node);
+      returnBtn.onclick = () => void this.handleEndReturn(node);
+      actions.appendChild(returnBtn);
+    }
+
+    this.endPanelEl.appendChild(actions);
+    this.endPanelEl.hidden = false;
+  }
+
+  private async handleFailedRetry(node: FmvProjectNode) {
+    const d = getFailedData(node);
+    if (d.resetInventoryOnRetry) this.resetInventoryState();
+    const target = d.retryNodeId?.trim();
+    if (target) await this.playNode(target);
+  }
+
+  private async handleFailedReturn(node: FmvProjectNode) {
+    const d = getFailedData(node);
+    if (d.resetInventoryOnReturn !== false) this.resetInventoryState();
+    const entry = resolveEntryNodeId(this.project);
+    if (entry) await this.playNode(entry);
+    else this.setStatus('无法找到入口节点');
+  }
+
+  private async handleEndReplay(node: FmvProjectNode) {
+    const d = getEndData(node);
+    if (d.resetVariablesOnReplay) this.resetVariablesState();
+    const target = d.replayNodeId?.trim();
+    if (target) await this.playNode(target);
+  }
+
+  private async handleEndReturn(node: FmvProjectNode) {
+    const d = getEndData(node);
+    if (d.resetVariablesOnReturn !== false) this.resetVariablesState();
+    const entry = resolveEntryNodeId(this.project);
+    if (entry) await this.playNode(entry);
+    else this.setStatus('无法找到入口节点');
   }
 
   private clearOverlay() {
@@ -104,7 +353,7 @@ class StandalonePlayer {
 
     const ctx = buildContextNode(this.project, node);
     const blocks = [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
-      canShowInteractiveBlock(b, this.inventory, this.ownedItems),
+      canShowInteractiveBlock(b, this.inventory, this.ownedItems, this.variables),
     );
 
     for (const block of blocks) {
@@ -145,7 +394,7 @@ class StandalonePlayer {
       btn.style.backgroundColor = style.backgroundColor ?? '#2563eb';
       btn.style.color = style.color ?? '#fff';
       btn.style.borderRadius = `${style.borderRadius ?? 8}px`;
-      btn.style.fontSize = `${style.fontSize ?? 16}px`;
+      btn.style.fontSize = `${scaleOverlayFontSize(style.fontSize ?? 16, this.overlayFrameHeight)}px`;
       btn.onclick = () => void this.handleChoice(block);
       this.overlayEl.appendChild(btn);
     }
@@ -181,7 +430,7 @@ class StandalonePlayer {
       el.textContent = d.text ?? '';
       el.style.left = `${(d.x ?? 0) * 100}%`;
       el.style.top = `${(d.y ?? 0) * 100}%`;
-      el.style.fontSize = `${d.fontSize ?? 24}px`;
+      el.style.fontSize = `${scaleOverlayFontSize(d.fontSize ?? 24, this.overlayFrameHeight)}px`;
       el.style.color = d.color ?? '#fff';
       this.overlayEl.appendChild(el);
     }
@@ -192,30 +441,6 @@ class StandalonePlayer {
   private async syncNodeAudio(node: FmvProjectNode, currentPhase: PlayerPhase) {
     const blocks = filterAudioBlocks(getNodeAudioBlocks(node), currentPhase);
     await playAudioBlocks(blocks, (path) => mediaUrl(path), this.activeAudios);
-  }
-
-  private hidePageImage() {
-    this.pageImageEl.hidden = true;
-    this.pageImageEl.removeAttribute('src');
-    applyKenBurnsToElement(this.pageImageEl);
-    this.stageEl.style.backgroundColor = '#000';
-  }
-
-  private showPageImage(node: FmvProjectNode) {
-    const path = getImagePath(node);
-    const style = getImagePageStyle(node);
-    this.videoEl.hidden = true;
-    this.videoEl.pause();
-    this.videoEl.removeAttribute('src');
-    if (!path) {
-      this.hidePageImage();
-      return;
-    }
-    this.pageImageEl.src = mediaUrl(path);
-    this.pageImageEl.style.objectFit = style.fit;
-    applyKenBurnsToElement(this.pageImageEl, style.kenBurns);
-    this.stageEl.style.backgroundColor = style.backgroundColor;
-    this.pageImageEl.hidden = false;
   }
 
   private setupImageAdvance(node: FmvProjectNode) {
@@ -253,27 +478,6 @@ class StandalonePlayer {
     }
   }
 
-  private loadVideo(path: string, loop: boolean) {
-    this.hidePageImage();
-    this.videoEl.hidden = false;
-    if (!path) {
-      this.videoEl.removeAttribute('src');
-      this.videoEl.load();
-      return;
-    }
-    this.videoEl.src = mediaUrl(path);
-    this.videoEl.loop = loop;
-    this.videoEl.onended = loop ? null : () => void this.handleEnded();
-    void this.videoEl.play().catch(() => {
-      this.setStatus('点击页面以开始播放');
-      const resume = () => {
-        void this.videoEl.play();
-        document.body.removeEventListener('click', resume);
-      };
-      document.body.addEventListener('click', resume, { once: true });
-    });
-  }
-
   private async playNode(nodeId: string | null) {
     if (!nodeId) {
       this.setStatus('无法找到入口节点');
@@ -284,22 +488,41 @@ class StandalonePlayer {
       this.setStatus(`节点不存在: ${nodeId}`);
       return;
     }
+    const fromNode = getNodeById(this.project, this.currentNodeId);
     this.clearImageAdvance();
+    this.hideFailedPanel();
+    this.hideEndPanel();
+    applyVariableEffects(getNodeVariableEffects(node), this.variables);
+
     if (node.type === 'End') {
       this.currentNodeId = nodeId;
       this.phase = 'main';
-      this.setStatus('到达结束节点');
-      this.loadVideo('', false);
       this.showChoices = false;
       this.clearOverlay();
+      await this.applyStageForNode(node, fromNode, 'main');
+      this.renderEndPanel(node);
       await this.syncNodeAudio(node, 'main');
+      this.setStatus(`结局: ${getEndData(node).title ?? 'End'}`);
       return;
     }
+
+    if (node.type === 'Failed') {
+      this.currentNodeId = nodeId;
+      this.phase = 'main';
+      this.showChoices = false;
+      this.clearOverlay();
+      await this.applyStageForNode(node, fromNode, 'main');
+      this.renderFailedPanel(node);
+      await this.syncNodeAudio(node, 'main');
+      this.setStatus(`失败: ${getFailedData(node).title ?? 'Failed'}`);
+      return;
+    }
+
     if (isImagePageNodeType(node.type)) {
       this.currentNodeId = nodeId;
       this.phase = 'main';
       this.setStatus(`${node.type === 'ImageContext' ? '图片上下文' : '图片'}: ${(node.data as { title?: string }).title ?? node.type}`);
-      this.showPageImage(node);
+      await this.applyStageForNode(node, fromNode, 'main');
       this.renderOverlays(node, 'main');
       await this.syncNodeAudio(node, 'main');
       if (node.type === 'ImageContext') {
@@ -311,6 +534,7 @@ class StandalonePlayer {
       this.setupImageAdvance(node);
       return;
     }
+
     if (node.type !== 'Video' && node.type !== 'VideoContext') {
       await this.syncNodeAudio(node, 'main');
       const next = resolveNextAfterVideo(this.project, node);
@@ -323,7 +547,7 @@ class StandalonePlayer {
     this.showChoices = false;
     this.setStatus(`播放: ${(node.data as { title?: string }).title ?? node.type}`);
 
-    this.loadVideo(getMainVideo(node), isLoopingMain(node));
+    await this.applyStageForNode(node, fromNode, 'main');
     this.renderOverlays(node, 'main');
     await this.syncNodeAudio(node, 'main');
 
@@ -339,7 +563,7 @@ class StandalonePlayer {
 
     if (this.phase === 'main' && hasIdleLoop(node)) {
       this.phase = 'idle';
-      this.loadVideo(getIdleVideo(node), true);
+      await this.applyStageForNode(node, node, 'idle', 'internal');
       this.showChoices = true;
       this.renderOverlays(node, 'idle');
       await this.syncNodeAudio(node, 'idle');
@@ -361,12 +585,14 @@ class StandalonePlayer {
   }
 
   private async handleChoice(block: FmvProjectNode) {
-    if (!canShowInteractiveBlock(block, this.inventory, this.ownedItems)) return;
+    if (!canShowInteractiveBlock(block, this.inventory, this.ownedItems, this.variables)) return;
 
     const click = resolveClickSoundForBlock(block, this.project);
     if (click) {
       void playOneShotSound(click.path, click.volume, (path) => mediaUrl(path));
     }
+
+    applyVariableEffects(getBlockVariableEffects(block), this.variables);
 
     const dest = applyBlockClick(block, this.inventory, this.ownedItems);
     const giving = (block.data as { givingItem?: string }).givingItem;

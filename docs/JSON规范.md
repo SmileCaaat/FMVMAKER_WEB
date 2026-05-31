@@ -18,7 +18,12 @@ project.fmvmaker.json
   "nodes": [],
   "edges": [],
   "inventory": [],
-  "buttonStylePresets": []
+  "variables": [],
+  "buttonStylePresets": [],
+  "transitionMode": "fadeBlack",
+  "transitionDurationMs": 400,
+  "internalTransitionMode": "crossfade",
+  "internalTransitionDurationMs": 300
 }
 ```
 
@@ -30,9 +35,51 @@ project.fmvmaker.json
 | nodes | FmvProjectNode[] | 所有节点 |
 | edges | FmvProjectEdge[] | 所有连线 |
 | inventory | InventoryItem[] | 物品定义（预留） |
+| variables | GameVariableDefinition[] | 可选，数值变量（好感、分数等） |
 | buttonStylePresets | ButtonStylePreset[] | 可选，按钮样式预设库 |
 | buttonClickSound | string | 可选，项目默认 VideoBlock 点击音效 |
 | buttonClickSoundVolume | number | 可选，0–1，默认点击音效音量 |
+| transitionMode | enum | 可选，`none` / `fadeBlack` / `crossfade`，默认 `fadeBlack` |
+| transitionDurationMs | number | 可选，节点间转场毫秒，默认 `400` |
+| internalTransitionMode | enum | 可选，同节点内转场（如 main→idle），默认 `crossfade` |
+| internalTransitionDurationMs | number | 可选，默认同节点内 `300` |
+
+## 数值变量 GameVariableDefinition
+
+```json
+{
+  "id": "affection_alice",
+  "name": "Alice 好感",
+  "defaultValue": 0
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| id | 唯一 ID，供条件与效果引用 |
+| name | 显示名称（End 结算页展示用） |
+| defaultValue | 初始值，默认 `0` |
+
+### VariableCondition（选项显示门控）
+
+```json
+{ "variableId": "affection_alice", "op": "gte", "value": 5 }
+```
+
+| op | 含义 |
+|----|------|
+| gte / lte / gt / lt / eq | ≥ / ≤ / > / < / = |
+
+### VariableEffect（点击或进入节点时增减）
+
+```json
+{ "variableId": "affection_alice", "op": "add", "value": 1 }
+```
+
+| op | 含义 |
+|----|------|
+| set | 设为 value |
+| add | 当前值 + value |
 
 ## 按钮样式预设 ButtonStylePreset
 
@@ -77,7 +124,7 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 | position | 编辑器画布坐标 |
 | data | 节点属性，结构见 [节点参考](./节点参考.md) |
 
-**内嵌音频：** Start / End / Video / VideoContext / Image / ImageContext 的 `data.audioBlocks` 为 `AudioEmbeddedBlock[]`，随节点一并保存，不展开为独立节点。
+**内嵌音频：** Start / End / Failed / Video / VideoContext / Image / ImageContext 的 `data.audioBlocks` 为 `AudioEmbeddedBlock[]`，随节点一并保存，不展开为独立节点。
 
 ```json
 "audioBlocks": [
@@ -97,7 +144,7 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 
 | type | 播放器是否使用 |
 |------|----------------|
-| Start / End / Video / VideoContext / Image / ImageContext / VideoBlock / ImageBlock / TextBlock / HotspotBlock | 是 |
+| Start / End / Failed / Video / VideoContext / Image / ImageContext / VideoBlock / ImageBlock / TextBlock / HotspotBlock | 是 |
 | Comment | 否（仅编辑器排版注释） |
 
 ### KenBurnsSettings（Image / ImageContext 可选）
@@ -244,7 +291,15 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
       "id": "node_end",
       "type": "End",
       "position": { "x": 1020, "y": 200 },
-      "data": { "title": "结束" }
+      "data": {
+        "title": "好结局",
+        "message": "感谢游玩",
+        "endingCode": "GOOD_01",
+        "showScoreSummary": true,
+        "showReturnToStart": true,
+        "showReplay": true,
+        "replayNodeId": "node_video_001"
+      }
     }
   ],
   "edges": [

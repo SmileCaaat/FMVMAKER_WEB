@@ -4,6 +4,7 @@ import { createNodeId } from '../types/project';
 const NODE_SIZE_ESTIMATE: Record<string, { w: number; h: number }> = {
   Start: { w: 160, h: 72 },
   End: { w: 160, h: 72 },
+  Failed: { w: 180, h: 120 },
   Video: { w: 180, h: 140 },
   VideoContext: { w: 240, h: 160 },
   Image: { w: 180, h: 140 },

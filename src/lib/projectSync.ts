@@ -63,11 +63,16 @@ export function projectToFlow(project: FmvProject): { nodes: Node[]; edges: Edge
 export function flowToProject(
   projectName: string,
   inventory: FmvProject['inventory'],
+  variables: FmvProject['variables'],
   nodes: Node[],
   edges: Edge[],
   buttonStylePresets?: FmvProject['buttonStylePresets'],
   buttonClickSound?: string,
   buttonClickSoundVolume?: number,
+  transitionMode?: FmvProject['transitionMode'],
+  transitionDurationMs?: number,
+  internalTransitionMode?: FmvProject['internalTransitionMode'],
+  internalTransitionDurationMs?: number,
 ): FmvProject {
   const fmvNodes: FmvProjectNode[] = [];
   const fmvEdges: FmvProjectEdge[] = edges
@@ -142,7 +147,12 @@ export function flowToProject(
     nodes: fmvNodes,
     edges: fmvEdges,
     inventory,
+    variables: variables?.length ? variables : undefined,
     buttonStylePresets,
+    transitionMode: transitionMode ?? 'fadeBlack',
+    transitionDurationMs: transitionDurationMs ?? 400,
+    internalTransitionMode: internalTransitionMode ?? 'crossfade',
+    internalTransitionDurationMs: internalTransitionDurationMs ?? 300,
     ...(defaultClickSound
       ? {
           buttonClickSound: defaultClickSound,

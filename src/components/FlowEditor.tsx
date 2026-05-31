@@ -40,6 +40,7 @@ import VideoContextNode from './nodes/VideoContextNode';
 const nodeTypes: NodeTypes = {
   Start: FmvNode,
   End: FmvNode,
+  Failed: FmvNode,
   Video: FmvNode,
   VideoContext: VideoContextNode,
   Image: FmvNode,
@@ -54,6 +55,7 @@ const nodeTypes: NodeTypes = {
 const NODE_BUTTONS: { type: FmvNodeType; label: string }[] = [
   { type: 'Start', label: 'Start' },
   { type: 'End', label: 'End' },
+  { type: 'Failed', label: 'Failed' },
   { type: 'Video', label: 'Video' },
   { type: 'Image', label: 'Image' },
   { type: 'VideoContext', label: 'Context' },

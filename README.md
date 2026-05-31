@@ -14,12 +14,14 @@
 |------|------|
 | **项目** | 新建 / 打开 / 保存本地目录 · 导入 / 导出 JSON · 打包 ZIP 独立播放器 |
 | **编排** | React Flow 节点画布 · 框选多选 · 拖线连接 · Comment 注释 · 撤销重做 |
-| **节点** | Start / End / Video / VideoContext / **Image** / **ImageContext** / VideoBlock / **HotspotBlock** / ImageBlock / TextBlock |
+| **节点** | Start / **End** / **Failed** / Video / VideoContext / **Image** / **ImageContext** / VideoBlock / **HotspotBlock** / ImageBlock / TextBlock |
 | **子块** | VideoContext / **ImageContext** 内嵌选项、热区、立绘、字幕；Inspector 16:9 画面预览 |
 | **图片页** | **Image** 全屏 CG · **Ken Burns** 缓慢缩放平移 · **ImageContext** 无视频分支 |
+| **变量** | 项目级 **好感/分数** · 选项条件与增减 · **End 结算展示** |
+| **转场** | **淡入淡出到黑** · **双图层叠化** · 节点级进入/离开覆盖 |
 | **音频** | 节点内 **AudioBlock**（BGM/音效）· VideoBlock **点击音效** |
 | **编辑** | 快捷键与右键菜单 · **F2** 重命名节点 · 按钮样式预设 |
-| **播放** | 主视频 · 微动循环 idle · 分支选项 · **热区点击** · 图片/文字叠加 |
+| **播放** | 主视频 · 微动循环 idle · 分支选项 · **热区点击** · 图片/文字叠加 · **结局/失败终态页** |
 
 ## 环境要求
 
@@ -68,7 +70,7 @@ MyFmvProject/
 | 启动预览 | 关联本地目录后，顶栏「启动预览」 |
 | 打包分发 | 顶栏「打包项目」→ 下载 ZIP，解压后双击 `index.html` |
 | 重命名节点 | 选中节点 → **F2** |
-| 默认点击音 | 选中 **Start** 节点 → 属性面板配置 |
+| 默认点击音 / 变量 / 转场 | 选中 **Start** 节点 → 属性面板配置 |
 | 节点 BGM | 任意逻辑节点卡片底部 **+ 音频** |
 
 更多快捷键与 Inspector 说明见 [使用指南](./docs/使用指南.md)。
