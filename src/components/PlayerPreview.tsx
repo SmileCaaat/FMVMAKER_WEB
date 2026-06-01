@@ -63,22 +63,55 @@ import {
 import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStageMedia';
 import { EMPTY_STAGE_MEDIA, hasVisibleStageMedia } from '../lib/stageMediaRuntime';
 import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
+import { IMAGE_CONTEXT_BLOCK_TYPES, VIDEO_CONTEXT_BLOCK_TYPES } from '../lib/contextBlocks';
+import { usePreviewLayoutKeyboard } from '../hooks/usePreviewLayoutKeyboard';
 import { useProjectStore } from '../store/useProjectStore';
 import PlayerStageMedia, { type PlayerStageMediaHandle } from './player/PlayerStageMedia';
-import type { ContextEmbeddedBlock, FmvProjectNode, InventoryItem } from '../types/project';
+import PreviewOverlayEditor from './preview/PreviewOverlayEditor';
+import type { ContextBlockType, ContextEmbeddedBlock, FmvProjectNode, InventoryItem } from '../types/project';
 
 export default function PlayerPreview() {
   const dirHandle = useProjectStore((s) => s.dirHandle);
   const getProjectJson = useProjectStore((s) => s.getProjectJson);
   const setMode = useProjectStore((s) => s.setMode);
+  const addContextBlock = useProjectStore((s) => s.addContextBlock);
+  const updateContextBlock = useProjectStore((s) => s.updateContextBlock);
+  const removeContextBlock = useProjectStore((s) => s.removeContextBlock);
+  const selectContextBlock = useProjectStore((s) => s.selectContextBlock);
+  const layoutEditSession = useProjectStore((s) => s.layoutEditSession);
+  const beginLayoutEditSession = useProjectStore((s) => s.beginLayoutEditSession);
+  const cancelLayoutEditSession = useProjectStore((s) => s.cancelLayoutEditSession);
+  const commitLayoutEditSession = useProjectStore((s) => s.commitLayoutEditSession);
+  const selectedContextBlockId = useProjectStore((s) => s.selectedContextBlockId);
   const nodes = useProjectStore((s) => s.nodes);
   const edges = useProjectStore((s) => s.edges);
   const buttonClickSound = useProjectStore((s) => s.buttonClickSound);
   const buttonClickSoundVolume = useProjectStore((s) => s.buttonClickSoundVolume);
 
+  const projectName = useProjectStore((s) => s.projectName);
+  const projectInventory = useProjectStore((s) => s.inventory);
+  const variables = useProjectStore((s) => s.variables);
+  const transitionMode = useProjectStore((s) => s.transitionMode);
+  const transitionDurationMs = useProjectStore((s) => s.transitionDurationMs);
+  const internalTransitionMode = useProjectStore((s) => s.internalTransitionMode);
+  const internalTransitionDurationMs = useProjectStore((s) => s.internalTransitionDurationMs);
+
   const project = useMemo(
     () => getProjectJson(),
-    [getProjectJson, nodes, edges, buttonClickSound, buttonClickSoundVolume],
+    [
+      getProjectJson,
+      nodes,
+      edges,
+      projectName,
+      projectInventory,
+      variables,
+      buttonClickSound,
+      buttonClickSoundVolume,
+      transitionMode,
+      transitionDurationMs,
+      internalTransitionMode,
+      internalTransitionDurationMs,
+    ],
   );
 
   const getEmbeddedBlocks = useCallback(
@@ -103,7 +136,10 @@ export default function PlayerPreview() {
   const [ownedItems, setOwnedItems] = useState<Map<string, InventoryItem & { wasUsed?: boolean }>>(new Map());
   const [status, setStatus] = useState('');
   const [jumpTarget, setJumpTarget] = useState('');
+  const [showLayoutGuides, setShowLayoutGuides] = useState(true);
+  const [layoutImageUrls, setLayoutImageUrls] = useState<Record<string, string>>({});
   const variablesRef = useRef<Map<string, number>>(new Map());
+  const refreshCurrentOverlaysRef = useRef<() => Promise<void>>(async () => {});
   const [variablesTick, setVariablesTick] = useState(0);
 
   const bumpVariables = useCallback(() => {
@@ -134,7 +170,116 @@ export default function PlayerPreview() {
     [project, currentNodeId],
   );
 
+  const layoutContextNode =
+    currentNode && isFlowContextType(currentNode.type) ? currentNode : null;
+
+  const layoutEditMode =
+    !!layoutContextNode && layoutEditSession?.contextId === layoutContextNode.id;
+
+  const layoutBlocks = useMemo((): ContextEmbeddedBlock[] => {
+    if (!layoutContextNode) return [];
+    if (layoutEditSession?.contextId === layoutContextNode.id) {
+      return layoutEditSession.drafts;
+    }
+    return getEmbeddedBlocks(layoutContextNode.id) ?? [];
+  }, [layoutContextNode, layoutEditSession, getEmbeddedBlocks, nodes]);
+
+  const layoutBlockTypes = useMemo((): typeof VIDEO_CONTEXT_BLOCK_TYPES => {
+    if (!layoutContextNode) return [];
+    return layoutContextNode.type === 'VideoContext'
+      ? VIDEO_CONTEXT_BLOCK_TYPES
+      : IMAGE_CONTEXT_BLOCK_TYPES;
+  }, [layoutContextNode]);
+
+  useEffect(() => {
+    if (!layoutEditMode || !dirHandle || !layoutContextNode) {
+      setLayoutImageUrls({});
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const urls: Record<string, string> = {};
+      for (const block of layoutBlocks) {
+        if (block.type !== 'ImageBlock') continue;
+        const path = (block.data as { image?: string }).image?.trim();
+        if (!path) continue;
+        const url = await createObjectUrl(dirHandle, path);
+        if (url) {
+          urlCache.current.push(url);
+          urls[block.id] = url;
+        }
+      }
+      if (!cancelled) setLayoutImageUrls(urls);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [layoutEditMode, layoutContextNode, layoutBlocks, dirHandle]);
+
+  useEffect(() => {
+    if (!layoutContextNode && layoutEditSession) {
+      cancelLayoutEditSession();
+    }
+  }, [layoutContextNode, layoutEditSession, cancelLayoutEditSession]);
+
+  const handleLayoutPatch = useCallback(
+    (blockId: string, patch: Record<string, unknown>) => {
+      if (!layoutContextNode) return;
+      updateContextBlock(layoutContextNode.id, blockId, patch, true);
+      setStatus('布局已修改（未保存）');
+    },
+    [layoutContextNode, updateContextBlock],
+  );
+
+  const handleAddLayoutBlock = useCallback(
+    (blockType: ContextBlockType) => {
+      if (!layoutContextNode) return;
+      addContextBlock(layoutContextNode.id, blockType);
+      setStatus(`已添加${blockType.replace('Block', '')}，请保存布局以生效`);
+    },
+    [layoutContextNode, addContextBlock],
+  );
+
+  const handleDeleteLayoutBlock = useCallback(() => {
+    if (!layoutContextNode || !selectedContextBlockId) return;
+    removeContextBlock(layoutContextNode.id, selectedContextBlockId);
+    selectContextBlock(null);
+    setStatus('已删除子块（未保存）');
+  }, [layoutContextNode, removeContextBlock, selectedContextBlockId, selectContextBlock]);
+
+  const handleEnterLayoutEdit = useCallback(() => {
+    if (!layoutContextNode) return;
+    if (beginLayoutEditSession(layoutContextNode.id)) {
+      setStatus('布局编辑：可拖拽调整，右侧属性栏可改样式，完成后点「保存布局」');
+    }
+  }, [layoutContextNode, beginLayoutEditSession]);
+
+  const handleExitLayoutEdit = useCallback(() => {
+    const session = useProjectStore.getState().layoutEditSession;
+    if (!session) return;
+    if (session.dirty && !window.confirm('有未保存的布局更改，确定放弃并退出布局编辑？')) {
+      return;
+    }
+    cancelLayoutEditSession();
+    void refreshCurrentOverlaysRef.current();
+    setStatus(session.dirty ? '已退出布局编辑（未保存更改已丢弃）' : '已退出布局编辑');
+  }, [cancelLayoutEditSession]);
+
+  const handleSaveLayout = useCallback(() => {
+    if (!window.confirm('保存当前布局到节点？保存后将退出布局编辑。')) return;
+    if (!commitLayoutEditSession()) return;
+    void refreshCurrentOverlaysRef.current();
+    setStatus('布局已保存');
+  }, [commitLayoutEditSession]);
+
+  usePreviewLayoutKeyboard(layoutEditMode, {
+    onSave: handleSaveLayout,
+    onExit: handleExitLayoutEdit,
+    onDeleteSelected: handleDeleteLayoutBlock,
+  });
+
   const branchUiVisible = useMemo(() => {
+    if (layoutEditMode) return false;
     if (!currentNode || !isFlowContextType(currentNode.type)) return false;
     const ctx = buildContextNode(project, currentNode, getEmbeddedBlocks(currentNode.id));
     return resolveBranchUiVisible(
@@ -143,7 +288,7 @@ export default function PlayerPreview() {
       endChoicesRevealed,
       contextHasInteractiveBlocks(ctx),
     );
-  }, [project, currentNode, phase, endChoicesRevealed, getEmbeddedBlocks]);
+  }, [project, currentNode, phase, endChoicesRevealed, getEmbeddedBlocks, layoutEditMode]);
 
   const imagePageInteractive = useMemo(() => {
     if (!currentNode || !isFlowContextType(currentNode.type)) return false;
@@ -156,6 +301,7 @@ export default function PlayerPreview() {
   }, [mediaRevision, currentNodeId]);
 
   const imageClickAdvance =
+    !layoutEditMode &&
     currentNode &&
     isImagePageNodeType(currentNode.type) &&
     hasCurrentImageMedia &&
@@ -251,11 +397,27 @@ export default function PlayerPreview() {
     [project, dirHandle, getEmbeddedBlocks],
   );
 
+  const refreshCurrentOverlays = useCallback(async () => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || !isFlowContextType(node.type)) return;
+    const timing = buildShowTimingContext(node, phase, endChoicesRevealed, project, getEmbeddedBlocks(node.id));
+    await updateOverlays(node, timing);
+  }, [project, currentNodeId, phase, endChoicesRevealed, getEmbeddedBlocks, updateOverlays]);
+
+  refreshCurrentOverlaysRef.current = refreshCurrentOverlays;
+
   const playNode = useCallback(
     async (nodeId: string | null) => {
       if (!nodeId) {
         setStatus('无法找到入口节点');
         return;
+      }
+      const session = useProjectStore.getState().layoutEditSession;
+      if (session && session.contextId !== nodeId) {
+        if (session.dirty && !window.confirm('有未保存的布局更改，跳转后将放弃这些更改。继续？')) {
+          return;
+        }
+        cancelLayoutEditSession();
       }
       const node = getNodeById(project, nodeId);
       if (!node) {
@@ -326,7 +488,7 @@ export default function PlayerPreview() {
       await updateOverlays(node, videoTiming);
       await syncNodeAudio(node, videoTiming);
     },
-    [project, currentNodeId, applyStageForNode, updateOverlays, syncNodeAudio, bumpVariables, getEmbeddedBlocks],
+    [project, currentNodeId, applyStageForNode, updateOverlays, syncNodeAudio, bumpVariables, getEmbeddedBlocks, cancelLayoutEditSession],
   );
 
   const resetPlayerInventory = useCallback(() => {
@@ -535,10 +697,19 @@ export default function PlayerPreview() {
     );
   }, [project, currentNodeId, inventory, ownedItems, branchUiVisible, getEmbeddedBlocks, variablesTick]);
 
+  const handleExitPreview = useCallback(() => {
+    const session = useProjectStore.getState().layoutEditSession;
+    if (session?.dirty && !window.confirm('有未保存的布局更改，退出预览将放弃这些更改。继续？')) {
+      return;
+    }
+    cancelLayoutEditSession();
+    setMode('editor');
+  }, [cancelLayoutEditSession, setMode]);
+
   return (
     <div className="player">
       <header className="player-toolbar">
-        <button type="button" className="btn" onClick={() => setMode('editor')}>
+        <button type="button" className="btn" onClick={handleExitPreview}>
           退出预览
         </button>
         <button type="button" className="btn" onClick={() => playNode(currentNodeId)}>
@@ -555,6 +726,58 @@ export default function PlayerPreview() {
         <button type="button" className="btn" disabled={!jumpTarget} onClick={() => playNode(jumpTarget)}>
           跳转
         </button>
+        {layoutContextNode && (
+          <>
+            <span className="player-toolbar-divider" aria-hidden />
+            <div className="player-toolbar-layout-group">
+              {!layoutEditMode ? (
+                <button type="button" className="btn" onClick={handleEnterLayoutEdit}>
+                  布局编辑
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="btn btn-primary" onClick={handleSaveLayout}>
+                    保存布局
+                  </button>
+                  <button type="button" className="btn" onClick={handleExitLayoutEdit}>
+                    退出编辑
+                  </button>
+                  {layoutEditSession?.dirty && (
+                    <span className="player-toolbar-layout-dirty">未保存</span>
+                  )}
+                  <button
+                    type="button"
+                    className={`btn ${showLayoutGuides ? 'btn-primary' : ''}`}
+                    onClick={() => setShowLayoutGuides((v) => !v)}
+                  >
+                    辅助线
+                  </button>
+                  {layoutBlockTypes.map(({ type, short }) => (
+                    <button
+                      key={type}
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => handleAddLayoutBlock(type)}
+                    >
+                      +{short}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger"
+                    disabled={!selectedContextBlockId}
+                    onClick={handleDeleteLayoutBlock}
+                  >
+                    删除选中
+                  </button>
+                  <span className="player-toolbar-layout-hint">
+                    Ctrl+Z/Y 撤销重做 · Ctrl+C/V/X 复制粘贴剪切 · Del 删除 · 方向键微调 · Ctrl+S 保存 · Esc 退出
+                  </span>
+                </>
+              )}
+            </div>
+          </>
+        )}
         <span className="player-status">{status}</span>
       </header>
 
@@ -630,8 +853,19 @@ export default function PlayerPreview() {
           </div>
         )}
 
-        <div className="player-overlay-viewport">
+        <div className={`player-overlay-viewport ${layoutEditMode ? 'is-layout-edit' : ''}`}>
           <div ref={overlayFrameRef} className="player-overlay-frame">
+            {layoutEditMode && layoutContextNode ? (
+              <PreviewOverlayEditor
+                blocks={layoutBlocks}
+                imageUrls={layoutImageUrls}
+                frameHeight={overlayFrameHeight}
+                showGuides={showLayoutGuides}
+                selectedBlockId={selectedContextBlockId}
+                onSelectBlock={selectContextBlock}
+                onPatchBlock={handleLayoutPatch}
+              />
+            ) : (
             <div className="overlay-layer">
           {overlayImages.map((img) => {
             const d = img.data as { x?: number; y?: number; width?: number; height?: number; opacity?: number };
@@ -720,6 +954,7 @@ export default function PlayerPreview() {
               );
             })}
             </div>
+            )}
           </div>
         </div>
       </div>

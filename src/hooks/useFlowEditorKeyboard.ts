@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isFlowContextType } from '../lib/contextNodeTypes';
 import { useProjectStore } from '../store/useProjectStore';
 
 function isEditingText(target: EventTarget | null): boolean {
@@ -11,6 +12,13 @@ function isCtrlLike(event: KeyboardEvent): boolean {
   return event.ctrlKey || event.metaKey;
 }
 
+function hasSelectedContextBlock(store: ReturnType<typeof useProjectStore.getState>): boolean {
+  const { selectedContextBlockId, selectedNodeId, nodes } = store;
+  if (!selectedContextBlockId || !selectedNodeId) return false;
+  const node = nodes.find((n) => n.id === selectedNodeId);
+  return !!node && isFlowContextType(node.type);
+}
+
 export function useFlowEditorKeyboard(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
@@ -21,6 +29,7 @@ export function useFlowEditorKeyboard(enabled: boolean) {
       const store = useProjectStore.getState();
       const ctrl = isCtrlLike(event);
       const key = event.key.toLowerCase();
+      const contextBlockSelected = hasSelectedContextBlock(store);
 
       if (key === 'escape') return;
 
@@ -33,6 +42,38 @@ export function useFlowEditorKeyboard(enabled: boolean) {
       if ((ctrl && key === 'y') || (ctrl && key === 'z' && event.shiftKey)) {
         event.preventDefault();
         store.redo();
+        return;
+      }
+
+      if (contextBlockSelected) {
+        if (ctrl && key === 'c') {
+          event.preventDefault();
+          store.copySelectedContextBlock();
+          return;
+        }
+
+        if (ctrl && key === 'x') {
+          event.preventDefault();
+          store.cutSelectedContextBlock();
+          return;
+        }
+
+        if (ctrl && key === 'v') {
+          event.preventDefault();
+          store.pasteContextBlock();
+          return;
+        }
+
+        if (ctrl && key === 'd') {
+          event.preventDefault();
+          store.duplicateSelectedContextBlock();
+          return;
+        }
+
+        if (event.key === 'Delete' || event.key === 'Backspace') {
+          event.preventDefault();
+          store.deleteSelectedContextBlock();
+        }
         return;
       }
 

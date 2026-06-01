@@ -1029,6 +1029,7 @@ export default function PropertyPanel() {
   const selectedNodeId = useProjectStore((s) => s.selectedNodeId);
   const selectedContextBlockId = useProjectStore((s) => s.selectedContextBlockId);
   const selectedAudioBlockId = useProjectStore((s) => s.selectedAudioBlockId);
+  const layoutEditSession = useProjectStore((s) => s.layoutEditSession);
   const nodes = useProjectStore((s) => s.nodes);
   const updateNodeData = useProjectStore((s) => s.updateNodeData);
   const updateContextBlock = useProjectStore((s) => s.updateContextBlock);
@@ -1079,7 +1080,10 @@ export default function PropertyPanel() {
   }
 
   if ((type === 'VideoContext' || type === 'ImageContext') && selectedContextBlockId) {
-    const blocks = (node.data as { blocks?: { id: string; type: FmvNodeType; data: Record<string, unknown> }[] }).blocks ?? [];
+    const nodeBlocks =
+      (node.data as { blocks?: { id: string; type: FmvNodeType; data: Record<string, unknown> }[] }).blocks ?? [];
+    const blocks =
+      layoutEditSession?.contextId === node.id ? layoutEditSession.drafts : nodeBlocks;
     const block = blocks.find((b) => b.id === selectedContextBlockId);
     if (block) {
       const blockUpdate = (data: Record<string, unknown>) => updateContextBlock(node.id, block.id, data);

@@ -29,10 +29,8 @@ import {
   DEFAULT_BUTTON_STYLE_PRESETS,
   mergeButtonStylePresets,
 } from '../lib/buttonStylePresets';
-import {
-  createContextBlockId,
-  defaultEmbeddedBlockData,
-} from '../lib/contextBlocks';
+import { createContextBlockId, cloneEmbeddedBlock, defaultEmbeddedBlockData } from '../lib/contextBlocks';
+import { nudgeEmbeddedBlockRect } from '../lib/overlayBlockLayout';
 import {
   createAudioBlockId,
   defaultAudioBlockData,
@@ -44,6 +42,36 @@ import { DEFAULT_HOTSPOT_RECT } from '../types/project';
 import { createEmptyProject, createNodeId } from '../types/project';
 
 const MAX_HISTORY = 80;
+const MAX_LAYOUT_HISTORY = 80;
+
+function cloneLayoutDrafts(drafts: ContextEmbeddedBlock[]): ContextEmbeddedBlock[] {
+  return structuredClone(drafts);
+}
+
+function pushLayoutSessionHistory(session: LayoutEditSession): LayoutEditSession {
+  const past = [...session.past, cloneLayoutDrafts(session.drafts)];
+  if (past.length > MAX_LAYOUT_HISTORY) past.shift();
+  return { ...session, past, future: [] };
+}
+
+function resolveSelectedContextBlock(
+  state: Pick<ProjectState, 'layoutEditSession' | 'selectedNodeId' | 'selectedContextBlockId' | 'nodes'>,
+): { contextId: string; block: ContextEmbeddedBlock } | null {
+  const contextId = state.layoutEditSession?.contextId ?? state.selectedNodeId;
+  const blockId = state.selectedContextBlockId;
+  if (!contextId || !blockId) return null;
+
+  if (state.layoutEditSession?.contextId === contextId) {
+    const block = state.layoutEditSession.drafts.find((b) => b.id === blockId);
+    return block ? { contextId, block } : null;
+  }
+
+  const node = state.nodes.find((n) => n.id === contextId);
+  if (!node || !isFlowContextType(node.type)) return null;
+  const blocks = (node.data as VideoContextNodeData | ImageContextNodeData).blocks ?? [];
+  const block = blocks.find((b) => b.id === blockId);
+  return block ? { contextId, block } : null;
+}
 
 function cloneSnapshot(nodes: Node[], edges: Edge[]): GraphSnapshot {
   return {
@@ -54,6 +82,14 @@ function cloneSnapshot(nodes: Node[], edges: Edge[]): GraphSnapshot {
 
 function clearHistoryState() {
   return { past: [] as GraphSnapshot[], future: [] as GraphSnapshot[], clipboard: null as ClipboardPayload | null };
+}
+
+export interface LayoutEditSession {
+  contextId: string;
+  drafts: ContextEmbeddedBlock[];
+  dirty: boolean;
+  past: ContextEmbeddedBlock[][];
+  future: ContextEmbeddedBlock[][];
 }
 
 interface ProjectState {
@@ -82,7 +118,9 @@ interface ProjectState {
   past: GraphSnapshot[];
   future: GraphSnapshot[];
   clipboard: ClipboardPayload | null;
+  contextBlockClipboard: ContextEmbeddedBlock | null;
   pasteAnchor: { x: number; y: number } | null;
+  layoutEditSession: LayoutEditSession | null;
 
   setMode: (mode: AppMode) => void;
   setStatus: (msg: string) => void;
@@ -105,7 +143,21 @@ interface ProjectState {
   selectAudioBlock: (blockId: string | null) => void;
   addContextBlock: (contextId: string, blockType: ContextBlockType) => void;
   removeContextBlock: (contextId: string, blockId: string) => void;
-  updateContextBlock: (contextId: string, blockId: string, data: Record<string, unknown>) => void;
+  updateContextBlock: (contextId: string, blockId: string, data: Record<string, unknown>, recordHistory?: boolean) => void;
+  beginLayoutEditSession: (contextId: string) => boolean;
+  cancelLayoutEditSession: () => void;
+  commitLayoutEditSession: () => boolean;
+  patchLayoutEditBlock: (blockId: string, patch: Record<string, unknown>, recordHistory?: boolean) => void;
+  nudgeLayoutEditBlock: (blockId: string, dx: number, dy: number) => void;
+  undoLayoutEdit: () => void;
+  redoLayoutEdit: () => void;
+  canUndoLayoutEdit: () => boolean;
+  canRedoLayoutEdit: () => boolean;
+  copySelectedContextBlock: () => void;
+  cutSelectedContextBlock: () => void;
+  pasteContextBlock: () => void;
+  duplicateSelectedContextBlock: () => void;
+  deleteSelectedContextBlock: () => void;
   addAudioBlock: (nodeId: string) => void;
   removeAudioBlock: (nodeId: string, blockId: string) => void;
   updateAudioBlock: (nodeId: string, blockId: string, data: Record<string, unknown>) => void;
@@ -268,7 +320,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   past: [],
   future: [],
   clipboard: null,
+  contextBlockClipboard: null,
   pasteAnchor: null,
+  layoutEditSession: null,
 
   setMode: (mode) => set({ mode }),
   setStatus: (statusMessage) => set({ statusMessage }),
@@ -700,6 +754,28 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   addContextBlock: (contextId, blockType) => {
+    const session = get().layoutEditSession;
+    if (session?.contextId === contextId) {
+      const nextSession = pushLayoutSessionHistory(session);
+      const block: ContextEmbeddedBlock = {
+        id: createContextBlockId(blockType),
+        type: blockType,
+        data: defaultEmbeddedBlockData(blockType),
+      };
+      set({
+        layoutEditSession: {
+          ...nextSession,
+          dirty: true,
+          drafts: [...nextSession.drafts, block],
+        },
+        selectedNodeId: contextId,
+        selectedContextBlockId: block.id,
+        selectedAudioBlockId: null,
+      });
+      return;
+    }
+
+    get().commitHistory();
     const block: ContextEmbeddedBlock = {
       id: createContextBlockId(blockType),
       type: blockType,
@@ -719,6 +795,21 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   removeContextBlock: (contextId, blockId) => {
+    const session = get().layoutEditSession;
+    if (session?.contextId === contextId) {
+      const nextSession = pushLayoutSessionHistory(session);
+      set({
+        layoutEditSession: {
+          ...nextSession,
+          dirty: true,
+          drafts: nextSession.drafts.filter((b) => b.id !== blockId),
+        },
+        selectedContextBlockId: get().selectedContextBlockId === blockId ? null : get().selectedContextBlockId,
+      });
+      return;
+    }
+
+    get().commitHistory();
     set({
       nodes: get().nodes.map((n) => {
         if (n.id !== contextId || !isFlowContextType(n.type)) return n;
@@ -732,7 +823,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
-  updateContextBlock: (contextId, blockId, patch) => {
+  updateContextBlock: (contextId, blockId, patch, recordHistory = false) => {
+    const session = get().layoutEditSession;
+    if (session?.contextId === contextId) {
+      get().patchLayoutEditBlock(blockId, patch, recordHistory);
+      return;
+    }
+
     set({
       nodes: get().nodes.map((n) => {
         if (n.id !== contextId || !isFlowContextType(n.type)) return n;
@@ -745,6 +842,217 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         return { ...n, data: { ...data, blocks } };
       }),
     });
+  },
+
+  beginLayoutEditSession: (contextId) => {
+    const node = get().nodes.find((n) => n.id === contextId);
+    if (!node || !isFlowContextType(node.type)) return false;
+    const data = node.data as VideoContextNodeData | ImageContextNodeData;
+    set({
+      layoutEditSession: {
+        contextId,
+        drafts: structuredClone(data.blocks ?? []),
+        dirty: false,
+        past: [],
+        future: [],
+      },
+      selectedNodeId: contextId,
+      selectedContextBlockId: null,
+      selectedAudioBlockId: null,
+    });
+    return true;
+  },
+
+  cancelLayoutEditSession: () => {
+    set({ layoutEditSession: null, selectedContextBlockId: null });
+  },
+
+  commitLayoutEditSession: () => {
+    const session = get().layoutEditSession;
+    if (!session) return false;
+    get().commitHistory();
+    set({
+      nodes: get().nodes.map((n) => {
+        if (n.id !== session.contextId || !isFlowContextType(n.type)) return n;
+        const data = n.data as VideoContextNodeData | ImageContextNodeData;
+        return { ...n, data: { ...data, blocks: structuredClone(session.drafts) } };
+      }),
+      layoutEditSession: null,
+      selectedContextBlockId: null,
+    });
+    return true;
+  },
+
+  patchLayoutEditBlock: (blockId, patch, recordHistory = false) => {
+    const session = get().layoutEditSession;
+    if (!session) return;
+    const nextSession = recordHistory ? pushLayoutSessionHistory(session) : session;
+    set({
+      layoutEditSession: {
+        ...nextSession,
+        dirty: true,
+        drafts: nextSession.drafts.map((b) =>
+          b.id === blockId ? { ...b, data: { ...b.data, ...patch } as ContextEmbeddedBlock['data'] } : b,
+        ),
+      },
+    });
+  },
+
+  nudgeLayoutEditBlock: (blockId, dx, dy) => {
+    const session = get().layoutEditSession;
+    if (!session) return;
+    const block = session.drafts.find((b) => b.id === blockId);
+    if (!block) return;
+    const nextSession = pushLayoutSessionHistory(session);
+    const patch = nudgeEmbeddedBlockRect(block, dx, dy);
+    set({
+      layoutEditSession: {
+        ...nextSession,
+        dirty: true,
+        drafts: nextSession.drafts.map((b) =>
+          b.id === blockId ? { ...b, data: { ...b.data, ...patch } as ContextEmbeddedBlock['data'] } : b,
+        ),
+      },
+    });
+  },
+
+  undoLayoutEdit: () => {
+    const session = get().layoutEditSession;
+    if (!session || session.past.length === 0) return;
+    const previous = session.past[session.past.length - 1];
+    set({
+      layoutEditSession: {
+        ...session,
+        drafts: cloneLayoutDrafts(previous),
+        past: session.past.slice(0, -1),
+        future: [cloneLayoutDrafts(session.drafts), ...session.future].slice(0, MAX_LAYOUT_HISTORY),
+        dirty: true,
+      },
+      selectedContextBlockId: null,
+      statusMessage: '已撤销布局编辑',
+    });
+  },
+
+  redoLayoutEdit: () => {
+    const session = get().layoutEditSession;
+    if (!session || session.future.length === 0) return;
+    const next = session.future[0];
+    set({
+      layoutEditSession: {
+        ...session,
+        drafts: cloneLayoutDrafts(next),
+        past: [...session.past, cloneLayoutDrafts(session.drafts)].slice(-MAX_LAYOUT_HISTORY),
+        future: session.future.slice(1),
+        dirty: true,
+      },
+      selectedContextBlockId: null,
+      statusMessage: '已重做布局编辑',
+    });
+  },
+
+  canUndoLayoutEdit: () => {
+    const session = get().layoutEditSession;
+    return !!session && session.past.length > 0;
+  },
+
+  canRedoLayoutEdit: () => {
+    const session = get().layoutEditSession;
+    return !!session && session.future.length > 0;
+  },
+
+  copySelectedContextBlock: () => {
+    const selected = resolveSelectedContextBlock(get());
+    if (!selected) {
+      set({ statusMessage: '请先选中 Context 子块' });
+      return;
+    }
+    set({
+      contextBlockClipboard: structuredClone(selected.block),
+      statusMessage: '已复制子块',
+    });
+  },
+
+  cutSelectedContextBlock: () => {
+    const selected = resolveSelectedContextBlock(get());
+    if (!selected) {
+      set({ statusMessage: '请先选中 Context 子块' });
+      return;
+    }
+    set({ contextBlockClipboard: structuredClone(selected.block) });
+    get().removeContextBlock(selected.contextId, selected.block.id);
+    set({ statusMessage: '已剪切子块' });
+  },
+
+  pasteContextBlock: () => {
+    const state = get();
+    const clip = state.contextBlockClipboard;
+    if (!clip) {
+      set({ statusMessage: '子块剪贴板为空' });
+      return;
+    }
+
+    const contextId = state.layoutEditSession?.contextId ?? state.selectedNodeId;
+    if (!contextId) {
+      set({ statusMessage: '请先选中 Context 节点' });
+      return;
+    }
+
+    const node = state.nodes.find((n) => n.id === contextId);
+    if (!node || !isFlowContextType(node.type)) {
+      set({ statusMessage: '请在 Context 节点下粘贴子块' });
+      return;
+    }
+
+    let pasted = cloneEmbeddedBlock(clip);
+    pasted = {
+      ...pasted,
+      data: { ...pasted.data, ...nudgeEmbeddedBlockRect(pasted, 0.02, 0.02) } as ContextEmbeddedBlock['data'],
+    };
+
+    if (state.layoutEditSession?.contextId === contextId) {
+      const nextSession = pushLayoutSessionHistory(state.layoutEditSession);
+      set({
+        layoutEditSession: {
+          ...nextSession,
+          dirty: true,
+          drafts: [...nextSession.drafts, pasted],
+        },
+        selectedNodeId: contextId,
+        selectedContextBlockId: pasted.id,
+        selectedAudioBlockId: null,
+        statusMessage: '已粘贴子块',
+      });
+      return;
+    }
+
+    get().commitHistory();
+    set({
+      nodes: state.nodes.map((n) => {
+        if (n.id !== contextId || !isFlowContextType(n.type)) return n;
+        const data = n.data as VideoContextNodeData | ImageContextNodeData;
+        return { ...n, data: { ...data, blocks: [...(data.blocks ?? []), pasted] } };
+      }),
+      selectedNodeId: contextId,
+      selectedContextBlockId: pasted.id,
+      selectedAudioBlockId: null,
+      statusMessage: '已粘贴子块',
+    });
+  },
+
+  duplicateSelectedContextBlock: () => {
+    const selected = resolveSelectedContextBlock(get());
+    if (!selected) {
+      set({ statusMessage: '请先选中 Context 子块' });
+      return;
+    }
+    set({ contextBlockClipboard: structuredClone(selected.block) });
+    get().pasteContextBlock();
+  },
+
+  deleteSelectedContextBlock: () => {
+    const selected = resolveSelectedContextBlock(get());
+    if (!selected) return;
+    get().removeContextBlock(selected.contextId, selected.block.id);
   },
 
   updateNodeData: (id, data) => {

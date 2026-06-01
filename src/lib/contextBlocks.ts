@@ -45,6 +45,14 @@ export function cloneEmbeddedBlocks(blocks: ContextEmbeddedBlock[]): ContextEmbe
   }));
 }
 
+export function cloneEmbeddedBlock(block: ContextEmbeddedBlock): ContextEmbeddedBlock {
+  return {
+    id: createContextBlockId(block.type),
+    type: block.type,
+    data: structuredClone(block.data),
+  };
+}
+
 export function getEmbeddedBlockLabel(block: ContextEmbeddedBlock): string {
   const d = block.data as Record<string, unknown>;
   if (block.type === 'VideoBlock' && typeof d.decisionText === 'string' && d.decisionText) {

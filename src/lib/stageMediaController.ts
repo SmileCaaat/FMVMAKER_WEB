@@ -67,7 +67,7 @@ export class StageMediaController {
       await this.runTransition(snapshot, plan);
       return this.ensureFrontVideoPlaying();
     });
-    this.transitionChain = task.catch(() => {});
+    this.transitionChain = task.then(() => undefined).catch(() => undefined);
     return task;
   }
 
