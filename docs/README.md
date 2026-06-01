@@ -2,6 +2,8 @@
 
 纯网页端互动影视（FMV）编排与预览工具的技术与使用说明。
 
+概念灵感源自 [FireDragonGameStudio/FmvMaker](https://github.com/FireDragonGameStudio/FmvMaker)（Unity 版）；Web 版为独立实现。
+
 ## 文档目录
 
 | 文档 | 内容 |

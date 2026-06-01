@@ -4,6 +4,8 @@
 
 **不依赖 Unity / WebGL / 服务端** — 视频与配置均留在本机。
 
+> **灵感来源**：本项目的概念与工作流灵感源自 [FireDragonGameStudio/FmvMaker](https://github.com/FireDragonGameStudio/FmvMaker)（Unity 版 FMV 编排工具）。Web 版并非该仓库的分支或官方移植，而是在浏览器 + 本地文件夹场景下的独立实现；节点类型、微动循环、选项分支等设计与其保持概念对齐。
+
 [中文文档](./docs/README.md) · [使用指南](./docs/使用指南.md) · [JSON 规范](./docs/JSON规范.md)
 
 ---
@@ -87,6 +89,8 @@ npm run preview    # 预览构建结果
 ```
 
 ## 与 Unity FmvMaker 的关系
+
+本仓库的灵感与概念参考来自 **[FireDragonGameStudio/FmvMaker](https://github.com/FireDragonGameStudio/FmvMaker)**。感谢原作者在 Unity 生态中探索 FMV 节点编排的思路；Web 版由社区独立维护，与上述仓库无从属关系。
 
 Web 版与 Unity 版在**节点类型、微动循环、选项分支**等概念上对齐，中间格式为 `project.fmvmaker.json`。详见 [项目概述](./docs/项目概述.md)。
 
