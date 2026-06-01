@@ -57,6 +57,7 @@ import {
   getBlockVariableEffects,
   getNodeVariableEffects,
 } from '../lib/variableRuntime';
+import { packMediaUrl } from '../lib/packMediaUrl';
 
 function loadProject(): FmvProject {
   const el = document.getElementById('fmv-project-data');
@@ -64,11 +65,6 @@ function loadProject(): FmvProject {
     throw new Error('未找到项目数据');
   }
   return JSON.parse(el.textContent) as FmvProject;
-}
-
-function mediaUrl(relativePath: string): string {
-  if (!relativePath) return '';
-  return relativePath.split('/').map(encodeURIComponent).join('/');
 }
 
 function layerMedia(rootId: string): {
@@ -120,6 +116,9 @@ class StandalonePlayer {
       document.getElementById('transition-overlay') as HTMLElement,
       () => void this.handleEnded(),
     );
+    this.stageEl.addEventListener('pointerdown', () => {
+      void this.mediaController.tryResumeWithSound();
+    });
     document.title = project.projectName || 'FmvMaker';
 
     const syncOverlayFrameHeight = () => {
@@ -143,7 +142,8 @@ class StandalonePlayer {
 
   private async resolveMediaUrl(path: string) {
     if (!path?.trim()) return null;
-    return mediaUrl(path);
+    const url = packMediaUrl(path);
+    return url || null;
   }
 
   private async applyStageForNode(
@@ -165,8 +165,11 @@ class StandalonePlayer {
       transitionRole === 'internal'
         ? buildTransitionPlan(enter, enter, fromSnapshot, nextSnapshot)
         : buildTransitionPlan(exit, enter, fromSnapshot, nextSnapshot);
-    await this.mediaController.transitionTo(nextSnapshot, plan);
+    const needsUnlock = await this.mediaController.transitionTo(nextSnapshot, plan);
     this.stageEl.style.backgroundColor = getStageBackgroundColor(nextSnapshot);
+    if (needsUnlock) {
+      this.setStatus('点击画面开始播放');
+    }
   }
 
   private hideFailedPanel() {
@@ -423,9 +426,11 @@ class StandalonePlayer {
     for (const img of imgs) {
       const d = img.data as { image?: string; x?: number; y?: number; width?: number; height?: number; opacity?: number };
       if (!d.image) continue;
+      const src = packMediaUrl(d.image);
+      if (!src) continue;
       const el = document.createElement('img');
       el.className = 'overlay-image';
-      el.src = mediaUrl(d.image);
+      el.src = src;
       el.alt = '';
       el.style.left = `${(d.x ?? 0) * 100}%`;
       el.style.top = `${(d.y ?? 0) * 100}%`;
@@ -452,7 +457,10 @@ class StandalonePlayer {
 
   private async syncNodeAudio(node: FmvProjectNode, timingCtx: ShowTimingContext) {
     const blocks = filterAudioBlocks(getNodeAudioBlocks(node), timingCtx);
-    await playAudioBlocks(blocks, (path) => mediaUrl(path), this.activeAudios);
+    await playAudioBlocks(blocks, (path) => {
+      const url = packMediaUrl(path);
+      return url || null;
+    }, this.activeAudios);
   }
 
   private setupImageAdvance(node: FmvProjectNode) {
@@ -596,7 +604,10 @@ class StandalonePlayer {
 
     const click = resolveClickSoundForBlock(block, this.project);
     if (click) {
-      void playOneShotSound(click.path, click.volume, (path) => mediaUrl(path));
+      void playOneShotSound(click.path, click.volume, (path) => {
+        const url = packMediaUrl(path);
+        return url || null;
+      });
     }
 
     applyVariableEffects(getBlockVariableEffects(block), this.variables);

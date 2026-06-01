@@ -59,13 +59,34 @@ export class StageMediaController {
     this.applySnapshotToLayer(this.layerA, snapshot);
     this.clearLayer(this.layerB);
     this.syncDom();
-    void this.ensureFrontVideoPlaying();
   }
 
-  async transitionTo(snapshot: StageMediaSnapshot, plan: TransitionPlan): Promise<void> {
-    const task = this.transitionChain.then(() => this.runTransition(snapshot, plan));
+  /** @returns 是否需要用户点击才能有声播放 */
+  async transitionTo(snapshot: StageMediaSnapshot, plan: TransitionPlan): Promise<boolean> {
+    const task = this.transitionChain.then(async () => {
+      await this.runTransition(snapshot, plan);
+      return this.ensureFrontVideoPlaying();
+    });
     this.transitionChain = task.catch(() => {});
-    await task;
+    return task;
+  }
+
+  /** 用户点击后恢复有声播放（浏览器自动播放策略） */
+  async tryResumeWithSound(): Promise<void> {
+    const video = this.getFrontVideo();
+    if (!video) return;
+    video.muted = false;
+    if (!video.paused) return;
+    try {
+      await video.play();
+    } catch {
+      video.muted = true;
+      try {
+        await video.play();
+      } catch {
+        // 仍被拦截时保持静音暂停
+      }
+    }
   }
 
   private async runTransition(snapshot: StageMediaSnapshot, plan: TransitionPlan): Promise<void> {
@@ -121,7 +142,12 @@ export class StageMediaController {
       try {
         await back.video.play();
       } catch {
-        // 叠化期间允许静默失败，结束后再尝试一次
+        back.video.muted = true;
+        try {
+          await back.video.play();
+        } catch {
+          // 叠化期间允许静默失败，结束后再尝试一次
+        }
       }
     }
 
@@ -143,19 +169,35 @@ export class StageMediaController {
     this.layerBOpacity = this.front === 'b' ? 1 : 0;
     this.clearLayer(outgoing);
     this.syncDom();
-    await this.ensureFrontVideoPlaying();
   }
 
-  private async ensureFrontVideoPlaying(): Promise<void> {
+  private sameVideoSrc(video: HTMLVideoElement, src: string): boolean {
+    try {
+      return video.src === new URL(src, document.baseURI).href;
+    } catch {
+      return video.src === src;
+    }
+  }
+
+  /** @returns true 表示仍在静音播放或完全暂停，需要用户点击解锁有声 */
+  private async ensureFrontVideoPlaying(): Promise<boolean> {
     const video = this.getFrontVideo();
-    if (!video || video.loop) return;
+    if (!video) return false;
     // 非循环主视频自然播完后应触发 ended → idle / 出选项，不能在这里重播
-    if (video.ended) return;
-    if (!video.paused) return;
+    if (!video.loop && video.ended) return false;
+    if (!video.paused) return video.muted;
+
     try {
       await video.play();
+      return false;
     } catch {
-      // 浏览器自动播放策略限制时，保持当前帧
+      try {
+        video.muted = true;
+        await video.play();
+        return true;
+      } catch {
+        return true;
+      }
     }
   }
 
@@ -186,7 +228,12 @@ export class StageMediaController {
   }
 
   private applySnapshotToLayer(layer: MediaLayerElements, snapshot: StageMediaSnapshot) {
-    if (!hasVisibleStageMedia(snapshot) || !snapshot.src) {
+    if (!hasVisibleStageMedia(snapshot) || !snapshot.src?.trim()) {
+      this.clearLayer(layer);
+      return;
+    }
+    const src = snapshot.src.trim();
+    if (src.toLowerCase().endsWith('.html') || src.toLowerCase().endsWith('.htm')) {
       this.clearLayer(layer);
       return;
     }
@@ -197,12 +244,12 @@ export class StageMediaController {
       applyKenBurnsToElement(layer.image);
       layer.root.style.backgroundColor = '#000';
       layer.video.hidden = false;
-      if (layer.video.src !== snapshot.src) {
-        layer.video.src = snapshot.src;
-      }
       layer.video.loop = snapshot.loop ?? false;
       layer.video.playsInline = true;
-      layer.video.load();
+      if (!this.sameVideoSrc(layer.video, src)) {
+        layer.video.src = src;
+        layer.video.load();
+      }
       return;
     }
 

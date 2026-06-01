@@ -845,7 +845,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const { blob, filename } = await packProjectToZip(project, dirHandle);
       downloadPackBlob(blob, filename);
       set({
-        statusMessage: `已打包下载 ${filename}。解压后双击 index.html 即可在浏览器中运行（无需 Node.js）`,
+        statusMessage: `已打包下载 ${filename}。解压后双击 index.html 即可播放`,
       });
     } catch (error) {
       set({ statusMessage: `打包失败: ${(error as Error).message}` });

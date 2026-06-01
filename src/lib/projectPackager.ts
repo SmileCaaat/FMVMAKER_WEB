@@ -64,23 +64,23 @@ const README = `FmvMaker 独立播放器包
 ====================
 
 使用方法：
-1. 解压整个文件夹
-2. 双击 index.html，用 Chrome 或 Edge 打开
-3. 无需安装 Node.js 或任何其他依赖
+1. 将整个 ZIP **完整解压** 到任意文件夹（不要直接在压缩包内打开 index.html）
+2. 双击 **index.html**，用 Chrome / Edge 打开即可播放
+3. 无需 Node.js、Python 或任何安装步骤
 
 目录说明：
-- index.html              播放器入口（双击这个）
-- project.fmvmaker.json   项目数据（备份）
-- player.js / player.css  播放器程序
-- Assets/video/           视频文件
-- Assets/image/           图片文件
-- Assets/text/            文本资源
-- Assets/audio/           音频文件
+- index.html               播放器入口
+- project.fmvmaker.json    项目数据（备份）
+- player.js / player.css   播放器程序
+- Assets/video/            视频文件
+- Assets/image/            图片文件
+- Assets/text/             文本资源
+- Assets/audio/            音频文件
 
 说明：
 - 推荐使用 Chrome / Edge 桌面浏览器
 - 首次播放若被浏览器拦截，点击页面即可开始
-- 若本地 file:// 方式异常，可将文件夹放到任意静态网站目录下访问
+- 媒体路径请使用 Assets/ 开头的相对路径（如 Assets/video/intro.mp4）
 `;
 
 async function loadTemplateFile(name: string): Promise<string> {
