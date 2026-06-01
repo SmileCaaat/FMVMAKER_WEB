@@ -12,13 +12,16 @@ export interface ProjectDirHandle {
   kind: 'directory';
   getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<ProjectDirHandle>;
   getFileHandle(name: string, options?: { create?: boolean }): Promise<ProjectFileHandle>;
+  removeEntry(name: string, options?: { recursive?: boolean }): Promise<void>;
+  move?: (newName: string) => Promise<void>;
   values(): AsyncIterable<{ kind: 'file' | 'directory'; name: string }>;
 }
 
 export interface ProjectFileHandle {
   kind: 'file';
   getFile(): Promise<File>;
-  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
+  createWritable(): Promise<{ write(data: Blob | BufferSource | string): Promise<void>; close(): Promise<void> }>;
+  move?: (newName: string) => Promise<void>;
 }
 
 const VIDEO_EXT = new Set(['.mp4', '.webm', '.ogg', '.mov']);
@@ -39,13 +42,18 @@ function emptyAssetIndex(): AssetIndex {
   return { videos: [], images: [], texts: [], audio: [] };
 }
 
-async function scanFlatFolder(
+async function scanFolderRecursive(
   dir: ProjectDirHandle,
   prefix: string,
   exts: Set<string>,
 ): Promise<string[]> {
   const results: string[] = [];
   for await (const entry of dir.values()) {
+    if (entry.kind === 'directory') {
+      const sub = await dir.getDirectoryHandle(entry.name);
+      results.push(...(await scanFolderRecursive(sub, `${prefix}/${entry.name}`, exts)));
+      continue;
+    }
     if (entry.kind === 'file' && exts.has(ext(entry.name))) {
       results.push(`${prefix}/${entry.name}`);
     }
@@ -86,7 +94,7 @@ async function scanStructuredAssets(root: ProjectDirHandle): Promise<AssetIndex>
   try {
     const assets = await root.getDirectoryHandle(ASSETS_ROOT);
     try {
-      index.videos = await scanFlatFolder(
+      index.videos = await scanFolderRecursive(
         await assets.getDirectoryHandle('video'),
         ASSET_FOLDERS.video,
         VIDEO_EXT,
@@ -95,7 +103,7 @@ async function scanStructuredAssets(root: ProjectDirHandle): Promise<AssetIndex>
       /* folder may not exist yet */
     }
     try {
-      index.images = await scanFlatFolder(
+      index.images = await scanFolderRecursive(
         await assets.getDirectoryHandle('image'),
         ASSET_FOLDERS.image,
         IMAGE_EXT,
@@ -104,7 +112,7 @@ async function scanStructuredAssets(root: ProjectDirHandle): Promise<AssetIndex>
       /* folder may not exist yet */
     }
     try {
-      index.texts = await scanFlatFolder(
+      index.texts = await scanFolderRecursive(
         await assets.getDirectoryHandle('text'),
         ASSET_FOLDERS.text,
         TEXT_EXT,
@@ -113,7 +121,7 @@ async function scanStructuredAssets(root: ProjectDirHandle): Promise<AssetIndex>
       /* folder may not exist yet */
     }
     try {
-      index.audio = await scanFlatFolder(
+      index.audio = await scanFolderRecursive(
         await assets.getDirectoryHandle('audio'),
         ASSET_FOLDERS.audio,
         AUDIO_EXT,

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { isFileSystemAccessSupported } from '../lib/fileSystem';
 import { useProjectStore } from '../store/useProjectStore';
 import FlowEditor from './FlowEditor';
+import AssetBrowser from './AssetBrowser';
 import ProjectNameDialog from './ProjectNameDialog';
 import PropertyPanel from './PropertyPanel';
 
@@ -123,7 +124,10 @@ export default function EditorLayout() {
       </header>
       {statusMessage && <div className="status-bar">{statusMessage}</div>}
       <div className="editor-body">
-        <FlowEditor />
+        <div className="editor-main-column">
+          <FlowEditor />
+          <AssetBrowser />
+        </div>
         <PropertyPanel />
       </div>
 

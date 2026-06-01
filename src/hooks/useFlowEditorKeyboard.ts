@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isAssetBrowserTarget } from './useAssetBrowserKeyboard';
 import { isFlowContextType } from '../lib/contextNodeTypes';
 import { useProjectStore } from '../store/useProjectStore';
 
@@ -25,6 +26,7 @@ export function useFlowEditorKeyboard(enabled: boolean) {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (isEditingText(event.target)) return;
+      if (isAssetBrowserTarget(event.target)) return;
 
       const store = useProjectStore.getState();
       const ctrl = isCtrlLike(event);
