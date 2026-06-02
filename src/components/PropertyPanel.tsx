@@ -1,4 +1,6 @@
 import type { Node } from '@xyflow/react';
+import HotspotStyleEditor from './HotspotStyleEditor';
+import HotspotShapeEditor from './HotspotShapeEditor';
 import ButtonStyleEditor from './ButtonStyleEditor';
 import InspectorStagePreview from './InspectorStagePreview';
 import { ProjectVariablesEditor, VariableConditionsEditor, VariableEffectsEditor } from './VariableFieldsEditor';
@@ -807,10 +809,14 @@ function HotspotBlockForm({
   node,
   update,
   excludeNodeId,
+  showPopOutOptions = false,
+  popOutBackgroundSupported = true,
 }: {
   node: Node;
   update: (d: Record<string, unknown>) => void;
   excludeNodeId?: string;
+  showPopOutOptions?: boolean;
+  popOutBackgroundSupported?: boolean;
 }) {
   const d = node.data as {
     label?: string;
@@ -818,10 +824,16 @@ function HotspotBlockForm({
     neededItem?: string;
     givingItem?: string;
     hotspotRect?: { x: number; y: number; width: number; height: number };
+    hotspotStyle?: import('../types/project').HotspotStyle;
+    hotspotStylePresetId?: string;
+    shape?: import('../types/project').HotspotShape;
+    hotspotPath?: import('../types/project').HotspotPoint[];
+    hitMask?: string;
     variableEffects?: import('../types/project').VariableEffect[];
     variableConditions?: import('../types/project').VariableCondition[];
   };
   const rect = d.hotspotRect ?? DEFAULT_HOTSPOT_RECT;
+  const hitMaskUrl = useAssetPreviewUrl(d.hitMask);
 
   return (
     <>
@@ -830,6 +842,11 @@ function HotspotBlockForm({
         rect={rect}
         onRectChange={(hotspotRect) => update({ hotspotRect })}
         hotspotLabel={d.label ?? '热区'}
+        hotspotStyle={d.hotspotStyle}
+        shape={d.shape}
+        hotspotPath={d.hotspotPath}
+        hitMaskUrl={hitMaskUrl}
+        onPathChange={(hotspotPath) => update({ hotspotPath })}
       />
       <Field label="label">
         <input value={d.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
@@ -850,7 +867,20 @@ function HotspotBlockForm({
       <Field label="hotspotRect">
         <RectEditor rect={rect} onChange={(hotspotRect) => update({ hotspotRect })} />
       </Field>
-      <p className="hint">透明可点区域，播放器中不可见；编辑器预览显示虚线框</p>
+      <HotspotShapeEditor
+        shape={d.shape}
+        hotspotPath={d.hotspotPath}
+        hitMask={d.hitMask}
+        onChange={(patch) => update(patch)}
+      />
+      <HotspotStyleEditor
+        style={d.hotspotStyle}
+        presetId={d.hotspotStylePresetId}
+        showPopOutOptions={showPopOutOptions}
+        popOutBackgroundSupported={popOutBackgroundSupported}
+        onChange={(patch) => update(patch)}
+      />
+      <p className="hint">播放器中默认不可见；悬停时显示反馈。上方预览展示形状、圆角与羽化效果。</p>
       <VariableConditionsEditor
         conditions={d.variableConditions}
         onChange={(variableConditions) => update({ variableConditions })}
@@ -1099,7 +1129,13 @@ export default function PropertyPanel() {
             <VideoBlockForm node={blockNode} update={blockUpdate} excludeNodeId={node.id} />
           )}
           {block.type === 'HotspotBlock' && (
-            <HotspotBlockForm node={blockNode} update={blockUpdate} excludeNodeId={node.id} />
+            <HotspotBlockForm
+              node={blockNode}
+              update={blockUpdate}
+              excludeNodeId={node.id}
+              showPopOutOptions={type === 'ImageContext' || type === 'VideoContext'}
+              popOutBackgroundSupported={type === 'ImageContext'}
+            />
           )}
           {block.type === 'ImageBlock' && <ImageBlockForm node={blockNode} update={blockUpdate} />}
           {block.type === 'TextBlock' && <TextBlockForm node={blockNode} update={blockUpdate} />}

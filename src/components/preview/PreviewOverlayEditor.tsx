@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ButtonStyle, ContextEmbeddedBlock } from '../../types/project';
+import type { ButtonStyle, ContextEmbeddedBlock, HotspotStyle } from '../../types/project';
 import { buildChoiceButtonStyle } from '../../lib/buttonStyleRuntime';
+import { buildHotspotEditorVisualStyle } from '../../lib/hotspotStyleRuntime';
 import { getContextBlockColor, getEmbeddedBlockLabel } from '../../lib/contextBlocks';
 import {
   blockLayoutResizable,
@@ -36,6 +37,7 @@ export default function PreviewOverlayEditor({
   onPatchBlock,
 }: PreviewOverlayEditorProps) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const [frameWidth, setFrameWidth] = useState(640);
   const liveRectsRef = useRef<Record<string, ReturnType<typeof getEmbeddedBlockRect>>>({});
   const [drag, setDrag] = useState<{
     blockId: string;
@@ -45,6 +47,16 @@ export default function PreviewOverlayEditor({
     startPointer: { x: number; y: number };
   } | null>(null);
   const [draftRects, setDraftRects] = useState<Record<string, ReturnType<typeof getEmbeddedBlockRect>>>({});
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const syncWidth = () => setFrameWidth(el.clientWidth || 640);
+    const observer = new ResizeObserver(syncWidth);
+    observer.observe(el);
+    syncWidth();
+    return () => observer.disconnect();
+  }, []);
 
   const pointerToNormalized = useCallback((clientX: number, clientY: number) => {
     const bounds = frameRef.current?.getBoundingClientRect();
@@ -232,7 +244,13 @@ export default function PreviewOverlayEditor({
           );
         }
 
-        const d = block.data as { label?: string };
+        const d = block.data as {
+          label?: string;
+          hotspotStyle?: HotspotStyle;
+          shape?: import('../../types/project').HotspotShape;
+          hotspotPath?: import('../../types/project').HotspotPoint[];
+          hitMask?: string;
+        };
         return (
           <div
             key={block.id}
@@ -243,6 +261,15 @@ export default function PreviewOverlayEditor({
               width: toPercent(rect.width),
               height: toPercent(rect.height),
               outlineColor: color,
+              ...buildHotspotEditorVisualStyle(
+                d.hotspotStyle,
+                rect,
+                frameWidth,
+                frameHeight,
+                d.shape,
+                d.hotspotPath,
+                null,
+              ),
             }}
             onPointerDown={(event) => beginDrag(block, 'move', event)}
           >

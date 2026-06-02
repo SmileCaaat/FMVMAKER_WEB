@@ -19,6 +19,7 @@ export default function EditorLayout() {
   const openProjectFromDisk = useProjectStore((s) => s.openProjectFromDisk);
   const refreshAssets = useProjectStore((s) => s.refreshAssets);
   const resetToUntitled = useProjectStore((s) => s.resetToUntitled);
+  const cancelLayoutEditSession = useProjectStore((s) => s.cancelLayoutEditSession);
   const setMode = useProjectStore((s) => s.setMode);
   const setStatus = useProjectStore((s) => s.setStatus);
 
@@ -58,9 +59,9 @@ export default function EditorLayout() {
   const handleRefreshAssets = () => runFsAction(refreshAssets);
 
   const handleStartPreview = () => {
+    cancelLayoutEditSession();
     if (!dirHandle) {
-      setStatus('请先「新建项目」或「保存项目」以关联本地目录，预览需要读取 Assets 中的视频/图片');
-      return;
+      setStatus('已进入预览（未关联本地目录，无法加载 Assets 媒体）');
     }
     setMode('player');
   };

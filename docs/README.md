@@ -36,7 +36,7 @@
 | 项目 | 新建 / 打开 / 保存 / **导入 JSON** / 导出 JSON / 打包 ZIP |
 | 画布 | 框选、多选、拖线连接菜单、Comment 注释、顶部对齐 |
 | 编辑 | 撤销重做、剪贴板、右键菜单、快捷键 · **资源面板**（导入/预览/剪切复制粘贴） |
-| Inspector | ImageBlock / TextBlock / VideoBlock / **HotspotBlock** 画面预览、按钮样式预设 |
-| 播放 | 微动循环、选项分支、**热区点击**、全屏图片页、**Ken Burns**、**镜头转场**、**End/Failed 终态**、**变量结算**、AudioBlock、按钮点击音效 · **预览布局编辑** |
+| Inspector | ImageBlock / TextBlock / VideoBlock / **HotspotBlock** 画面预览、热区形状与样式、按钮样式预设 |
+| 播放 | 微动循环、选项分支、**热区点击**（形状/蒙版/区域突出）、全屏图片页、**Ken Burns**、**镜头转场**、**End/Failed 终态**、**变量结算**、AudioBlock、按钮点击音效 · **预览布局编辑** |
 
 详细说明见 [使用指南](./使用指南.md)。

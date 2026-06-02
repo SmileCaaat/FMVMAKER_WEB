@@ -970,13 +970,30 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed rgba(249, 115, 22, 0.9);
-  background: rgba(249, 115, 22, 0.15);
   color: #fdba74;
   font-size: 11px;
   font-weight: 600;
   text-align: center;
   padding: 4px;
+  overflow: hidden;
+}
+
+.inspector-preview-hotspot-shape {
+  z-index: 0;
+}
+
+.inspector-hotspot-path-vertex {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: #f97316;
+  border: 1px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.45);
+  cursor: move;
+  z-index: 3;
 }
 
 .inspector-preview-handle {
@@ -1131,8 +1148,6 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(249, 115, 22, 0.25);
-  border: 1px dashed rgba(249, 115, 22, 0.85);
   color: #fdba74;
   font-size: 12px;
 }
@@ -1243,10 +1258,20 @@ textarea {
   min-height: 0;
 }
 
+.player-warning-banner {
+  padding: 8px 16px;
+  background: rgba(234, 179, 8, 0.15);
+  border-bottom: 1px solid rgba(234, 179, 8, 0.35);
+  color: #fde68a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .player {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100%;
+  min-height: 0;
 }
 
 .player-toolbar {
@@ -1464,9 +1489,268 @@ textarea {
   position: absolute;
   pointer-events: auto;
   border: none;
-  cursor: pointer;
   background: transparent;
+  padding: 0;
+  overflow: visible;
+}
+
+.hotspot-button-wrap {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hotspot-button-wrap > .hotspot-button {
+  pointer-events: auto;
+}
+
+.hotspot-pop-out-layer {
+  position: absolute;
+  inset: 0;
   opacity: 0;
+  pointer-events: none;
+  transform: translateY(0) scale(1);
+  filter: none;
+  transition:
+    transform 0.28s ease var(--hotspot-hover-delay, 0ms),
+    filter 0.28s ease var(--hotspot-hover-delay, 0ms),
+    opacity 0.28s ease var(--hotspot-hover-delay, 0ms);
+  z-index: 0;
+}
+
+.hotspot-button-wrap:hover .hotspot-pop-out-layer,
+.hotspot-button-wrap:focus-within .hotspot-pop-out-layer {
+  opacity: 1;
+  transform: translateY(calc(-1 * var(--hotspot-pop-lift, 3px))) scale(var(--hotspot-pop-scale, 1.05));
+  filter: brightness(var(--hotspot-pop-brightness, 1.08))
+    drop-shadow(
+      0 var(--hotspot-pop-lift, 3px) calc(10px + var(--hotspot-pop-lift, 3px))
+        rgba(0, 0, 0, var(--hotspot-pop-shadow, 0.45))
+    );
+}
+
+.hotspot-pop-out-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hotspot-pop-out-inline-media {
+  display: block;
+}
+
+.hotspot-pop-out-video {
+  background: #000;
+}
+
+.overlay-image-pop-out {
+  position: absolute;
+}
+
+.choice-button-pop-out {
+  position: absolute;
+}
+
+.hotspot-button--pop-out-mode::before {
+  opacity: 0;
+}
+
+.hotspot-button--pop-out-mode.hotspot-button--soft-glow:hover::before {
+  opacity: var(--hotspot-hover-intensity, 0.65);
+}
+
+.hotspot-button::before,
+.hotspot-button::after {
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.hotspot-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.28s ease var(--hotspot-hover-delay, 0ms);
+  -webkit-mask-image: var(--hotspot-feather-mask, none);
+  mask-image: var(--hotspot-feather-mask, none);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.hotspot-button--has-hover:hover::before {
+  opacity: var(--hotspot-hover-intensity, 0.65);
+}
+
+.hotspot-button--soft-glow::before {
+  background: radial-gradient(
+    ellipse 88% 88% at 50% 50%,
+    rgba(var(--hotspot-tint-rgb, 255, 255, 255), calc(var(--hotspot-hover-intensity, 0.65) * 0.38)) 0%,
+    rgba(var(--hotspot-tint-rgb, 255, 255, 255), calc(var(--hotspot-hover-intensity, 0.65) * 0.16)) 42%,
+    rgba(var(--hotspot-tint-rgb, 255, 255, 255), 0) 74%
+  );
+  mix-blend-mode: soft-light;
+}
+
+.hotspot-button--edge-only::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(var(--hotspot-tint-rgb, 255, 255, 255), calc(var(--hotspot-hover-intensity, 0.65) * 0.85));
+}
+
+.hotspot-button--brighten::before {
+  background: rgba(var(--hotspot-tint-rgb, 255, 255, 255), calc(var(--hotspot-hover-intensity, 0.65) * 0.22));
+  mix-blend-mode: soft-light;
+}
+
+.hotspot-button--dim::before {
+  background: rgba(0, 0, 0, calc(var(--hotspot-hover-intensity, 0.65) * 0.34));
+  mix-blend-mode: multiply;
+}
+
+.hotspot-button--pulse-soft::before {
+  background: radial-gradient(
+    ellipse 90% 90% at 50% 50%,
+    rgba(var(--hotspot-tint-rgb, 255, 255, 255), calc(var(--hotspot-hover-intensity, 0.65) * 0.3)) 0%,
+    rgba(var(--hotspot-tint-rgb, 255, 255, 255), 0) 72%
+  );
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--hotspot-hover-intensity, 0.65) * 0.35);
+  animation: hotspot-pulse-soft 2.8s ease-in-out infinite;
+}
+
+.hotspot-button--pulse-soft:hover::before {
+  animation-play-state: paused;
+  opacity: var(--hotspot-hover-intensity, 0.65);
+}
+
+@keyframes hotspot-pulse-soft {
+  0%,
+  100% {
+    opacity: calc(var(--hotspot-hover-intensity, 0.65) * 0.28);
+  }
+  50% {
+    opacity: calc(var(--hotspot-hover-intensity, 0.65) * 0.62);
+  }
+}
+
+.hotspot-button-label {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  max-width: 92%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.62);
+  color: #f8fafc;
+  font-size: clamp(10px, 1.6cqw, 13px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.24s ease var(--hotspot-hover-delay, 0ms);
+  z-index: 1;
+}
+
+.hotspot-button--show-label:hover .hotspot-button-label {
+  opacity: 1;
+}
+
+.hotspot-button--click-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--hotspot-ripple-x, 50%) var(--hotspot-ripple-y, 50%),
+    rgba(var(--hotspot-tint-rgb, 255, 255, 255), calc(var(--hotspot-hover-intensity, 0.65) * 0.45)) 0%,
+    rgba(var(--hotspot-tint-rgb, 255, 255, 255), 0) 58%
+  );
+  mix-blend-mode: soft-light;
+  -webkit-mask-image: var(--hotspot-feather-mask, none);
+  mask-image: var(--hotspot-feather-mask, none);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.hotspot-button--click-ripple:active::after {
+  animation: hotspot-click-ripple 0.45s ease-out;
+}
+
+@keyframes hotspot-click-ripple {
+  from {
+    opacity: calc(var(--hotspot-hover-intensity, 0.65) * 0.75);
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+.hotspot-style-editor {
+  margin-top: 8px;
+}
+
+.hotspot-style-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.hotspot-style-preset-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.35);
+  color: #e2e8f0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.hotspot-style-preset-chip.active {
+  border-color: rgba(249, 115, 22, 0.85);
+  background: rgba(249, 115, 22, 0.12);
+}
+
+.hotspot-style-preset-sample {
+  width: 28px;
+  height: 20px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.hotspot-style-preset-name {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.hotspot-style-fields {
+  display: grid;
+  gap: 0;
+}
+
+.hotspot-shape-editor {
+  margin-top: 8px;
+}
+
+.hotspot-pop-out-preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.field-static {
+  font-size: 12px;
+  color: #94a3b8;
 }
 
 .ken-burns-viewport {

@@ -6,6 +6,11 @@ import {
   getChoiceButtonClassName,
   getChoiceButtonEnterDelay,
 } from '../lib/buttonStyleRuntime';
+import HotspotButton from './player/HotspotButton';
+import {
+  resolveHotspotPopOutSpec,
+  type HotspotPopOutContent,
+} from '../lib/hotspotPopOutRuntime';
 import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLayout';
 import {
   filterAudioBlocks,
@@ -138,6 +143,8 @@ export default function PlayerPreview() {
   const [jumpTarget, setJumpTarget] = useState('');
   const [showLayoutGuides, setShowLayoutGuides] = useState(true);
   const [layoutImageUrls, setLayoutImageUrls] = useState<Record<string, string>>({});
+  const [hotspotMaskUrls, setHotspotMaskUrls] = useState<Record<string, string>>({});
+  const [hotspotPopOutContents, setHotspotPopOutContents] = useState<Record<string, HotspotPopOutContent | null>>({});
   const variablesRef = useRef<Map<string, number>>(new Map());
   const refreshCurrentOverlaysRef = useRef<() => Promise<void>>(async () => {});
   const [variablesTick, setVariablesTick] = useState(0);
@@ -149,6 +156,7 @@ export default function PlayerPreview() {
   const stageMediaRef = useRef<PlayerStageMediaHandle>(null);
   const overlayFrameRef = useRef<HTMLDivElement>(null);
   const [overlayFrameHeight, setOverlayFrameHeight] = useState(OVERLAY_REFERENCE_HEIGHT);
+  const [overlayFrameWidth, setOverlayFrameWidth] = useState(640);
   const urlCache = useRef<string[]>([]);
   const activeAudios = useRef<ActiveAudioHandle[]>([]);
   const imageAdvanceLock = useRef(false);
@@ -609,20 +617,42 @@ export default function PlayerPreview() {
   }, [project, currentNodeId, hasCurrentImageMedia]);
 
   useEffect(() => {
+    let cancelled = false;
     variablesRef.current = createInitialVariables(project);
     bumpVariables();
     const entry = resolveEntryNodeId(project);
-    void playNode(entry);
-    return () => revokeUrls();
+
+    void (async () => {
+      try {
+        if (cancelled) return;
+        if (!entry) {
+          setStatus('无法找到入口节点：请从 Start 连到第一个播放节点');
+          return;
+        }
+        await playNode(entry);
+      } catch (error) {
+        if (!cancelled) {
+          setStatus(`预览启动失败：${(error as Error).message}`);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      revokeUrls();
+    };
   }, []);
 
   useEffect(() => {
     const el = overlayFrameRef.current;
     if (!el) return;
-    const syncHeight = () => setOverlayFrameHeight(el.clientHeight || OVERLAY_REFERENCE_HEIGHT);
-    const observer = new ResizeObserver(syncHeight);
+    const syncFrameSize = () => {
+      setOverlayFrameHeight(el.clientHeight || OVERLAY_REFERENCE_HEIGHT);
+      setOverlayFrameWidth(el.clientWidth || 640);
+    };
+    const observer = new ResizeObserver(syncFrameSize);
     observer.observe(el);
-    syncHeight();
+    syncFrameSize();
     return () => observer.disconnect();
   }, []);
 
@@ -697,6 +727,81 @@ export default function PlayerPreview() {
     );
   }, [project, currentNodeId, inventory, ownedItems, branchUiVisible, getEmbeddedBlocks, variablesTick]);
 
+  const stageBackgroundPopOut = useMemo(() => {
+    void mediaRevision;
+    const snapshot = stageMediaRef.current?.getSnapshot() ?? EMPTY_STAGE_MEDIA;
+    if (snapshot.kind !== 'image' || !snapshot.src) {
+      return { url: null as string | null, fit: 'cover' as import('../types/project').ImageFit };
+    }
+    return { url: snapshot.src, fit: snapshot.fit ?? 'cover' };
+  }, [mediaRevision, currentNodeId]);
+
+  useEffect(() => {
+    if (!dirHandle) {
+      setHotspotPopOutContents({});
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const contents: Record<string, HotspotPopOutContent | null> = {};
+      for (const block of visibleBlocks) {
+        if (block.type !== 'HotspotBlock') continue;
+        const style = (block.data as { hotspotStyle?: import('../types/project').HotspotStyle }).hotspotStyle;
+        const spec = resolveHotspotPopOutSpec(style);
+        if (!spec) {
+          contents[block.id] = null;
+          continue;
+        }
+        if (spec.kind === 'background') {
+          contents[block.id] = stageBackgroundPopOut.url
+            ? { kind: 'background', url: stageBackgroundPopOut.url, fit: stageBackgroundPopOut.fit }
+            : null;
+          continue;
+        }
+        if (!spec.assetPath) {
+          contents[block.id] = null;
+          continue;
+        }
+        const url = await createObjectUrl(dirHandle, spec.assetPath);
+        if (url) {
+          urlCache.current.push(url);
+          contents[block.id] = { kind: spec.kind, url, fit: spec.fit };
+        } else {
+          contents[block.id] = null;
+        }
+      }
+      if (!cancelled) setHotspotPopOutContents(contents);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visibleBlocks, dirHandle, stageBackgroundPopOut, mediaRevision]);
+
+  useEffect(() => {
+    if (!dirHandle) {
+      setHotspotMaskUrls({});
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const urls: Record<string, string> = {};
+      for (const block of visibleBlocks) {
+        if (block.type !== 'HotspotBlock') continue;
+        const hitMask = (block.data as { hitMask?: string }).hitMask?.trim();
+        if (!hitMask) continue;
+        const url = await createObjectUrl(dirHandle, hitMask);
+        if (url) {
+          urlCache.current.push(url);
+          urls[block.id] = url;
+        }
+      }
+      if (!cancelled) setHotspotMaskUrls(urls);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visibleBlocks, dirHandle]);
+
   const handleExitPreview = useCallback(() => {
     const session = useProjectStore.getState().layoutEditSession;
     if (session?.dirty && !window.confirm('有未保存的布局更改，退出预览将放弃这些更改。继续？')) {
@@ -708,6 +813,11 @@ export default function PlayerPreview() {
 
   return (
     <div className="player">
+      {!dirHandle && (
+        <div className="player-warning-banner">
+          未关联本地目录，无法加载 Assets 中的视频/图片。请返回编辑器，使用「新建项目 / 打开项目 / 保存项目」后再预览。
+        </div>
+      )}
       <header className="player-toolbar">
         <button type="button" className="btn" onClick={handleExitPreview}>
           退出预览
@@ -908,20 +1018,27 @@ export default function PlayerPreview() {
                 const d = block.data as {
                   label?: string;
                   hotspotRect?: { x: number; y: number; width: number; height: number };
+                  hotspotStyle?: import('../types/project').HotspotStyle;
+                  shape?: import('../types/project').HotspotShape;
+                  hotspotPath?: import('../types/project').HotspotPoint[];
+                  hitMask?: string;
                 };
                 const rect = d.hotspotRect ?? { x: 0.3, y: 0.3, width: 0.2, height: 0.2 };
                 return (
-                  <button
+                  <HotspotButton
                     key={block.id}
-                    type="button"
-                    className="hotspot-button"
-                    title={d.label ?? '热区'}
-                    style={{
-                      left: `${rect.x * 100}%`,
-                      top: `${rect.y * 100}%`,
-                      width: `${rect.width * 100}%`,
-                      height: `${rect.height * 100}%`,
-                    }}
+                    label={d.label ?? '热区'}
+                    hotspotStyle={d.hotspotStyle}
+                    shape={d.shape}
+                    hotspotPath={d.hotspotPath}
+                    hitMaskUrl={hotspotMaskUrls[block.id] ?? null}
+                    rect={rect}
+                    frameWidth={overlayFrameWidth}
+                    frameHeight={overlayFrameHeight}
+                    popOutContent={hotspotPopOutContents[block.id] ?? null}
+                    resolveAudioUrl={(path) =>
+                      dirHandle ? createObjectUrl(dirHandle, path) : Promise.resolve(null)
+                    }
                     onClick={() => handleChoice(block)}
                   />
                 );

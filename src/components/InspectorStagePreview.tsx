@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ButtonStyle, RectPercent } from '../types/project';
+import type { ButtonStyle, HotspotPoint, HotspotShape, HotspotStyle, RectPercent } from '../types/project';
 import { buildChoiceButtonStyle, resolveButtonMotion } from '../lib/buttonStyleRuntime';
+import { buildHotspotEditorVisualStyle } from '../lib/hotspotStyleRuntime';
+import {
+  buildHotspotEditorShapeOverlayStyle,
+  framePointToPathPoint,
+  normalizeHotspotPath,
+  resolveHotspotShape,
+} from '../lib/hotspotShapeRuntime';
 import { scaleOverlayFontSize } from '../lib/overlayLayout';
 import { cn } from '@/lib/utils';
 
@@ -31,6 +38,11 @@ interface InspectorStagePreviewProps {
   buttonLabel?: string;
   buttonStyle?: ButtonStyle;
   hotspotLabel?: string;
+  hotspotStyle?: HotspotStyle;
+  shape?: HotspotShape;
+  hotspotPath?: HotspotPoint[];
+  hitMaskUrl?: string | null;
+  onPathChange?: (path: HotspotPoint[]) => void;
 }
 
 export default function InspectorStagePreview({
@@ -46,9 +58,15 @@ export default function InspectorStagePreview({
   buttonLabel = '选项',
   buttonStyle,
   hotspotLabel = '热区',
+  hotspotStyle,
+  shape,
+  hotspotPath,
+  hitMaskUrl,
+  onPathChange,
 }: InspectorStagePreviewProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageHeight, setStageHeight] = useState(160);
+  const [stageWidth, setStageWidth] = useState(284);
   const [drag, setDrag] = useState<
     | {
         kind: 'move' | 'resize';
@@ -58,13 +76,25 @@ export default function InspectorStagePreview({
       }
     | null
   >(null);
+  const [pathDrag, setPathDrag] = useState<
+    | {
+        index: number;
+        pointerId: number;
+        startPath: HotspotPoint[];
+      }
+    | null
+  >(null);
 
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setStageHeight(el.clientHeight || 160));
+    const observer = new ResizeObserver(() => {
+      setStageHeight(el.clientHeight || 160);
+      setStageWidth(el.clientWidth || 284);
+    });
     observer.observe(el);
     setStageHeight(el.clientHeight || 160);
+    setStageWidth(el.clientWidth || 284);
     return () => observer.disconnect();
   }, []);
 
@@ -127,6 +157,35 @@ export default function InspectorStagePreview({
     };
   }, [drag, mode, onRectChange, onTextPositionChange, pointerToNormalized]);
 
+  useEffect(() => {
+    if (!pathDrag) return;
+
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerId !== pathDrag.pointerId) return;
+      const point = pointerToNormalized(event.clientX, event.clientY);
+      const nextPoint = framePointToPathPoint(point.x, point.y, rect);
+      if (!nextPoint) return;
+      const nextPath = pathDrag.startPath.map((item, index) =>
+        index === pathDrag.index ? nextPoint : item,
+      );
+      onPathChange?.(nextPath);
+    };
+
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== pathDrag.pointerId) return;
+      setPathDrag(null);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [pathDrag, onPathChange, pointerToNormalized, rect]);
+
   const beginDrag = (kind: 'move' | 'resize', event: React.PointerEvent) => {
     if (kind === 'resize' && mode === 'text') return;
     event.preventDefault();
@@ -137,6 +196,17 @@ export default function InspectorStagePreview({
       pointerId: event.pointerId,
       startRect: { ...rect },
       startPointer: pointerToNormalized(event.clientX, event.clientY),
+    });
+  };
+
+  const beginPathVertexDrag = (index: number, event: React.PointerEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setPathDrag({
+      index,
+      pointerId: event.pointerId,
+      startPath: normalizeHotspotPath(hotspotPath),
     });
   };
 
@@ -156,6 +226,8 @@ export default function InspectorStagePreview({
           height: toPercent(rect.height),
         }
       : null;
+  const pathPoints = normalizeHotspotPath(hotspotPath);
+  const shapeResolved = resolveHotspotShape(shape);
 
   return (
     <div className="inspector-preview">
@@ -214,23 +286,54 @@ export default function InspectorStagePreview({
         )}
 
         {mode === 'hotspot' && (
-          <div
-            className="inspector-preview-item inspector-preview-hotspot"
-            style={{
-              left: toPercent(rect.x),
-              top: toPercent(rect.y),
-              width: toPercent(rect.width),
-              height: toPercent(rect.height),
-            }}
-            onPointerDown={(event) => beginDrag('move', event)}
-          >
-            {hotspotLabel || '热区'}
-            <span className="inspector-preview-handle" onPointerDown={(event) => beginDrag('resize', event)} />
-          </div>
+          <>
+            <div
+              className="inspector-preview-item inspector-preview-hotspot"
+              style={{
+                left: toPercent(rect.x),
+                top: toPercent(rect.y),
+                width: toPercent(rect.width),
+                height: toPercent(rect.height),
+                ...buildHotspotEditorVisualStyle(
+                  hotspotStyle,
+                  rect,
+                  stageWidth,
+                  stageHeight,
+                  shape,
+                  hotspotPath,
+                  hitMaskUrl,
+                ),
+              }}
+              onPointerDown={(event) => beginDrag('move', event)}
+            >
+              <div
+                className="inspector-preview-hotspot-shape"
+                style={buildHotspotEditorShapeOverlayStyle(shape, hotspotPath, hitMaskUrl)}
+                aria-hidden
+              />
+              {hotspotLabel || '热区'}
+              <span className="inspector-preview-handle" onPointerDown={(event) => beginDrag('resize', event)} />
+            </div>
+            {shapeResolved === 'path' &&
+              pathPoints.map((point, index) => (
+                <span
+                  key={index}
+                  className="inspector-hotspot-path-vertex"
+                  style={{
+                    left: toPercent(rect.x + point.x * rect.width),
+                    top: toPercent(rect.y + point.y * rect.height),
+                  }}
+                  onPointerDown={(event) => beginPathVertexDrag(index, event)}
+                />
+              ))}
+          </>
         )}
       </div>
 
-      <p className="hint inspector-preview-hint">在预览区拖拽移动{canResize ? '，拖拽右下角调整大小' : ''}</p>
+      <p className="hint inspector-preview-hint">
+        在预览区拖拽移动{canResize ? '，拖拽右下角调整大小' : ''}
+        {mode === 'hotspot' && shapeResolved === 'path' ? '；拖拽橙色圆点调整路径' : ''}
+      </p>
     </div>
   );
 }

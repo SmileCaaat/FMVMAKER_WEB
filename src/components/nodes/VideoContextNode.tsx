@@ -106,7 +106,7 @@ function VideoContextNodeComponent({ id, data, selected }: NodeProps) {
       <div className="context-blocks-section nodrag nopan">
         <div className="context-blocks-header">子块</div>
         {blocks.length === 0 ? (
-          <div className="context-blocks-empty">点击下方 + 添加选项 / 图片 / 文字</div>
+          <div className="context-blocks-empty">点击下方 + 添加选项 / 热区 / 图片 / 文字</div>
         ) : (
           <ul className="context-block-list">
             {blocks.map((block) => {

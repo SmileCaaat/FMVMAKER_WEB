@@ -6,7 +6,7 @@ import type {
   TextBlockNodeData,
   VideoBlockNodeData,
 } from '../types/project';
-import { DEFAULT_BUTTON_RECT, DEFAULT_HOTSPOT_RECT } from '../types/project';
+import { DEFAULT_BUTTON_RECT, DEFAULT_HOTSPOT_RECT, DEFAULT_HOTSPOT_STYLE } from '../types/project';
 
 export function createContextBlockId(type: ContextBlockType): string {
   return `block_${type.toLowerCase()}_${crypto.randomUUID().slice(0, 8)}`;
@@ -29,6 +29,8 @@ export function defaultEmbeddedBlockData(
         label: '热区',
         destinationNodeId: '',
         hotspotRect: { ...DEFAULT_HOTSPOT_RECT },
+        hotspotStyle: { ...DEFAULT_HOTSPOT_STYLE },
+        hotspotStylePresetId: 'hotspot_preset_soft_glow',
       };
     case 'ImageBlock':
       return { image: '', x: 0.1, y: 0.1, width: 0.3, height: 0.3, opacity: 1, showTiming: 'onStart' };
@@ -88,8 +90,7 @@ export const CONTEXT_BLOCK_TYPES: { type: ContextBlockType; label: string; short
   { type: 'TextBlock', label: 'TextBlock', short: '文字' },
 ];
 
-/** Blocks available when adding to ImageContext (no VideoBlock duplicate naming - includes all) */
+/** Blocks available when adding to ImageContext or VideoContext */
 export const IMAGE_CONTEXT_BLOCK_TYPES = CONTEXT_BLOCK_TYPES;
 
-/** Blocks for VideoContext (no Hotspot on video layer by default - still allow for advanced?) */
-export const VIDEO_CONTEXT_BLOCK_TYPES = CONTEXT_BLOCK_TYPES.filter((b) => b.type !== 'HotspotBlock');
+export const VIDEO_CONTEXT_BLOCK_TYPES = CONTEXT_BLOCK_TYPES;

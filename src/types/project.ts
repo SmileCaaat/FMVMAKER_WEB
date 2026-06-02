@@ -223,9 +223,77 @@ export interface VideoBlockNodeData extends BaseNodeData {
   variableConditions?: VariableCondition[];
 }
 
+export type HotspotHoverEffect =
+  | 'none'
+  | 'softGlow'
+  | 'edgeOnly'
+  | 'brighten'
+  | 'dim'
+  | 'pulseSoft'
+  | 'popOut'
+  | 'popOutGlow';
+
+export type HotspotHoverCursor = 'pointer' | 'default' | 'zoom-in' | 'grab' | 'crosshair';
+
+export type HotspotShape = 'rect' | 'ellipse' | 'path' | 'mask';
+
+export type HotspotPopOutPreset = 'subtle' | 'normal' | 'strong';
+
+export type HotspotPopOutSource = 'background' | 'image' | 'video';
+
+export interface HotspotPoint {
+  x: number;
+  y: number;
+}
+
+export interface HotspotStyle {
+  /** 0–1，相对较短边的圆角比例（0.5 ≈ 胶囊形） */
+  cornerRadius?: number;
+  /** 0–1，边缘羽化宽度 */
+  edgeSoftness?: number;
+  hoverEffect?: HotspotHoverEffect;
+  /** 0–1，悬停反馈强度 */
+  hoverIntensity?: number;
+  /** 悬停 tint 颜色（hex） */
+  hoverTint?: string;
+  /** 悬停显示延迟（毫秒） */
+  hoverDelayMs?: number;
+  /** 悬停时在热区内显示 label 文字 */
+  showLabelOnHover?: boolean;
+  hoverCursor?: HotspotHoverCursor;
+  /** 悬停音效路径（Assets 内音频） */
+  hoverSound?: string;
+  /** 0–1，悬停音效音量 */
+  hoverSoundVolume?: number;
+  /** 点击时显示涟漪反馈 */
+  clickRipple?: boolean;
+  /** 区域突出来源（ImageContext 推荐 popOut） */
+  popOutSource?: HotspotPopOutSource;
+  /** popOutSource=image 时在热区内播放的图片（Assets 路径） */
+  popOutImage?: string;
+  /** popOutSource=video 时在热区内播放的视频（Assets 路径） */
+  popOutVideo?: string;
+  /** 突出强度三档预设，默认 normal */
+  popOutPreset?: HotspotPopOutPreset;
+}
+
+export interface HotspotStylePreset {
+  id: string;
+  name: string;
+  builtIn: boolean;
+  style: HotspotStyle;
+}
+
 export interface HotspotBlockNodeData extends BaseNodeData {
   label?: string;
   hotspotRect?: RectPercent;
+  hotspotStyle?: HotspotStyle;
+  hotspotStylePresetId?: string;
+  shape?: HotspotShape;
+  /** 钢笔路径顶点，坐标相对 hotspotRect（0–1） */
+  hotspotPath?: HotspotPoint[];
+  /** alpha 蒙版图，Assets 相对路径 */
+  hitMask?: string;
   destinationNodeId?: string;
   neededItem?: string;
   givingItem?: string;
@@ -356,6 +424,33 @@ export const DEFAULT_HOTSPOT_RECT: RectPercent = {
   width: 0.3,
   height: 0.3,
 };
+
+export const DEFAULT_HOTSPOT_STYLE: Required<
+  Omit<HotspotStyle, 'hoverSound'> & { hoverSound: string }
+> = {
+  cornerRadius: 0.12,
+  edgeSoftness: 0.35,
+  hoverEffect: 'softGlow',
+  hoverIntensity: 0.65,
+  hoverTint: '#ffffff',
+  hoverDelayMs: 0,
+  showLabelOnHover: false,
+  hoverCursor: 'pointer',
+  hoverSound: '',
+  hoverSoundVolume: 0.35,
+  clickRipple: true,
+  popOutSource: 'background',
+  popOutImage: '',
+  popOutVideo: '',
+  popOutPreset: 'normal',
+};
+
+export const DEFAULT_HOTSPOT_PATH: HotspotPoint[] = [
+  { x: 0.08, y: 0.08 },
+  { x: 0.92, y: 0.08 },
+  { x: 0.92, y: 0.92 },
+  { x: 0.08, y: 0.92 },
+];
 
 export function createEmptyProject(name = 'FmvMaker Web Project'): FmvProject {
   const startId = 'node_start';

@@ -48,6 +48,16 @@ import {
 } from '../lib/nodeAudioRuntime';
 import { playOneShotSound, resolveClickSoundForBlock } from '../lib/buttonClickRuntime';
 import { applyChoiceButtonDom } from '../lib/buttonStyleRuntime';
+import { applyHotspotButtonDom, resolveHotspotHoverSound, resolveHotspotStyle, setHotspotRippleOrigin } from '../lib/hotspotStyleRuntime';
+import {
+  buildBackgroundPopOutImageStyle,
+  buildBackgroundPopOutLayerStyle,
+  buildHotspotInlineMediaStyle,
+  buildPopOutCssVariables,
+  resolveHotspotPopOutSpec,
+  usesPopOutEffect,
+} from '../lib/hotspotPopOutRuntime';
+import { pointInHotspotShape, resolveHotspotShape } from '../lib/hotspotShapeRuntime';
 import { StageMediaController } from '../lib/stageMediaController';
 import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
 import {
@@ -379,18 +389,132 @@ class StandalonePlayer {
         const d = block.data as {
           label?: string;
           hotspotRect?: { x: number; y: number; width: number; height: number };
+          hotspotStyle?: import('../types/project').HotspotStyle;
+          shape?: import('../types/project').HotspotShape;
+          hotspotPath?: import('../types/project').HotspotPoint[];
+          hitMask?: string;
         };
         const rect = d.hotspotRect ?? { x: 0.3, y: 0.3, width: 0.2, height: 0.2 };
+        const frameW = this.overlayEl.clientWidth || 640;
+        const frameH = this.overlayEl.clientHeight || 360;
+        const hitMaskUrl = d.hitMask ? packMediaUrl(d.hitMask) : null;
+        const snapshot = this.mediaController.getSnapshot();
+        const backgroundUrl = snapshot.kind === 'image' ? snapshot.src : null;
+        const backgroundFit = snapshot.fit ?? 'cover';
+        const popOutActive = usesPopOutEffect(d.hotspotStyle);
+        const spec = resolveHotspotPopOutSpec(d.hotspotStyle);
+        let popOutUrl: string | null = null;
+        let popOutKind: 'background' | 'image' | 'video' | null = null;
+        let popOutFit: import('../types/project').ImageFit = 'cover';
+        if (spec) {
+          if (spec.kind === 'background' && backgroundUrl) {
+            popOutUrl = backgroundUrl;
+            popOutKind = 'background';
+            popOutFit = backgroundFit;
+          } else if (spec.assetPath) {
+            popOutUrl = packMediaUrl(spec.assetPath) || null;
+            popOutKind = spec.kind;
+            popOutFit = spec.fit ?? (spec.kind === 'video' ? 'cover' : 'contain');
+          }
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'hotspot-button-wrap';
+        wrap.style.position = 'absolute';
+        wrap.style.left = `${rect.x * 100}%`;
+        wrap.style.top = `${rect.y * 100}%`;
+        wrap.style.width = `${rect.width * 100}%`;
+        wrap.style.height = `${rect.height * 100}%`;
+        for (const [key, value] of Object.entries(buildPopOutCssVariables(d.hotspotStyle))) {
+          wrap.style.setProperty(key, value);
+        }
+
+        if (popOutActive && popOutUrl && popOutKind) {
+          const layer = document.createElement('div');
+          layer.className = 'hotspot-pop-out-layer';
+          Object.assign(
+            layer.style,
+            buildBackgroundPopOutLayerStyle(d.hotspotStyle, d.shape, d.hotspotPath, hitMaskUrl) as Record<string, string>,
+          );
+          if (popOutKind === 'background') {
+            const image = document.createElement('img');
+            image.className = 'hotspot-pop-out-image';
+            image.src = popOutUrl;
+            image.alt = '';
+            image.draggable = false;
+            Object.assign(image.style, buildBackgroundPopOutImageStyle(rect, popOutFit) as Record<string, string>);
+            layer.appendChild(image);
+          } else if (popOutKind === 'image') {
+            const image = document.createElement('img');
+            image.className = 'hotspot-pop-out-image hotspot-pop-out-inline-media';
+            image.src = popOutUrl;
+            image.alt = '';
+            image.draggable = false;
+            Object.assign(image.style, buildHotspotInlineMediaStyle(popOutFit) as Record<string, string>);
+            layer.appendChild(image);
+          } else if (popOutKind === 'video') {
+            const video = document.createElement('video');
+            video.className = 'hotspot-pop-out-video hotspot-pop-out-inline-media';
+            video.src = popOutUrl;
+            video.muted = true;
+            video.loop = true;
+            video.playsInline = true;
+            video.preload = 'metadata';
+            Object.assign(video.style, buildHotspotInlineMediaStyle('cover') as Record<string, string>);
+            wrap.addEventListener('mouseenter', () => {
+              void video.play().catch(() => {});
+            });
+            wrap.addEventListener('mouseleave', () => {
+              video.pause();
+              video.currentTime = 0;
+            });
+            layer.appendChild(video);
+          }
+          wrap.appendChild(layer);
+        }
+
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'hotspot-button';
-        btn.title = d.label ?? '热区';
-        btn.style.left = `${rect.x * 100}%`;
-        btn.style.top = `${rect.y * 100}%`;
-        btn.style.width = `${rect.width * 100}%`;
-        btn.style.height = `${rect.height * 100}%`;
-        btn.onclick = () => void this.handleChoice(block);
-        this.overlayEl.appendChild(btn);
+        btn.style.position = 'absolute';
+        btn.style.inset = '0';
+        btn.style.width = '100%';
+        btn.style.height = '100%';
+        applyHotspotButtonDom(btn, d.hotspotStyle, rect, frameW, frameH, d.label, {
+          shape: d.shape,
+          path: d.hotspotPath,
+          hitMaskUrl,
+        });
+        const hoverSound = resolveHotspotHoverSound(d.hotspotStyle);
+        if (hoverSound) {
+          btn.addEventListener('mouseenter', () => {
+            void playOneShotSound(hoverSound.path, hoverSound.volume, (path) => {
+              const url = packMediaUrl(path);
+              return url || null;
+            });
+          });
+        }
+        if (resolveHotspotStyle(d.hotspotStyle).clickRipple) {
+          btn.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0) return;
+            setHotspotRippleOrigin(btn, event);
+          });
+        }
+        btn.onclick = (event) => {
+          const bounds = btn.getBoundingClientRect();
+          if (bounds.width <= 0 || bounds.height <= 0) return;
+          const localX = (event.clientX - bounds.left) / bounds.width;
+          const localY = (event.clientY - bounds.top) / bounds.height;
+          const shapeResolved = resolveHotspotShape(d.shape);
+          if (
+            (shapeResolved === 'path' || shapeResolved === 'ellipse') &&
+            !pointInHotspotShape(localX, localY, d.shape, d.hotspotPath)
+          ) {
+            return;
+          }
+          void this.handleChoice(block);
+        };
+        wrap.appendChild(btn);
+        this.overlayEl.appendChild(wrap);
         continue;
       }
 

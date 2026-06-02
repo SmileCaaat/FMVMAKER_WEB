@@ -162,7 +162,46 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 
 ### ImageContext 内嵌子块（编辑器）
 
-与 VideoContext 相同，保存在 `data.blocks[]`；导出 JSON 时展开为独立 Block 节点 + `block-in` 边。ImageContext 可含 `VideoBlock`、`HotspotBlock`、`ImageBlock`、`TextBlock`。
+与 VideoContext 相同，保存在 `data.blocks[]`；导出 JSON 时展开为独立 Block 节点 + `block-in` 边。VideoContext / ImageContext 均可含 `VideoBlock`、`HotspotBlock`、`ImageBlock`、`TextBlock`。
+
+**HotspotBlock 示例（内嵌于 ImageContext）：**
+
+```json
+{
+  "id": "block_hotspot_001",
+  "type": "HotspotBlock",
+  "data": {
+    "label": "门",
+    "destinationNodeId": "node_video_next",
+    "hotspotRect": { "x": 0.4, "y": 0.35, "width": 0.2, "height": 0.35 },
+    "shape": "path",
+    "hotspotPath": [
+      { "x": 0.1, "y": 0.05 },
+      { "x": 0.9, "y": 0.05 },
+      { "x": 0.85, "y": 0.95 },
+      { "x": 0.15, "y": 0.95 }
+    ],
+    "hotspotStylePresetId": "custom",
+    "hotspotStyle": {
+      "hoverEffect": "popOut",
+      "popOutSource": "image",
+      "popOutImage": "Assets/image/door_detail.png",
+      "popOutPreset": "normal",
+      "edgeSoftness": 0.25,
+      "clickRipple": true
+    }
+  }
+}
+```
+
+| hotspotStyle 字段 | 说明 |
+|-------------------|------|
+| popOutSource | `background`（仅 ImageContext 底图裁切）/ `image` / `video` |
+| popOutImage | Assets 图片路径，`popOutSource=image` 时必填 |
+| popOutVideo | Assets 视频路径，`popOutSource=video` 时必填 |
+| popOutPreset | `subtle` / `normal` / `strong` |
+
+旧版 JSON 若含 `popOutSource: "imageBlock"` 或 `"videoBlock"`，加载时会映射为 `image` / `video`，但需重新配置 `popOutImage` / `popOutVideo`。
 
 ## 连线对象 FmvProjectEdge
 

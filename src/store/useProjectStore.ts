@@ -38,7 +38,7 @@ import {
 import { canRenameNode } from '../lib/nodeRename';
 import { isFlowContextType } from '../lib/contextNodeTypes';
 import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, GameVariableDefinition, TransitionMode, VideoContextNodeData, ImageContextNodeData } from '../types/project';
-import { DEFAULT_HOTSPOT_RECT } from '../types/project';
+import { DEFAULT_HOTSPOT_RECT, DEFAULT_HOTSPOT_STYLE } from '../types/project';
 import { createEmptyProject, createNodeId } from '../types/project';
 
 const MAX_HISTORY = 80;
@@ -271,6 +271,8 @@ function defaultDataForType(type: FmvNodeType): Record<string, unknown> {
         label: '热区',
         destinationNodeId: '',
         hotspotRect: { ...DEFAULT_HOTSPOT_RECT },
+        hotspotStyle: { ...DEFAULT_HOTSPOT_STYLE },
+        hotspotStylePresetId: 'hotspot_preset_soft_glow',
       };
     case 'VideoBlock':
       return {
