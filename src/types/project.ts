@@ -10,7 +10,10 @@ export type FmvNodeType =
   | 'ImageBlock'
   | 'TextBlock'
   | 'HotspotBlock'
-  | 'Comment';
+  | 'Comment'
+  | 'LiveAnalytics';
+
+import type { LiveSessionSettings } from '../lib/liveSessionConfig';
 
 export type ImageFit = 'cover' | 'contain' | 'fill';
 export type ImageAdvanceMode = 'click' | 'auto' | 'clickOrAuto';
@@ -340,6 +343,34 @@ export interface CommentNodeData extends BaseNodeData {
   text?: string;
 }
 
+/** 投票统计图预设 */
+export type LiveChartPreset = 'barHorizontal' | 'donut' | 'barVertical';
+
+/** 弹幕词云排版预设（不含中心聚落） */
+export type WordCloudLayoutPreset = 'horizontalRows' | 'scatter' | 'denseGrid';
+
+/** 现场统计页视觉主题 */
+export type LiveAnalyticsThemePreset = 'chinaRed' | 'darkInk' | 'lightPaper' | 'twilight';
+
+/** 现场统计节点内的一条投票图表配置 */
+export interface LiveVoteStatBlockConfig {
+  contextNodeId: string;
+  chartPreset: LiveChartPreset;
+}
+
+export interface LiveAnalyticsNodeData extends BaseNodeData, NodeTransitionOverride {
+  title?: string;
+  /** 页面主题（默认中国红渐变） */
+  themePreset?: LiveAnalyticsThemePreset;
+  /** 词云排版 */
+  wordCloudLayout?: WordCloudLayoutPreset;
+  /** 要展示的 Context 节点投票统计（标题取对应节点 title） */
+  voteStatBlocks?: LiveVoteStatBlockConfig[];
+  advanceMode?: ImageAdvanceMode;
+  autoAdvanceSeconds?: number;
+  nextNodeId?: string;
+}
+
 export type FmvNodeData =
   | StartNodeData
   | EndNodeData
@@ -353,7 +384,8 @@ export type FmvNodeData =
   | TextBlockNodeData
   | HotspotBlockNodeData
   | AudioBlockNodeData
-  | CommentNodeData;
+  | CommentNodeData
+  | LiveAnalyticsNodeData;
 
 export interface FmvProjectNode {
   id: string;
@@ -390,6 +422,8 @@ export interface FmvProject {
   /** VideoContext 主视频 → idle 循环（同节点内） */
   internalTransitionMode?: TransitionMode;
   internalTransitionDurationMs?: number;
+  /** 现场互动（CloudBase）展示与弹幕 */
+  liveSession?: LiveSessionSettings;
 }
 
 export interface AssetIndex {

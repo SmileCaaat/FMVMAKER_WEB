@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
+import { useEditorAutoSave } from '../hooks/useEditorAutoSave';
 import { isFileSystemAccessSupported } from '../lib/fileSystem';
 import { useProjectStore } from '../store/useProjectStore';
 import FlowEditor from './FlowEditor';
 import AssetBrowser from './AssetBrowser';
 import ProjectNameDialog from './ProjectNameDialog';
+import LiveSessionConfigDialog from './LiveSessionConfigDialog';
 import PropertyPanel from './PropertyPanel';
 
 export default function EditorLayout() {
@@ -22,9 +24,14 @@ export default function EditorLayout() {
   const cancelLayoutEditSession = useProjectStore((s) => s.cancelLayoutEditSession);
   const setMode = useProjectStore((s) => s.setMode);
   const setStatus = useProjectStore((s) => s.setStatus);
+  const liveSession = useProjectStore((s) => s.liveSession);
+  const updateLiveSessionSettings = useProjectStore((s) => s.updateLiveSessionSettings);
 
   const [showNewDialog, setShowNewDialog] = useState(false);
+  const [showLiveConfig, setShowLiveConfig] = useState(false);
   const fsSupported = isFileSystemAccessSupported();
+
+  useEditorAutoSave();
 
   const runFsAction = useCallback(
     async (action: () => Promise<void>) => {
@@ -92,6 +99,11 @@ export default function EditorLayout() {
           <strong>FmvMaker Web</strong>
           <span className="project-name">{projectName}</span>
           <span className="project-path">{pathLabel}</span>
+          {dirHandle && (
+            <span className="project-autosave-hint" title="已关联本地目录时每 5 分钟自动保存">
+              自动保存 5min
+            </span>
+          )}
         </div>
         <div className="header-actions">
           <button type="button" className="btn btn-sm" onClick={handleNewProject}>
@@ -121,6 +133,9 @@ export default function EditorLayout() {
           <button type="button" className="btn btn-primary" onClick={handleStartPreview}>
             启动预览
           </button>
+          <button type="button" className="btn btn-primary" onClick={() => setShowLiveConfig(true)}>
+            现场配置
+          </button>
         </div>
       </header>
       {statusMessage && <div className="status-bar">{statusMessage}</div>}
@@ -131,6 +146,17 @@ export default function EditorLayout() {
         </div>
         <PropertyPanel />
       </div>
+
+      {showLiveConfig && (
+        <LiveSessionConfigDialog
+          settings={liveSession}
+          onConfirm={(next) => {
+            updateLiveSessionSettings(next);
+            setShowLiveConfig(false);
+          }}
+          onCancel={() => setShowLiveConfig(false)}
+        />
+      )}
 
       {showNewDialog && (
         <ProjectNameDialog

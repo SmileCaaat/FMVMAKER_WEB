@@ -105,6 +105,7 @@ interface ProjectState {
   transitionDurationMs: number;
   internalTransitionMode: TransitionMode;
   internalTransitionDurationMs: number;
+  liveSession: import('../lib/liveSessionConfig').LiveSessionSettings;
   nodes: Node[];
   edges: Edge[];
   selectedNodeId: string | null;
@@ -189,10 +190,15 @@ interface ProjectState {
     internalTransitionMode?: TransitionMode;
     internalTransitionDurationMs?: number;
   }) => void;
+  updateLiveSessionSettings: (
+    patch: import('../lib/liveSessionConfig').LiveSessionSettings,
+  ) => void;
   setProjectVariables: (variables: GameVariableDefinition[]) => void;
   setPasteAnchor: (anchor: { x: number; y: number } | null) => void;
   getProjectJson: () => FmvProject;
   saveProject: () => Promise<void>;
+  /** 静默自动保存：需已关联目录，不弹出文件夹选择 */
+  autoSaveProject: () => Promise<boolean>;
   packProject: () => Promise<void>;
   exportProject: () => void;
   importProjectFromJson: () => Promise<void>;
@@ -288,6 +294,16 @@ function defaultDataForType(type: FmvNodeType): Record<string, unknown> {
       return { text: '文字', x: 0.1, y: 0.5, fontSize: 24, color: '#ffffff', showTiming: 'onStart' };
     case 'Comment':
       return { text: '注释', label: '注释' };
+    case 'LiveAnalytics':
+      return {
+        title: '现场统计',
+        themePreset: 'chinaRed',
+        wordCloudLayout: 'horizontalRows',
+        voteStatBlocks: [],
+        advanceMode: 'click',
+        autoAdvanceSeconds: 12,
+        nextNodeId: '',
+      };
     default:
       return {};
   }
@@ -309,6 +325,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   transitionDurationMs: 400,
   internalTransitionMode: 'crossfade',
   internalTransitionDurationMs: 300,
+  liveSession: {},
   nodes: initialFlow.nodes,
   edges: initialFlow.edges,
   selectedNodeId: null,
@@ -584,6 +601,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     });
   },
 
+  updateLiveSessionSettings: (patch) => {
+    set({
+      liveSession: { ...get().liveSession, ...patch },
+      statusMessage: '已更新现场互动配置',
+    });
+  },
+
   setProjectVariables: (variables) => {
     set({ variables });
   },
@@ -605,6 +629,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       transitionDurationMs: project.transitionDurationMs ?? 400,
       internalTransitionMode: project.internalTransitionMode ?? 'crossfade',
       internalTransitionDurationMs: project.internalTransitionDurationMs ?? 300,
+      liveSession: project.liveSession ?? {},
       nodes: flow.nodes,
       edges: flow.edges,
       selectedNodeId: null,
@@ -635,6 +660,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       transitionDurationMs: project.transitionDurationMs ?? 400,
       internalTransitionMode: project.internalTransitionMode ?? 'crossfade',
       internalTransitionDurationMs: project.internalTransitionDurationMs ?? 300,
+      liveSession: project.liveSession ?? {},
       nodes: flow.nodes,
       edges: flow.edges,
       selectedNodeId: null,
@@ -1097,6 +1123,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       transitionDurationMs,
       internalTransitionMode,
       internalTransitionDurationMs,
+      liveSession,
     } = get();
     return flowToProject(
       projectName,
@@ -1111,6 +1138,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       transitionDurationMs,
       internalTransitionMode,
       internalTransitionDurationMs,
+      liveSession,
     );
   },
 
@@ -1141,6 +1169,27 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         : '保存失败，已改为下载 JSON',
     });
     if (!ok) downloadProjectJson(project);
+  },
+
+  autoSaveProject: async () => {
+    const { dirHandle, getProjectJson, layoutEditSession, mode } = get();
+    if (mode !== 'editor' || !dirHandle) return false;
+    if (layoutEditSession?.dirty) return false;
+
+    const project = getProjectJson();
+    const { ok, assets } = await saveProjectToDirectory(dirHandle, project);
+    if (ok) {
+      const time = new Date().toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      set({
+        assets,
+        projectName: project.projectName,
+        statusMessage: `已自动保存（${time}）`,
+      });
+    }
+    return ok;
   },
 
   packProject: async () => {
@@ -1193,6 +1242,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         transitionDurationMs: project.transitionDurationMs ?? 400,
         internalTransitionMode: project.internalTransitionMode ?? 'crossfade',
         internalTransitionDurationMs: project.internalTransitionDurationMs ?? 300,
+        liveSession: project.liveSession ?? {},
         nodes: flow.nodes,
         edges: flow.edges,
         selectedNodeId: null,

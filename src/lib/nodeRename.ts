@@ -20,6 +20,7 @@ export function getNodeRenameConfig(
     case 'VideoContext':
     case 'Image':
     case 'ImageContext':
+    case 'LiveAnalytics':
       return { field: 'title', value: (data.title as string) ?? '', placeholder: type };
     case 'HotspotBlock':
       return { field: 'label', value: (data.label as string) ?? '', placeholder: '热区' };

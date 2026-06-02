@@ -50,6 +50,7 @@ const nodeTypes: NodeTypes = {
   TextBlock: FmvNode,
   HotspotBlock: FmvNode,
   Comment: CommentNode,
+  LiveAnalytics: FmvNode,
 };
 
 const NODE_BUTTONS: { type: FmvNodeType; label: string }[] = [
@@ -60,6 +61,7 @@ const NODE_BUTTONS: { type: FmvNodeType; label: string }[] = [
   { type: 'Image', label: 'Image' },
   { type: 'VideoContext', label: 'Context' },
   { type: 'ImageContext', label: 'ImgCtx' },
+  { type: 'LiveAnalytics', label: '统计' },
 ];
 
 function getPointer(event: MouseEvent | TouchEvent): { x: number; y: number } {

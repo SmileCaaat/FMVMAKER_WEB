@@ -83,6 +83,12 @@ function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
         </div>
       )}
 
+      {nodeType === 'LiveAnalytics' && (
+        <div className="node-preview-wrap nodrag nopan">
+          <div className="node-preview-path">弹幕词云 · 投票图表</div>
+        </div>
+      )}
+
       {supportsAudio && id && (
         <NodeAudioBlocksSection nodeId={id} blocks={audioBlocks} isNodeSelected={!!selected} />
       )}

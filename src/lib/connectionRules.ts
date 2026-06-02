@@ -68,7 +68,15 @@ export function getValidTargetNodes(
   });
 }
 
-const CREATABLE_TYPES: FmvNodeType[] = ['Video', 'VideoContext', 'Image', 'ImageContext', 'End', 'Failed'];
+const CREATABLE_TYPES: FmvNodeType[] = [
+  'Video',
+  'VideoContext',
+  'Image',
+  'ImageContext',
+  'LiveAnalytics',
+  'End',
+  'Failed',
+];
 
 export function getCreatableNodeTypes(
   nodes: Node[],
@@ -111,4 +119,5 @@ export const CREATABLE_LABELS: Record<FmvNodeType, string> = {
   TextBlock: 'Text',
   HotspotBlock: 'Hotspot',
   Comment: 'Comment',
+  LiveAnalytics: '统计',
 };

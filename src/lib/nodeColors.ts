@@ -13,6 +13,7 @@ export const NODE_COLORS: Record<FmvNodeType, string> = {
   TextBlock: '#ec4899',
   HotspotBlock: '#f97316',
   Comment: '#eab308',
+  LiveAnalytics: '#de2910',
 };
 
 export function getNodeColor(type: string | undefined): string {

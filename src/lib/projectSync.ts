@@ -73,6 +73,7 @@ export function flowToProject(
   transitionDurationMs?: number,
   internalTransitionMode?: FmvProject['internalTransitionMode'],
   internalTransitionDurationMs?: number,
+  liveSession?: FmvProject['liveSession'],
 ): FmvProject {
   const fmvNodes: FmvProjectNode[] = [];
   const blockInEdgesFromFlow = edges.filter((e) => e.targetHandle === 'block-in');
@@ -178,6 +179,7 @@ export function flowToProject(
     transitionDurationMs: transitionDurationMs ?? 400,
     internalTransitionMode: internalTransitionMode ?? 'crossfade',
     internalTransitionDurationMs: internalTransitionDurationMs ?? 300,
+    ...(liveSession ? { liveSession } : {}),
     ...(defaultClickSound
       ? {
           buttonClickSound: defaultClickSound,

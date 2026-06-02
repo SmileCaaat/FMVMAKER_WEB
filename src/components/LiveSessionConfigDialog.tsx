@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import {
+  DEFAULT_DANMAKU_QUICK_PHRASES,
+  DEFAULT_LIVE_SESSION_SETTINGS,
+  mergeLiveSessionSettings,
+  normalizeDanmakuQuickPhrases,
+  type DanmakuDensityPreset,
+  type DanmakuSpeedPreset,
+  type LiveSessionSettings,
+} from '../lib/liveSessionConfig';
+
+interface LiveSessionConfigDialogProps {
+  settings: LiveSessionSettings | undefined;
+  onConfirm: (settings: LiveSessionSettings) => void;
+  onCancel: () => void;
+}
+
+const SPEED_OPTIONS: { id: DanmakuSpeedPreset; label: string; hint: string }[] = [
+  { id: 'slow', label: '慢', hint: '约 12 秒' },
+  { id: 'medium', label: '中', hint: '约 8 秒' },
+  { id: 'fast', label: '快', hint: '约 5 秒' },
+];
+
+const DENSITY_OPTIONS: { id: DanmakuDensityPreset; label: string }[] = [
+  { id: 'low', label: '少' },
+  { id: 'medium', label: '中' },
+  { id: 'high', label: '多' },
+];
+
+export default function LiveSessionConfigDialog({
+  settings,
+  onConfirm,
+  onCancel,
+}: LiveSessionConfigDialogProps) {
+  const [draft, setDraft] = useState(() => mergeLiveSessionSettings(settings));
+
+  const setSpeed = (danmakuSpeed: DanmakuSpeedPreset) => setDraft((d) => ({ ...d, danmakuSpeed }));
+  const setDensity = (danmakuDensity: DanmakuDensityPreset) =>
+    setDraft((d) => ({ ...d, danmakuDensity }));
+
+  const handleReset = () => setDraft({ ...DEFAULT_LIVE_SESSION_SETTINGS });
+
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal-card live-config-dialog" onClick={(e) => e.stopPropagation()}>
+        <h3>现场互动配置</h3>
+        <p className="hint">保存进当前项目 JSON；预览中「开启现场」时生效。投票不限时，剧情由主持点击选项推进。</p>
+
+        <fieldset className="live-config-fieldset">
+          <legend>弹幕速度</legend>
+          <div className="live-config-segmented">
+            {SPEED_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`btn btn-sm${draft.danmakuSpeed === opt.id ? ' btn-primary' : ''}`}
+                onClick={() => setSpeed(opt.id)}
+              >
+                {opt.label}
+                <small>{opt.hint}</small>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="live-config-fieldset">
+          <legend>同屏弹幕量</legend>
+          <div className="live-config-segmented">
+            {DENSITY_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`btn btn-sm${draft.danmakuDensity === opt.id ? ' btn-primary' : ''}`}
+                onClick={() => setDensity(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="live-config-fieldset">
+          <legend>弹幕快捷语</legend>
+          <p className="hint live-config-phrases-hint">
+            观众扫码页可一键发送；每行一条，最多 12 条、每条 50 字。留空则使用默认课堂用语。
+          </p>
+          <textarea
+            className="live-config-phrases-input"
+            rows={8}
+            value={draft.danmakuQuickPhrases.join('\n')}
+            onChange={(e) =>
+              setDraft((d) => ({
+                ...d,
+                danmakuQuickPhrases: normalizeDanmakuQuickPhrases(
+                  e.target.value.split('\n'),
+                ),
+              }))
+            }
+            placeholder={DEFAULT_DANMAKU_QUICK_PHRASES.join('\n')}
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              setDraft((d) => ({
+                ...d,
+                danmakuQuickPhrases: [...DEFAULT_DANMAKU_QUICK_PHRASES],
+              }))
+            }
+          >
+            恢复默认用语
+          </button>
+        </fieldset>
+
+        <div className="live-config-checks">
+          <label className="live-config-check">
+            <input
+              type="checkbox"
+              checked={draft.danmakuColored}
+              onChange={(e) => setDraft((d) => ({ ...d, danmakuColored: e.target.checked }))}
+            />
+            弹幕染色（按观众区分颜色）
+          </label>
+          <label className="live-config-check">
+            <input
+              type="checkbox"
+              checked={draft.showDanmaku}
+              onChange={(e) => setDraft((d) => ({ ...d, showDanmaku: e.target.checked }))}
+            />
+            主持画面显示弹幕
+          </label>
+          <label className="live-config-check">
+            <input
+              type="checkbox"
+              checked={draft.showVoteBadges}
+              onChange={(e) => setDraft((d) => ({ ...d, showVoteBadges: e.target.checked }))}
+            />
+            选项按钮显示票数角标
+          </label>
+          <label className="live-config-check">
+            <input
+              type="checkbox"
+              checked={draft.showVoteTallyInPanel}
+              onChange={(e) => setDraft((d) => ({ ...d, showVoteTallyInPanel: e.target.checked }))}
+            />
+            右侧面板显示分项票数
+          </label>
+        </div>
+
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={handleReset}>
+            恢复默认
+          </button>
+          <span className="modal-actions-spacer" />
+          <button type="button" className="btn" onClick={onCancel}>
+            取消
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => onConfirm(draft)}
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

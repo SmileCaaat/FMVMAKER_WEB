@@ -70,10 +70,21 @@ import { EMPTY_STAGE_MEDIA, hasVisibleStageMedia } from '../lib/stageMediaRuntim
 import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
 import { IMAGE_CONTEXT_BLOCK_TYPES, VIDEO_CONTEXT_BLOCK_TYPES } from '../lib/contextBlocks';
 import { usePreviewLayoutKeyboard } from '../hooks/usePreviewLayoutKeyboard';
+import { useLiveSessionHost } from '../hooks/useLiveSessionHost';
+import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
 import { useProjectStore } from '../store/useProjectStore';
+import DanmakuOverlay from './live/DanmakuOverlay';
+import LiveAnalyticsStage from './live/LiveAnalyticsStage';
+import LiveSessionHostPanel from './live/LiveSessionHostPanel';
 import PlayerStageMedia, { type PlayerStageMediaHandle } from './player/PlayerStageMedia';
 import PreviewOverlayEditor from './preview/PreviewOverlayEditor';
-import type { ContextBlockType, ContextEmbeddedBlock, FmvProjectNode, InventoryItem } from '../types/project';
+import type {
+  ContextBlockType,
+  ContextEmbeddedBlock,
+  FmvProjectNode,
+  InventoryItem,
+  LiveAnalyticsNodeData,
+} from '../types/project';
 
 export default function PlayerPreview() {
   const dirHandle = useProjectStore((s) => s.dirHandle);
@@ -100,6 +111,7 @@ export default function PlayerPreview() {
   const transitionDurationMs = useProjectStore((s) => s.transitionDurationMs);
   const internalTransitionMode = useProjectStore((s) => s.internalTransitionMode);
   const internalTransitionDurationMs = useProjectStore((s) => s.internalTransitionDurationMs);
+  const liveSessionRaw = useProjectStore((s) => s.liveSession);
 
   const project = useMemo(
     () => getProjectJson(),
@@ -118,6 +130,26 @@ export default function PlayerPreview() {
       internalTransitionDurationMs,
     ],
   );
+
+  const liveSettings = useMemo(() => mergeLiveSessionSettings(liveSessionRaw), [liveSessionRaw]);
+  const live = useLiveSessionHost(projectName, liveSettings.danmakuQuickPhrases);
+  const [liveHostPanelVisible, setLiveHostPanelVisible] = useState(true);
+  const publishedVoteKeyRef = useRef<string | null>(null);
+  const prevLiveActiveRef = useRef(false);
+
+  useEffect(() => {
+    if (!live.active) setLiveHostPanelVisible(true);
+  }, [live.active]);
+
+  useEffect(() => {
+    if (live.active && !prevLiveActiveRef.current) {
+      publishedVoteKeyRef.current = null;
+    }
+    if (!live.active) {
+      publishedVoteKeyRef.current = null;
+    }
+    prevLiveActiveRef.current = live.active;
+  }, [live.active]);
 
   const getEmbeddedBlocks = useCallback(
     (contextId: string | null | undefined): ContextEmbeddedBlock[] | undefined => {
@@ -316,6 +348,13 @@ export default function PlayerPreview() {
     !imagePageInteractive &&
     imageAdvanceOnClick(getImageAdvanceMode(currentNode));
 
+  const analyticsClickAdvance =
+    !layoutEditMode &&
+    currentNode?.type === 'LiveAnalytics' &&
+    ((currentNode.data as LiveAnalyticsNodeData).advanceMode ?? 'click') === 'click';
+
+  const stageClickAdvance = imageClickAdvance || analyticsClickAdvance;
+
   const revokeUrls = useCallback(() => {
     stopActiveAudios(activeAudios.current);
     urlCache.current.forEach((u) => URL.revokeObjectURL(u));
@@ -461,6 +500,17 @@ export default function PlayerPreview() {
         setStatus(`失败: ${getFailedData(node).title ?? 'Failed'}`);
         return;
       }
+      if (node.type === 'LiveAnalytics') {
+        setCurrentNodeId(nodeId);
+        setPhase('main');
+        setEndChoicesRevealed(false);
+        setOverlayImages([]);
+        setOverlayTexts([]);
+        await applyStageForNode(node, fromNode, 'main');
+        await syncNodeAudio(node, { phase: 'main', showChoices: false });
+        setStatus(`现场统计: ${(node.data as LiveAnalyticsNodeData).title ?? 'LiveAnalytics'}`);
+        return;
+      }
       if (isImagePageNodeType(node.type)) {
         setCurrentNodeId(nodeId);
         setPhase('main');
@@ -601,6 +651,17 @@ export default function PlayerPreview() {
     }
   }, [project, currentNodeId, playNode]);
 
+  const advanceFromAnalytics = useCallback(async () => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || node.type !== 'LiveAnalytics') return;
+    const next = resolveNextAfterVideo(project, node);
+    if (next) {
+      await playNode(next);
+    } else {
+      setStatus('播放结束');
+    }
+  }, [project, currentNodeId, playNode]);
+
   const advanceFromImageRef = useRef(advanceFromImage);
   advanceFromImageRef.current = advanceFromImage;
 
@@ -615,6 +676,18 @@ export default function PlayerPreview() {
     }, getImageAutoAdvanceMs(node));
     return () => window.clearTimeout(timer);
   }, [project, currentNodeId, hasCurrentImageMedia]);
+
+  useEffect(() => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || node.type !== 'LiveAnalytics') return;
+    const data = node.data as LiveAnalyticsNodeData;
+    if ((data.advanceMode ?? 'click') !== 'auto') return;
+    const ms = (data.autoAdvanceSeconds ?? 12) * 1000;
+    const timer = window.setTimeout(() => {
+      void advanceFromAnalytics();
+    }, ms);
+    return () => window.clearTimeout(timer);
+  }, [project, currentNodeId, advanceFromAnalytics]);
 
   useEffect(() => {
     let cancelled = false;
@@ -713,9 +786,12 @@ export default function PlayerPreview() {
         });
       }
       setEndChoicesRevealed(false);
+      if (live.active && live.votingOpen) {
+        void live.finishAudienceVote();
+      }
       if (dest) await playNode(dest);
     },
-    [project, dirHandle, inventory, ownedItems, playNode, bumpVariables],
+    [project, dirHandle, inventory, ownedItems, playNode, bumpVariables, live.active, live.votingOpen, live.finishAudienceVote],
   );
 
   const visibleBlocks = useMemo(() => {
@@ -726,6 +802,21 @@ export default function PlayerPreview() {
       canShowInteractiveBlock(b, inventory, ownedItems, variablesRef.current),
     );
   }, [project, currentNodeId, inventory, ownedItems, branchUiVisible, getEmbeddedBlocks, variablesTick]);
+
+  useEffect(() => {
+    if (!live.active || !branchUiVisible || !currentNodeId || visibleBlocks.length === 0) {
+      if (!branchUiVisible) publishedVoteKeyRef.current = null;
+      return;
+    }
+    const key = `${currentNodeId}:${visibleBlocks.map((b) => b.id).join(',')}`;
+    if (publishedVoteKeyRef.current === key) return;
+    publishedVoteKeyRef.current = key;
+    const hostNode = getNodeById(project, currentNodeId);
+    const hostTitle = (hostNode?.data as { title?: string }).title?.trim() || currentNodeId;
+    void live.beginAudienceVote(currentNodeId, hostTitle, visibleBlocks).then((ok) => {
+      if (!ok) publishedVoteKeyRef.current = null;
+    });
+  }, [live.active, live.beginAudienceVote, branchUiVisible, currentNodeId, visibleBlocks, project]);
 
   const stageBackgroundPopOut = useMemo(() => {
     void mediaRevision;
@@ -836,6 +927,29 @@ export default function PlayerPreview() {
         <button type="button" className="btn" disabled={!jumpTarget} onClick={() => playNode(jumpTarget)}>
           跳转
         </button>
+        {live.ready && (
+          <>
+            <span className="player-toolbar-divider" aria-hidden />
+            {!live.active ? (
+              <button type="button" className="btn" onClick={() => void live.startSession()}>
+                开启现场
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setLiveHostPanelVisible((v) => !v)}
+                >
+                  {liveHostPanelVisible ? '隐藏二维码' : '显示二维码'}
+                </button>
+                <button type="button" className="btn" onClick={() => void live.endSession()}>
+                  结束现场
+                </button>
+              </>
+            )}
+          </>
+        )}
         {layoutContextNode && (
           <>
             <span className="player-toolbar-divider" aria-hidden />
@@ -889,27 +1003,84 @@ export default function PlayerPreview() {
           </>
         )}
         <span className="player-status">{status}</span>
+        {live.active && live.votingOpen && (
+          <span className="player-live-vote-hint">观众投票中 · {live.voteCount} 票（仅供参考）</span>
+        )}
+        {live.active && live.error && (
+          <span className="player-live-error-hint" title={live.error}>
+            现场异常
+          </span>
+        )}
       </header>
 
+      {live.active && live.joinUrl && liveHostPanelVisible && (
+        <LiveSessionHostPanel
+          joinUrl={live.joinUrl}
+          localJoinUrl={live.localJoinUrl}
+          roomId={live.roomId}
+          voteCount={live.voteCount}
+          currentChoices={live.currentChoices}
+          voteCountsByChoice={live.voteCountsByChoice}
+          votingOpen={live.votingOpen}
+          settings={liveSettings}
+          error={live.error}
+          onHidePanel={() => setLiveHostPanelVisible(false)}
+          onEndSession={() => void live.endSession()}
+        />
+      )}
+
+      {live.active && !liveHostPanelVisible && (
+        <button
+          type="button"
+          className="live-host-panel-fab"
+          onClick={() => setLiveHostPanelVisible(true)}
+          aria-label="显示现场互动面板"
+        >
+          现场
+        </button>
+      )}
+
       <div
-        className={`player-stage ${imageClickAdvance ? 'player-stage-clickable' : ''}`}
+        className={`player-stage ${stageClickAdvance ? 'player-stage-clickable' : ''}`}
         style={{ backgroundColor: stageBackground }}
-        onClick={imageClickAdvance ? () => void advanceFromImage() : undefined}
+        onClick={
+          stageClickAdvance
+            ? () => {
+                if (imageClickAdvance) void advanceFromImage();
+                else void advanceFromAnalytics();
+              }
+            : undefined
+        }
         onKeyDown={
-          imageClickAdvance
+          stageClickAdvance
             ? (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  void advanceFromImage();
+                  if (imageClickAdvance) void advanceFromImage();
+                  else void advanceFromAnalytics();
                 }
               }
             : undefined
         }
-        role={imageClickAdvance ? 'button' : undefined}
-        tabIndex={imageClickAdvance ? 0 : undefined}
+        role={stageClickAdvance ? 'button' : undefined}
+        tabIndex={stageClickAdvance ? 0 : undefined}
       >
         <PlayerStageMedia ref={stageMediaRef} onVideoEnded={() => void handleEnded()} />
-        {!hasCurrentImageMedia && currentNode?.type !== 'Failed' && currentNode?.type !== 'End' && (
+        {currentNode?.type === 'LiveAnalytics' && (
+          <LiveAnalyticsStage
+            project={project}
+            nodeData={currentNode.data as LiveAnalyticsNodeData}
+            danmaku={live.danmaku}
+            voteRounds={live.voteRounds}
+            sessionMetrics={live.sessionMetrics}
+            liveActive={live.active}
+            onContinue={analyticsClickAdvance ? () => void advanceFromAnalytics() : undefined}
+          />
+        )}
+        {!hasCurrentImageMedia &&
+          currentNode?.type !== 'Failed' &&
+          currentNode?.type !== 'End' &&
+          currentNode?.type !== 'LiveAnalytics' && (
           <div className="player-placeholder">无视频 / 已结束</div>
         )}
 
@@ -1051,11 +1222,15 @@ export default function PlayerPreview() {
               const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
               const style = d.buttonStyle ?? {};
               const choiceIndex = visibleBlocks.slice(0, visibleBlocks.indexOf(block)).filter((b) => b.type === 'VideoBlock').length;
+              const liveVotes =
+                live.active && live.votingOpen && liveSettings.showVoteBadges
+                  ? (live.voteCountsByChoice.get(block.id) ?? 0)
+                  : null;
               return (
                 <button
                   key={block.id}
                   type="button"
-                  className={getChoiceButtonClassName(style)}
+                  className={`${getChoiceButtonClassName(style)}${liveVotes !== null ? ' choice-btn-live-vote' : ''}`}
                   style={{
                     left: `${rect.x * 100}%`,
                     top: `${rect.y * 100}%`,
@@ -1065,8 +1240,10 @@ export default function PlayerPreview() {
                     animationDelay: getChoiceButtonEnterDelay(choiceIndex),
                   }}
                   onClick={() => handleChoice(block)}
+                  title={liveVotes !== null ? `观众 ${liveVotes} 票（仅供参考）` : undefined}
                 >
                   {d.decisionText ?? '选项'}
+                  {liveVotes !== null && <span className="choice-live-vote-badge">{liveVotes}</span>}
                 </button>
               );
             })}
@@ -1074,6 +1251,7 @@ export default function PlayerPreview() {
             )}
           </div>
         </div>
+        {live.active && <DanmakuOverlay items={live.danmaku} settings={liveSettings} />}
       </div>
     </div>
   );

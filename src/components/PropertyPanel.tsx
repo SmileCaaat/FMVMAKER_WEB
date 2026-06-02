@@ -1,4 +1,5 @@
 import type { Node } from '@xyflow/react';
+import LiveAnalyticsForm from './property/LiveAnalyticsForm';
 import HotspotStyleEditor from './HotspotStyleEditor';
 import HotspotShapeEditor from './HotspotShapeEditor';
 import ButtonStyleEditor from './ButtonStyleEditor';
@@ -1167,6 +1168,7 @@ export default function PropertyPanel() {
       {type === 'ImageBlock' && <ImageBlockForm node={node} update={update} />}
       {type === 'TextBlock' && <TextBlockForm node={node} update={update} />}
       {type === 'Comment' && <CommentForm node={node} update={update} />}
+      {type === 'LiveAnalytics' && <LiveAnalyticsForm node={node} update={update} />}
     </aside>
   );
 }

@@ -166,7 +166,7 @@ export function resolveNextAfterVideo(
     if (next) return next;
     return getFlowTarget(node.id, project.edges);
   }
-  if (node.type === 'Image') {
+  if (node.type === 'Image' || node.type === 'LiveAnalytics') {
     const next = (node.data as { nextNodeId?: string }).nextNodeId;
     if (next) return next;
     return getFlowTarget(node.id, project.edges);

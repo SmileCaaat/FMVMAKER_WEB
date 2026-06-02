@@ -14,6 +14,7 @@ const NODE_SIZE_ESTIMATE: Record<string, { w: number; h: number }> = {
   ImageBlock: { w: 180, h: 120 },
   TextBlock: { w: 160, h: 80 },
   Comment: { w: 200, h: 120 },
+  LiveAnalytics: { w: 200, h: 100 },
 };
 
 export const COMMENT_PADDING = { left: 24, top: 36, right: 24, bottom: 24 };

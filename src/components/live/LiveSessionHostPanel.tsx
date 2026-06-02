@@ -1,0 +1,135 @@
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { hasAudiencePublicUrl } from '../../lib/audienceJoinUrl';
+import type { RequiredLiveSessionSettings } from '../../lib/liveSessionConfig';
+import type { LiveChoiceOption } from '../../lib/liveSessionTypes';
+
+interface LiveSessionHostPanelProps {
+  joinUrl: string | null;
+  localJoinUrl: string | null;
+  roomId: string | null;
+  voteCount: number;
+  currentChoices: LiveChoiceOption[];
+  voteCountsByChoice: Map<string, number>;
+  votingOpen: boolean;
+  settings: RequiredLiveSessionSettings;
+  error: string | null;
+  onHidePanel: () => void;
+  onEndSession: () => void;
+}
+
+export default function LiveSessionHostPanel({
+  joinUrl,
+  localJoinUrl,
+  roomId,
+  voteCount,
+  currentChoices,
+  voteCountsByChoice,
+  votingOpen,
+  settings,
+  error,
+  onHidePanel,
+  onEndSession,
+}: LiveSessionHostPanelProps) {
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copyHint, setCopyHint] = useState<string | null>(null);
+  const needsDeploy = !hasAudiencePublicUrl();
+
+  useEffect(() => {
+    if (!joinUrl || needsDeploy) {
+      setQrDataUrl(null);
+      return;
+    }
+    void QRCode.toDataURL(joinUrl, { width: 180, margin: 1 })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(null));
+  }, [joinUrl, needsDeploy]);
+
+  const copyUrl = (url: string | null) => {
+    if (!url) return;
+    void navigator.clipboard.writeText(url).then(() => {
+      setCopyHint('已复制');
+      window.setTimeout(() => setCopyHint(null), 2000);
+    });
+  };
+
+  return (
+    <aside className="live-host-panel" aria-label="现场互动">
+      <div className="live-host-panel-header">
+        <strong>现场互动</strong>
+        <div className="live-host-panel-actions">
+          <button type="button" className="btn btn-sm" onClick={onHidePanel} title="隐藏面板">
+            隐藏
+          </button>
+          <button type="button" className="btn btn-sm" onClick={onEndSession}>
+            结束
+          </button>
+        </div>
+      </div>
+      {error && <p className="live-host-error">{error}</p>}
+      {copyHint && <p className="live-host-copy-hint">{copyHint}</p>}
+      {roomId && <p className="live-host-room">房间：{roomId}</p>}
+
+      {needsDeploy ? (
+        <div className="live-host-warn-box">
+          <p className="live-host-warn">
+            请部署静态托管并配置 <code>VITE_AUDIENCE_PUBLIC_URL</code>，详见 docs/观众页部署.md
+          </p>
+        </div>
+      ) : (
+        <>
+          {qrDataUrl && <img className="live-host-qr" src={qrDataUrl} alt="观众扫码加入" />}
+          <p className="live-host-hint">学生任意网络扫码；投票不限时，仅供参考。</p>
+          {joinUrl && (
+            <p className="live-host-url">
+              <span className="live-host-url-label">观众：</span>
+              <a href={joinUrl} target="_blank" rel="noreferrer">
+                {joinUrl}
+              </a>
+              <button type="button" className="btn btn-sm" onClick={() => copyUrl(joinUrl)}>
+                复制
+              </button>
+            </p>
+          )}
+        </>
+      )}
+
+      {localJoinUrl && localJoinUrl !== joinUrl && (
+        <p className="live-host-url">
+          <span className="live-host-url-label">本机调试：</span>
+          <a href={localJoinUrl} target="_blank" rel="noreferrer">
+            {localJoinUrl}
+          </a>
+          <button type="button" className="btn btn-sm" onClick={() => copyUrl(localJoinUrl)}>
+            复制
+          </button>
+        </p>
+      )}
+
+      {votingOpen && settings.showVoteTallyInPanel ? (
+        <>
+          <p className="live-host-vote-status">投票进行中 · 共 {voteCount} 票（不限时）</p>
+          <ul className="live-host-vote-list live-host-vote-list-readonly">
+            {currentChoices.map((c) => {
+              const n = voteCountsByChoice.get(c.blockId) ?? 0;
+              return (
+                <li key={c.blockId}>
+                  <span className="live-host-vote-label">
+                    {c.label} <em>{n} 票</em>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="live-host-hint live-host-hint-emphasis">
+            票数不决定剧情。请在画面上点击选项推进。
+          </p>
+        </>
+      ) : votingOpen ? (
+        <p className="live-host-vote-status">投票进行中 · 共 {voteCount} 票</p>
+      ) : (
+        <p className="live-host-hint">出现选项时开放观众投票；弹幕叠在画面上。</p>
+      )}
+    </aside>
+  );
+}
