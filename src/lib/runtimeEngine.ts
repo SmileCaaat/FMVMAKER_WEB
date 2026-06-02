@@ -256,8 +256,71 @@ export function isMediaPageNode(node: FmvProjectNode): boolean {
   return (
     node.type === 'Video' ||
     node.type === 'VideoContext' ||
+    node.type === 'LiveAnalytics' ||
     node.type === 'End' ||
     node.type === 'Failed' ||
     isImagePageNodeType(node.type)
   );
+}
+
+/** 从入口沿 flow-out / nextNodeId 串联的主线可播放节点（预览前进/后退） */
+export function buildPlayableFlowChain(project: FmvProject): string[] {
+  const chain: string[] = [];
+  const visited = new Set<string>();
+  let id: string | null = resolveEntryNodeId(project);
+  while (id) {
+    if (visited.has(id)) break;
+    visited.add(id);
+    const node = getNodeById(project, id);
+    if (!node) break;
+    if (isMediaPageNode(node)) chain.push(id);
+    id = resolveNextAfterVideo(project, node);
+  }
+  return chain;
+}
+
+function resolveFlowPreviousPlayable(project: FmvProject, nodeId: string): string | null {
+  const candidates: string[] = [];
+  for (const e of project.edges) {
+    if (e.target !== nodeId || (e.sourceHandle ?? 'flow-out') !== 'flow-out') continue;
+    const src = getNodeById(project, e.source);
+    if (src && isMediaPageNode(src)) candidates.push(e.source);
+  }
+  if (candidates.length === 0) return null;
+  if (candidates.length === 1) return candidates[0];
+  const chain = buildPlayableFlowChain(project);
+  let best = candidates[0];
+  let bestIdx = -1;
+  for (const c of candidates) {
+    const idx = chain.indexOf(c);
+    if (idx > bestIdx) {
+      bestIdx = idx;
+      best = c;
+    }
+  }
+  return best;
+}
+
+/** 预览工具栏：主流程上的上一/下一可播放节点 */
+export function resolveAdjacentPlayableInFlow(
+  project: FmvProject,
+  currentId: string | null,
+  direction: 'prev' | 'next',
+): string | null {
+  if (!currentId) return null;
+  const chain = buildPlayableFlowChain(project);
+  const i = chain.indexOf(currentId);
+  if (i >= 0) {
+    const j = direction === 'next' ? i + 1 : i - 1;
+    return j >= 0 && j < chain.length ? (chain[j] ?? null) : null;
+  }
+  const node = getNodeById(project, currentId);
+  if (!node) return null;
+  if (direction === 'next') {
+    const next = resolveNextAfterVideo(project, node);
+    if (!next) return null;
+    const nextNode = getNodeById(project, next);
+    return nextNode && isMediaPageNode(nextNode) ? next : null;
+  }
+  return resolveFlowPreviousPlayable(project, currentId);
 }

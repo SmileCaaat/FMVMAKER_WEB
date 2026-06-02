@@ -1,28 +1,36 @@
 import cloudbaseSDK from '@cloudbase/js-sdk'
-
-const envId = import.meta.env.VITE_CLOUDBASE_ENV_ID?.trim()
-const region = import.meta.env.VITE_CLOUDBASE_REGION?.trim() || 'ap-shanghai'
-const accessKey = import.meta.env.VITE_CLOUDBASE_ACCESS_KEY?.trim()
+import { resolveCloudbaseConfig } from './cloudbaseRuntime'
+import { loadPackRuntimeConfig } from './packRuntimeConfig'
 
 let appInstance: ReturnType<typeof cloudbaseSDK.init> | null = null
+let appConfigKey: string | null = null
 
-/** 是否已在 .env.local 中配置 CloudBase */
+/** 是否已配置 CloudBase（编辑器 .env.local 或 ZIP 内 fmv-pack-config） */
 export function isCloudbaseConfigured(): boolean {
-  return Boolean(envId)
+  const cfg = resolveCloudbaseConfig()
+  if (!cfg?.envId) return false
+  const pack = loadPackRuntimeConfig()
+  if (pack !== null) {
+    return Boolean(cfg.accessKey?.trim())
+  }
+  return true
 }
 
 export function getCloudbaseApp(): ReturnType<typeof cloudbaseSDK.init> {
-  if (!envId) {
+  const cfg = resolveCloudbaseConfig()
+  if (!cfg?.envId) {
     throw new Error(
-      'CloudBase 未配置：复制 .env.example 为 .env.local，填写 VITE_CLOUDBASE_ENV_ID 与 VITE_CLOUDBASE_ACCESS_KEY',
+      'CloudBase 未配置：编辑器请填写 .env.local；独立包请在编辑器中打包（会写入 fmv-pack-config）',
     )
   }
-  if (!appInstance) {
+  const key = `${cfg.envId}:${cfg.region}:${cfg.accessKey ?? ''}`
+  if (!appInstance || appConfigKey !== key) {
     appInstance = cloudbaseSDK.init({
-      env: envId,
-      region,
-      ...(accessKey ? { accessKey } : {}),
+      env: cfg.envId,
+      region: cfg.region,
+      ...(cfg.accessKey ? { accessKey: cfg.accessKey } : {}),
     })
+    appConfigKey = key
   }
   return appInstance
 }

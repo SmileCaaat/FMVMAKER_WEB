@@ -360,7 +360,7 @@ export interface LiveVoteStatBlockConfig {
 
 export interface LiveAnalyticsNodeData extends BaseNodeData, NodeTransitionOverride {
   title?: string;
-  /** 页面主题（默认中国红渐变） */
+  /** 页面主题（默认中国红·浅底） */
   themePreset?: LiveAnalyticsThemePreset;
   /** 词云排版 */
   wordCloudLayout?: WordCloudLayoutPreset;

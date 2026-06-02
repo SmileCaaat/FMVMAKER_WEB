@@ -5,6 +5,34 @@ import { collectAllAssetFiles, type ProjectDirHandle } from './fileSystem';
 
 const TEMPLATE_FILES = ['player.js', 'player.css'] as const;
 
+/** 打入 ZIP 的启动脚本（player-server.ps1 来自 public/pack-launcher/） */
+const LAUNCHER_SCRIPT_FILES = ['player-server.ps1', '启动播放器.command'] as const;
+
+/** 纯 ASCII + CRLF，避免中文 Windows 下 cmd 乱码把 echo 当成命令执行 */
+function buildStartPlayerBat(): string {
+  return [
+    '@echo off',
+    'cd /d "%~dp0"',
+    'title FmvMaker Player',
+    'echo.',
+    'echo Starting player, please wait...',
+    'echo Browser will open automatically.',
+    'echo Close this window to stop playback.',
+    'echo.',
+    '"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0player-server.ps1"',
+    'if errorlevel 1 goto failed',
+    'exit /b 0',
+    '',
+    ':failed',
+    'echo.',
+    'echo Could not start. Right-click the launcher bat file, Run as administrator.',
+    'echo.',
+    'pause',
+    'exit /b 1',
+    '',
+  ].join('\r\n');
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -18,9 +46,27 @@ function sanitizeFilename(name: string): string {
   return cleaned || 'FmvProject';
 }
 
+function buildPackRuntimeConfigJson(): string | null {
+  const envId = import.meta.env.VITE_CLOUDBASE_ENV_ID?.trim();
+  const accessKey = import.meta.env.VITE_CLOUDBASE_ACCESS_KEY?.trim();
+  const region = import.meta.env.VITE_CLOUDBASE_REGION?.trim() || 'ap-shanghai';
+  const audiencePublicUrl = import.meta.env.VITE_AUDIENCE_PUBLIC_URL?.trim();
+  if (!envId && !accessKey && !audiencePublicUrl) return null;
+  const config = {
+    ...(envId && accessKey ? { cloudbase: { envId, region, accessKey } } : {}),
+    ...(audiencePublicUrl ? { audiencePublicUrl } : {}),
+    packedAt: new Date().toISOString(),
+  };
+  return JSON.stringify(config).replace(/<\//g, '<\\/');
+}
+
 function buildIndexHtml(project: FmvProject): string {
   const title = escapeHtml(project.projectName || 'FmvMaker');
   const json = JSON.stringify(project).replace(/<\//g, '<\\/');
+  const packConfig = buildPackRuntimeConfigJson();
+  const packConfigScript = packConfig
+    ? `\n    <script id="fmv-pack-config" type="application/json">${packConfig}</script>`
+    : '';
   return `<!DOCTYPE html>
 <html lang="zh-CN">
   <head>
@@ -52,41 +98,84 @@ function buildIndexHtml(project: FmvProject): string {
         <div id="end-panel" class="end-panel terminal-panel" hidden></div>
       </div>
       <div id="status" class="player-status">加载中…</div>
+      <div id="pack-live-root" class="pack-live-root"></div>
+      <button type="button" id="teacher-panel-fab" class="teacher-panel-fab" hidden>教师</button>
+      <aside id="teacher-panel" class="teacher-panel" hidden aria-label="教师控制">
+        <div class="teacher-panel-header">
+          <strong>教师控制</strong>
+          <button type="button" class="teacher-panel-btn teacher-panel-btn--ghost" data-action="hide">隐藏</button>
+        </div>
+        <p class="teacher-panel-pos" data-field="flow-pos">主流程：—</p>
+        <div class="teacher-panel-actions">
+          <button type="button" class="teacher-panel-btn" data-action="prev">后退</button>
+          <button type="button" class="teacher-panel-btn" data-action="next">前进</button>
+          <button type="button" class="teacher-panel-btn" data-action="replay">重播</button>
+        </div>
+        <div class="teacher-panel-jump">
+          <select data-field="jump" aria-label="跳转到节点"></select>
+          <button type="button" class="teacher-panel-btn" data-action="jump">跳转</button>
+        </div>
+        <section class="teacher-panel-live-section" aria-label="现场互动">
+          <p class="teacher-panel-section-title">现场互动</p>
+          <div id="teacher-panel-live-mount"></div>
+        </section>
+      </aside>
     </div>
-    <script id="fmv-project-data" type="application/json">${json}</script>
+    <script id="fmv-project-data" type="application/json">${json}</script>${packConfigScript}
+    <script>window.process=window.process||{env:{NODE_ENV:'production',IS_MP_BUILD:''}};</script>
     <script src="./player.js"></script>
   </body>
 </html>
 `;
 }
 
+const USER_GUIDE = `FmvMaker 课程播放包 — 使用说明
+================================
+
+【上课播放 — 推荐】（支持现场投票、弹幕、二维码）
+  1. 把压缩包完整解压到一个文件夹（不要直接在压缩包里打开文件）
+  2. 双击「启动播放器.bat」或「StartPlayer.bat」（Mac 双击「启动播放器.command」）
+  3. 浏览器会自动打开；右侧「教师控制」里可点「开启现场」
+
+【只看剧情、不用现场互动】
+  可双击 index.html，用 Chrome 或 Edge 打开
+
+【结束播放】
+  关掉启动时出现的黑色窗口即可
+
+【常见问题】
+  · 现场互动连不上：不要用双击 index.html 的方式，请改用「启动播放器.bat」
+  · 提示端口占用：关掉之前启动播放器时留下的黑色窗口；脚本会自动换其他端口
+  · 视频不自动播放：在页面上点一下即可
+  · 浏览器：请用 Chrome 或 Edge
+`;
+
 const README = `FmvMaker 独立播放器包
 ====================
 
-使用方法：
-1. 将整个 ZIP **完整解压** 到任意文件夹（不要直接在压缩包内打开 index.html）
-2. 双击 **index.html**，用 Chrome / Edge 打开即可播放
-3. 无需 Node.js、Python 或任何安装步骤
+请先阅读「使用说明.txt」。
 
 目录说明：
-- index.html               播放器入口
+- 启动播放器.bat / StartPlayer.bat   Windows 一键启动（推荐）
+- 启动播放器.command     macOS 一键启动
+- index.html               仅观看时可双击打开
 - project.fmvmaker.json    项目数据（备份）
 - player.js / player.css   播放器程序
-- Assets/video/            视频文件
-- Assets/image/            图片文件
-- Assets/text/             文本资源
-- Assets/audio/            音频文件
-
-说明：
-- 推荐使用 Chrome / Edge 桌面浏览器
-- 首次播放若被浏览器拦截，点击页面即可开始
-- 媒体路径请使用 Assets/ 开头的相对路径（如 Assets/video/intro.mp4）
+- Assets/                  视频、图片、音频等资源
 `;
 
 async function loadTemplateFile(name: string): Promise<string> {
   const response = await fetch(`/pack-template/${name}`);
   if (!response.ok) {
     throw new Error(`缺少播放器模板「${name}」。请在项目根目录执行: npm run build:player`);
+  }
+  return response.text();
+}
+
+async function loadLauncherFile(name: string): Promise<string> {
+  const response = await fetch(`/pack-launcher/${encodeURIComponent(name)}`);
+  if (!response.ok) {
+    throw new Error(`缺少启动脚本「${name}」。请确认 public/pack-launcher/ 目录完整`);
   }
   return response.text();
 }
@@ -98,13 +187,25 @@ export async function packProjectToZip(
   for (const name of TEMPLATE_FILES) {
     await loadTemplateFile(name);
   }
+  for (const name of LAUNCHER_SCRIPT_FILES) {
+    await loadLauncherFile(name);
+  }
 
   const zip = new JSZip();
   const projectJson = JSON.stringify(project, null, 2);
 
   zip.file('index.html', buildIndexHtml(project));
   zip.file(PROJECT_FILE, projectJson);
+  zip.file('使用说明.txt', USER_GUIDE);
   zip.file('README.txt', README);
+
+  zip.file('启动播放器.bat', buildStartPlayerBat());
+  zip.file('StartPlayer.bat', buildStartPlayerBat());
+
+  for (const name of LAUNCHER_SCRIPT_FILES) {
+    const content = await loadLauncherFile(name);
+    zip.file(name, content);
+  }
 
   for (const name of TEMPLATE_FILES) {
     const content = await loadTemplateFile(name);

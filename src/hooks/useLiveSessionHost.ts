@@ -18,6 +18,7 @@ import {
   type LiveDanmakuDoc,
   type LiveVoteDoc,
 } from '../lib/liveSessionTypes';
+import { explainCloudbaseNetworkError } from '../lib/cloudbaseErrors';
 import type { FmvProjectNode } from '../types/project';
 
 function snapshotRound(
@@ -82,7 +83,7 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
 
   const startSession = useCallback(async () => {
     if (!isLiveSessionCloudbaseReady()) {
-      setError('未配置 CloudBase：请填写 .env.local');
+      setError('未配置 CloudBase：编辑器请填写 .env.local；独立包请用编辑器重新打包');
       return;
     }
     try {
@@ -97,7 +98,7 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
       setAllVotes([]);
       activeRoundRef.current = null;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(explainCloudbaseNetworkError(e, '开启现场'));
     }
   }, [projectName, danmakuQuickPhrases]);
 
@@ -192,8 +193,7 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
         };
         return true;
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        setError(`发布观众投票失败：${msg}`);
+        setError(explainCloudbaseNetworkError(e, '发布观众投票'));
         return false;
       }
     },

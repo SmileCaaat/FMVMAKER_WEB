@@ -29,6 +29,7 @@ import {
   getNodeById,
   hasIdleLoop,
   isMediaPageNode,
+  resolveAdjacentPlayableInFlow,
   resolveBranchUiVisible,
   resolveEntryNodeId,
   resolveNextAfterVideo,
@@ -196,6 +197,15 @@ export default function PlayerPreview() {
   const playableNodes = useMemo(
     () => project.nodes.filter((n) => isMediaPageNode(n)),
     [project.nodes],
+  );
+
+  const previewPrevNodeId = useMemo(
+    () => resolveAdjacentPlayableInFlow(project, currentNodeId, 'prev'),
+    [project, currentNodeId],
+  );
+  const previewNextNodeId = useMemo(
+    () => resolveAdjacentPlayableInFlow(project, currentNodeId, 'next'),
+    [project, currentNodeId],
   );
 
   const phaseRef = useRef(phase);
@@ -916,6 +926,24 @@ export default function PlayerPreview() {
         <button type="button" className="btn" onClick={() => playNode(currentNodeId)}>
           重新播放当前节点
         </button>
+        <button
+          type="button"
+          className="btn"
+          disabled={!previewPrevNodeId}
+          title={previewPrevNodeId ? '主流程上一节点' : '已是主流程起点'}
+          onClick={() => previewPrevNodeId && void playNode(previewPrevNodeId)}
+        >
+          后退
+        </button>
+        <button
+          type="button"
+          className="btn"
+          disabled={!previewNextNodeId}
+          title={previewNextNodeId ? '主流程下一节点' : '已是主流程终点'}
+          onClick={() => previewNextNodeId && void playNode(previewNextNodeId)}
+        >
+          前进
+        </button>
         <select value={jumpTarget} onChange={(e) => setJumpTarget(e.target.value)}>
           <option value="">跳转到节点…</option>
           {playableNodes.map((n) => (
@@ -1232,10 +1260,12 @@ export default function PlayerPreview() {
                   type="button"
                   className={`${getChoiceButtonClassName(style)}${liveVotes !== null ? ' choice-btn-live-vote' : ''}`}
                   style={{
+                    position: 'absolute',
                     left: `${rect.x * 100}%`,
                     top: `${rect.y * 100}%`,
                     width: `${rect.width * 100}%`,
                     height: `${rect.height * 100}%`,
+                    overflow: 'visible',
                     ...buildChoiceButtonStyle(style, scaleOverlayFontSize(style.fontSize ?? 16, overlayFrameHeight)),
                     animationDelay: getChoiceButtonEnterDelay(choiceIndex),
                   }}

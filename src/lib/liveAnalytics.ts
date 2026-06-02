@@ -114,7 +114,7 @@ export const LIVE_CHART_PRESET_OPTIONS: { id: LiveChartPreset; label: string }[]
 ];
 
 export const LIVE_ANALYTICS_THEME_OPTIONS: { id: LiveAnalyticsThemePreset; label: string }[] = [
-  { id: 'chinaRed', label: '中国红渐变' },
+  { id: 'chinaRed', label: '中国红·浅底' },
   { id: 'darkInk', label: '墨夜课堂' },
   { id: 'lightPaper', label: '浅色宣纸' },
   { id: 'twilight', label: '暮色紫韵' },

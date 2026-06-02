@@ -2268,8 +2268,9 @@ textarea {
   margin-left: 0.35rem;
 }
 
+/* 勿改 position：须保持 .choice-button 的 absolute，否则开启现场后选项会错位 */
 .choice-btn-live-vote {
-  position: relative;
+  overflow: visible;
 }
 
 .choice-live-vote-badge {
@@ -2916,14 +2917,37 @@ textarea {
   color: var(--la-text);
 }
 
+/* 默认「中国红」：浅底 + #de2910 点缀（避免整屏红渐变刺眼） */
 .live-analytics-stage.theme-chinaRed {
-  background: linear-gradient(
-    160deg,
-    #c41e1e 0%,
-    #de2910 22%,
-    #ff5252 55%,
-    #ff8a80 100%
-  );
+  --la-text: #1f2937;
+  --la-text-muted: #6b7280;
+  --la-panel-bg: #ffffff;
+  --la-panel-border: rgba(15, 23, 42, 0.08);
+  --la-accent: #de2910;
+  --la-tag-bg: rgba(222, 41, 16, 0.08);
+  --la-tag-text: #9f1239;
+  --la-metric-bg: #ffffff;
+  --la-chart-label: #374151;
+  --la-chart-value: #de2910;
+  background: linear-gradient(180deg, #f8f9fb 0%, #f3f4f6 48%, #f9fafb 100%);
+}
+
+.live-analytics-stage.theme-chinaRed .live-analytics-warn {
+  color: #92400e;
+}
+
+.live-analytics-stage.theme-chinaRed .live-analytics-chart-missing {
+  color: #b45309;
+}
+
+.live-analytics-stage.theme-chinaRed .live-analytics-continue {
+  background: #de2910;
+  color: #fff;
+  border: none;
+}
+
+.live-analytics-stage.theme-chinaRed .live-analytics-continue:hover {
+  background: #c4240e;
 }
 
 .live-analytics-stage.theme-darkInk {

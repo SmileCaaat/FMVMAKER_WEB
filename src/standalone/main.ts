@@ -33,6 +33,7 @@ import {
   filterOverlayBlocks,
   getNodeById,
   hasIdleLoop,
+  isLoopingMain,
   resolveBranchUiVisible,
   resolveEntryNodeId,
   resolveNextAfterVideo,
@@ -67,7 +68,12 @@ import {
   getBlockVariableEffects,
   getNodeVariableEffects,
 } from '../lib/variableRuntime';
+import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
 import { packMediaUrl } from '../lib/packMediaUrl';
+import { mountPackLiveLayer } from './packLiveMount';
+import { PackPlayerLiveApi } from './packPlayerLiveApi';
+import { TeacherControlPanel } from './teacherPanel';
+import type { LiveAnalyticsNodeData } from '../types/project';
 
 function loadProject(): FmvProject {
   const el = document.getElementById('fmv-project-data');
@@ -110,6 +116,9 @@ class StandalonePlayer {
   private imageAdvanceLock = false;
   private imageAdvanceTimer: number | null = null;
   private stageClickHandler: (() => void) | null = null;
+  private teacherPanel: TeacherControlPanel | null = null;
+  private readonly liveApi: PackPlayerLiveApi;
+  private analyticsAdvanceTimer: number | null = null;
 
   constructor(project: FmvProject) {
     this.project = project;
@@ -120,6 +129,30 @@ class StandalonePlayer {
     this.endPanelEl = document.getElementById('end-panel') as HTMLElement;
     this.statusEl = document.getElementById('status') as HTMLElement;
     this.variables = createInitialVariables(project);
+    this.liveApi = new PackPlayerLiveApi({
+      getProject: () => this.project,
+      getCurrentNodeId: () => this.currentNodeId,
+      getCurrentNode: () => getNodeById(this.project, this.currentNodeId),
+      getVisibleVoteBlocks: () => this.getVisibleVoteBlocks(),
+      isBranchUiVisible: () => {
+        const node = getNodeById(this.project, this.currentNodeId);
+        return node ? this.isBranchUiVisible(node) : false;
+      },
+      getStageElement: () => this.stageEl,
+      playNode: (id) => this.playNode(id),
+      advanceFromAnalytics: () => this.advanceFromAnalytics(),
+      refreshOverlays: () => this.refreshCurrentOverlays(),
+      refreshLiveVoteBadges: () => this.refreshLiveVoteBadges(),
+    });
+    this.teacherPanel = new TeacherControlPanel(project, {
+      getCurrentNodeId: () => this.currentNodeId,
+      playNode: (id) => this.playNode(id),
+      replayCurrent: () => {
+        if (this.currentNodeId) return this.playNode(this.currentNodeId);
+        return Promise.resolve();
+      },
+    });
+    mountPackLiveLayer(this.liveApi);
     this.mediaController = new StageMediaController(
       layerMedia('media-layer-a'),
       layerMedia('media-layer-b'),
@@ -190,6 +223,42 @@ class StandalonePlayer {
   private hideEndPanel() {
     this.endPanelEl.hidden = true;
     this.endPanelEl.innerHTML = '';
+  }
+
+  private clearAnalyticsAdvance() {
+    if (this.analyticsAdvanceTimer !== null) {
+      window.clearTimeout(this.analyticsAdvanceTimer);
+      this.analyticsAdvanceTimer = null;
+    }
+  }
+
+  private setupAnalyticsAdvance(node: FmvProjectNode) {
+    this.clearAnalyticsAdvance();
+    if (node.type !== 'LiveAnalytics') return;
+    const data = node.data as LiveAnalyticsNodeData;
+    if ((data.advanceMode ?? 'click') !== 'auto') return;
+    const ms = (data.autoAdvanceSeconds ?? 12) * 1000;
+    this.analyticsAdvanceTimer = window.setTimeout(() => {
+      void this.advanceFromAnalytics();
+    }, ms);
+  }
+
+  private async advanceFromAnalytics() {
+    const node = getNodeById(this.project, this.currentNodeId);
+    if (!node || node.type !== 'LiveAnalytics') return;
+    this.clearAnalyticsAdvance();
+    const next = resolveNextAfterVideo(this.project, node);
+    if (next) await this.playNode(next);
+    else this.setStatus('播放结束');
+  }
+
+  private getVisibleVoteBlocks(): FmvProjectNode[] {
+    const node = getNodeById(this.project, this.currentNodeId);
+    if (!node || !isFlowContextType(node.type) || !this.isBranchUiVisible(node)) return [];
+    const ctx = buildContextNode(this.project, node);
+    return [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
+      canShowInteractiveBlock(b, this.inventory, this.ownedItems, this.variables),
+    );
   }
 
   private resetInventoryState() {
@@ -528,14 +597,57 @@ class StandalonePlayer {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = d.decisionText ?? '选项';
+      btn.style.position = 'absolute';
       btn.style.left = `${rect.x * 100}%`;
       btn.style.top = `${rect.y * 100}%`;
       btn.style.width = `${rect.width * 100}%`;
       btn.style.height = `${rect.height * 100}%`;
+      btn.style.overflow = 'visible';
       applyChoiceButtonDom(btn, style, scaleOverlayFontSize(style.fontSize ?? 16, this.overlayFrameHeight), choiceIndex);
+      btn.classList.add('choice-btn-live-vote');
+      btn.dataset.blockId = block.id;
+      const live = this.liveApi.getLiveSession();
+      const liveSettings = mergeLiveSessionSettings(this.project.liveSession);
+      if (live?.active && live.votingOpen && liveSettings.showVoteBadges) {
+        const badge = document.createElement('span');
+        badge.className = 'choice-live-vote-badge';
+        badge.textContent = String(live.voteCountsByChoice.get(block.id) ?? 0);
+        btn.appendChild(badge);
+      }
       choiceIndex += 1;
       btn.onclick = () => void this.handleChoice(block);
       this.overlayEl.appendChild(btn);
+    }
+  }
+
+  private refreshCurrentOverlays() {
+    const node = getNodeById(this.project, this.currentNodeId);
+    if (!node || !isFlowContextType(node.type)) return;
+    const timing = buildShowTimingContext(node, this.phase, this.endChoicesRevealed, this.project);
+    this.renderOverlays(node, timing);
+  }
+
+  /** 仅更新投票角标，避免整页重绘选项导致闪烁 */
+  private refreshLiveVoteBadges() {
+    const live = this.liveApi.getLiveSession();
+    const liveSettings = mergeLiveSessionSettings(this.project.liveSession);
+    const showBadges = Boolean(live?.active && live.votingOpen && liveSettings.showVoteBadges);
+
+    for (const btn of this.overlayEl.querySelectorAll<HTMLButtonElement>('.choice-btn-live-vote')) {
+      if (!showBadges) {
+        btn.querySelector('.choice-live-vote-badge')?.remove();
+        continue;
+      }
+      const blockId = btn.dataset.blockId;
+      if (!blockId) continue;
+      const count = live.voteCountsByChoice.get(blockId) ?? 0;
+      let badge = btn.querySelector('.choice-live-vote-badge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'choice-live-vote-badge';
+        btn.appendChild(badge);
+      }
+      badge.textContent = String(count);
     }
   }
 
@@ -636,6 +748,7 @@ class StandalonePlayer {
     this.clearImageAdvance();
     this.hideFailedPanel();
     this.hideEndPanel();
+    this.clearAnalyticsAdvance();
     this.endChoicesRevealed = false;
     applyVariableEffects(getNodeVariableEffects(node), this.variables);
 
@@ -648,6 +761,8 @@ class StandalonePlayer {
       this.renderEndPanel(node);
       await this.syncNodeAudio(node, { phase: 'main', showChoices: false });
       this.setStatus(`结局: ${getEndData(node).title ?? 'End'}`);
+      this.teacherPanel?.syncNavState();
+      this.liveApi.emit();
       return;
     }
 
@@ -660,6 +775,22 @@ class StandalonePlayer {
       this.renderFailedPanel(node);
       await this.syncNodeAudio(node, { phase: 'main', showChoices: false });
       this.setStatus(`失败: ${getFailedData(node).title ?? 'Failed'}`);
+      this.teacherPanel?.syncNavState();
+      this.liveApi.emit();
+      return;
+    }
+
+    if (node.type === 'LiveAnalytics') {
+      this.currentNodeId = nodeId;
+      this.phase = 'main';
+      this.endChoicesRevealed = false;
+      this.clearOverlay();
+      await this.applyStageForNode(node, fromNode, 'main');
+      await this.syncNodeAudio(node, { phase: 'main', showChoices: false });
+      this.setupAnalyticsAdvance(node);
+      this.setStatus(`现场统计: ${(node.data as { title?: string }).title ?? 'LiveAnalytics'}`);
+      this.teacherPanel?.syncNavState();
+      this.liveApi.emit();
       return;
     }
 
@@ -672,13 +803,14 @@ class StandalonePlayer {
       this.renderOverlays(node, imageTiming);
       await this.syncNodeAudio(node, imageTiming);
       this.setupImageAdvance(node);
+      this.teacherPanel?.syncNavState();
+      this.liveApi.emit();
       return;
     }
 
     if (node.type !== 'Video' && node.type !== 'VideoContext') {
-      await this.syncNodeAudio(node, { phase: 'main', showChoices: false });
-      const next = resolveNextAfterVideo(this.project, node);
-      if (next) await this.playNode(next);
+      this.teacherPanel?.syncNavState();
+      this.liveApi.emit();
       return;
     }
 
@@ -691,11 +823,32 @@ class StandalonePlayer {
     const videoTiming = buildShowTimingContext(node, 'main', false, this.project);
     this.renderOverlays(node, videoTiming);
     await this.syncNodeAudio(node, videoTiming);
+    this.teacherPanel?.syncNavState();
+    this.liveApi.emit();
   }
 
   private async handleEnded() {
     const node = getNodeById(this.project, this.currentNodeId);
     if (!node) return;
+
+    const frontVideo = this.mediaController.getFrontVideo();
+
+    if (
+      node.type === 'VideoContext' &&
+      this.phase === 'main' &&
+      isLoopingMain(node) &&
+      this.isBranchUiVisible(node)
+    ) {
+      return;
+    }
+
+    if (node.type === 'VideoContext' && this.phase === 'idle' && hasIdleLoop(node)) {
+      if (frontVideo) {
+        frontVideo.currentTime = 0;
+        void frontVideo.play();
+      }
+      return;
+    }
 
     if (this.phase === 'main' && hasIdleLoop(node)) {
       this.phase = 'idle';
@@ -745,6 +898,10 @@ class StandalonePlayer {
       }
     }
     this.endChoicesRevealed = false;
+    const live = this.liveApi.getLiveSession();
+    if (live?.active && live.votingOpen) {
+      await live.finishAudienceVote();
+    }
     if (dest) await this.playNode(dest);
   }
 }

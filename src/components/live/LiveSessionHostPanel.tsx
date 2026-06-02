@@ -16,6 +16,8 @@ interface LiveSessionHostPanelProps {
   error: string | null;
   onHidePanel: () => void;
   onEndSession: () => void;
+  /** 嵌入教师控制侧栏（非浮动面板） */
+  embedded?: boolean;
 }
 
 export default function LiveSessionHostPanel({
@@ -30,6 +32,7 @@ export default function LiveSessionHostPanel({
   error,
   onHidePanel,
   onEndSession,
+  embedded = false,
 }: LiveSessionHostPanelProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copyHint, setCopyHint] = useState<string | null>(null);
@@ -47,19 +50,31 @@ export default function LiveSessionHostPanel({
 
   const copyUrl = (url: string | null) => {
     if (!url) return;
-    void navigator.clipboard.writeText(url).then(() => {
+    const done = () => {
       setCopyHint('已复制');
       window.setTimeout(() => setCopyHint(null), 2000);
-    });
+    };
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url).then(done).catch(() => {
+        fallbackCopy(url, done);
+      });
+      return;
+    }
+    fallbackCopy(url, done);
   };
 
+  const isFileOrigin = window.location.protocol === 'file:';
+
   return (
-    <aside className="live-host-panel" aria-label="现场互动">
+    <aside
+      className={`live-host-panel${embedded ? ' live-host-panel--embedded' : ''}`}
+      aria-label="现场互动"
+    >
       <div className="live-host-panel-header">
-        <strong>现场互动</strong>
+        {!embedded ? <strong>现场互动</strong> : <span className="live-host-panel-embedded-label">已开启</span>}
         <div className="live-host-panel-actions">
           <button type="button" className="btn btn-sm" onClick={onHidePanel} title="隐藏面板">
-            隐藏
+            {embedded ? '收起' : '隐藏'}
           </button>
           <button type="button" className="btn btn-sm" onClick={onEndSession}>
             结束
@@ -73,7 +88,9 @@ export default function LiveSessionHostPanel({
       {needsDeploy ? (
         <div className="live-host-warn-box">
           <p className="live-host-warn">
-            请部署静态托管并配置 <code>VITE_AUDIENCE_PUBLIC_URL</code>，详见 docs/观众页部署.md
+            {isFileOrigin
+              ? '独立包以本地文件打开时，必须配置观众页公网地址（打包前在编辑器 .env.local 填写 VITE_AUDIENCE_PUBLIC_URL 并重新打包），学生才能扫码加入。'
+              : '请部署静态托管并配置 VITE_AUDIENCE_PUBLIC_URL，详见 docs/观众页部署.md'}
           </p>
         </div>
       ) : (
@@ -132,4 +149,20 @@ export default function LiveSessionHostPanel({
       )}
     </aside>
   );
+}
+
+function fallbackCopy(text: string, onDone: () => void) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    onDone();
+  } catch {
+    /* ignore */
+  }
 }

@@ -1,11 +1,9 @@
+import { resolveAudiencePublicBaseUrl } from './cloudbaseRuntime';
 import { isLocalhostHostname } from './networkUtils';
 
 /** 已部署到公网的观众页根地址（CloudBase 静态托管等），勿以 / 结尾 */
 export function getAudiencePublicBaseUrl(): string | null {
-  const raw = import.meta.env.VITE_AUDIENCE_PUBLIC_URL?.trim();
-  if (!raw) return null;
-  const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  return withProto.replace(/\/$/, '');
+  return resolveAudiencePublicBaseUrl();
 }
 
 export function hasAudiencePublicUrl(): boolean {
