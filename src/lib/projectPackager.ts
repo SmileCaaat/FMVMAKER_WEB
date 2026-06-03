@@ -5,8 +5,10 @@ import { collectAllAssetFiles, type ProjectDirHandle } from './fileSystem';
 
 const TEMPLATE_FILES = ['player.js', 'player.css'] as const;
 
-/** 打入 ZIP 的启动脚本（player-server.ps1 来自 public/pack-launcher/） */
-const LAUNCHER_SCRIPT_FILES = ['player-server.ps1', '启动播放器.command'] as const;
+/** 打入 ZIP 的启动脚本（来自 public/pack-launcher/） */
+const LAUNCHER_SCRIPT_FILES = ['player-server.ps1', '启动播放器.command', '启动播放器.sh'] as const;
+
+const UNIX_EXECUTABLE_LAUNCHERS = new Set(['启动播放器.command', '启动播放器.sh']);
 
 /** 纯 ASCII + CRLF，避免中文 Windows 下 cmd 乱码把 echo 当成命令执行 */
 function buildStartPlayerBat(): string {
@@ -134,7 +136,9 @@ const USER_GUIDE = `FmvMaker 课程播放包 — 使用说明
 
 【上课播放 — 推荐】（支持现场投票、弹幕、二维码）
   1. 把压缩包完整解压到一个文件夹（不要直接在压缩包里打开文件）
-  2. 双击「启动播放器.bat」或「StartPlayer.bat」（Mac 双击「启动播放器.command」）
+  2. Windows：双击「启动播放器.bat」或「StartPlayer.bat」
+     Mac：双击「启动播放器.command」
+     Linux：终端执行 chmod +x 启动播放器.sh && ./启动播放器.sh
   3. 浏览器会自动打开；右侧「教师控制」里可点「开启现场」
 
 【只看剧情、不用现场互动】
@@ -144,7 +148,8 @@ const USER_GUIDE = `FmvMaker 课程播放包 — 使用说明
   关掉启动时出现的黑色窗口即可
 
 【常见问题】
-  · 现场互动连不上：不要用双击 index.html 的方式，请改用「启动播放器.bat」
+  · 现场互动连不上：不要用双击 index.html，请用对应系统的启动脚本（见上）
+  · Linux 未找到 Python：sudo apt install python3（或确保 python3 在 PATH）
   · 提示端口占用：关掉之前启动播放器时留下的黑色窗口；脚本会自动换其他端口
   · 视频不自动播放：在页面上点一下即可
   · 浏览器：请用 Chrome 或 Edge
@@ -158,6 +163,7 @@ const README = `FmvMaker 独立播放器包
 目录说明：
 - 启动播放器.bat / StartPlayer.bat   Windows 一键启动（推荐）
 - 启动播放器.command     macOS 一键启动
+- 启动播放器.sh          Linux（需 python3，首次 chmod +x）
 - index.html               仅观看时可双击打开
 - project.fmvmaker.json    项目数据（备份）
 - player.js / player.css   播放器程序
@@ -204,7 +210,11 @@ export async function packProjectToZip(
 
   for (const name of LAUNCHER_SCRIPT_FILES) {
     const content = await loadLauncherFile(name);
-    zip.file(name, content);
+    zip.file(
+      name,
+      content,
+      UNIX_EXECUTABLE_LAUNCHERS.has(name) ? { unixPermissions: 0o755 } : undefined,
+    );
   }
 
   for (const name of TEMPLATE_FILES) {

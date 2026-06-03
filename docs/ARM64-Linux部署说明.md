@@ -31,7 +31,8 @@
 
 **Windows 专用文件**（在 Linux 上可忽略）：
 
-- `启动.bat` — 仅 Windows 双击启动；Linux 需用 shell 命令或自行写 `启动.sh`（见下文「可选后续工作」）
+- `启动.bat` — 仅 Windows 编辑器一键启动
+- 打包 ZIP 内含 **`启动播放器.sh`**（Linux / macOS 通用逻辑，需本机 **Python 3**）
 
 ---
 
@@ -98,6 +99,20 @@ server {
 ```
 
 或使用 Caddy、Python `http.server`、Docker 静态镜像等均可——**托管层与 ARM64 无特殊要求**。
+
+### 场景 C：在 Linux 上播放打包 ZIP（课堂播放器）
+
+编辑器 **打包项目** 后，将 ZIP 拷到目标 Linux（含 ARM64）解压：
+
+```bash
+cd /path/to/解压目录
+chmod +x 启动播放器.sh
+./启动播放器.sh
+```
+
+脚本会依次探测 `python3`、`python` 及 `/usr/bin/python3` 等常见路径，用 `python3 -m http.server 8080` 提供 HTTP，并用 `xdg-open` 打开浏览器。现场互动须通过此方式访问，**不要**直接 `file://` 打开 `index.html`。
+
+详见 [项目打包.md](./项目打包.md)。
 
 ---
 
@@ -168,7 +183,8 @@ server {
 
 | 项目 | Windows（当前） | ARM64 Linux |
 |------|-----------------|-------------|
-| 一键启动 | `启动.bat` | 需 `npm run dev` 或自建 `启动.sh` |
+| 编辑器启动 | `启动.bat` | `npm run dev` 或 `启动.bat` 等价命令 |
+| 打包播放器 | `启动播放器.bat` | `chmod +x 启动播放器.sh && ./启动播放器.sh` |
 | 浏览器 | Chrome / Edge | Chrome / Chromium / Edge |
 | 路径分隔符 | 代码内已用 `/`，无影响 | 无影响 |
 | 开发依赖 | x86/x64 Node | **arm64 Node** |
@@ -208,7 +224,7 @@ chromium-browser --kiosk --app=http://localhost --no-first-run
 
 | 优先级 | 项 | 说明 |
 |--------|-----|------|
-| 低 | `启动.sh` | 等价于 Windows 的 `启动.bat` |
+| 低 | 编辑器 `启动.sh` | 等价于 Windows 的 `启动.bat`（打包 ZIP 已含 `启动播放器.sh`） |
 | 中 | Firefox 降级方案 | `<input webkitdirectory>` 只读打开项目 |
 | 中 | 局域网 HTTPS | 便于多机访问且保留 File System Access API |
 | 低 | Docker 镜像 | `node:22-bookworm` 多阶段构建，产出静态 `dist/` |

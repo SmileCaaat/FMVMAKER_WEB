@@ -13,7 +13,7 @@ export function explainCloudbaseNetworkError(err: unknown, action?: string): str
     ];
     if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
       lines.push(
-        '④ 当前是直接双击 index.html 打开的，现场互动可能无法联网。请关闭页面，改双击文件夹里的「启动播放器.bat」（Mac 用「启动播放器.command」），等浏览器自动打开后再试。',
+        '④ 当前是直接双击 index.html 打开的，现场互动可能无法联网。请关闭页面，改用启动脚本：Windows「启动播放器.bat」、Mac「启动播放器.command」、Linux「启动播放器.sh」，等浏览器自动打开后再试。',
       );
     }
     return lines.join('\n');
