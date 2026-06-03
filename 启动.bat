@@ -9,11 +9,22 @@ echo   FmvMaker Web
 echo ========================================
 echo.
 
-REM --- Node.js ---
+REM --- Node.js (system PATH or auto-install portable under tools\node) ---
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\ensure-node.ps1"
+if errorlevel 1 (
+    echo.
+    pause
+    exit /b 1
+)
+
+set "NODE_DIR=%~dp0tools\node"
+if exist "%NODE_DIR%\node.exe" (
+    set "PATH=%NODE_DIR%;%PATH%"
+)
+
 where node >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Node.js not found.
-    echo Please install Node.js 20+ from https://nodejs.org/
+    echo [ERROR] Node.js not available after setup.
     echo.
     pause
     exit /b 1
@@ -21,7 +32,15 @@ if errorlevel 1 (
 
 where npm >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] npm not found. Reinstall Node.js from https://nodejs.org/
+    echo [ERROR] npm not found.
+    echo.
+    pause
+    exit /b 1
+)
+
+node -e "process.exit(parseInt(process.versions.node.split('.')[0],10)>=20?0:1)" >nul 2>&1
+if errorlevel 1 (
+    echo [ERROR] Node.js 20 or newer is required.
     echo.
     pause
     exit /b 1
