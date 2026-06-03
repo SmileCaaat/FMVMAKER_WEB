@@ -45,6 +45,7 @@ import {
   filterAudioBlocks,
   getNodeAudioBlocks,
   playAudioBlocks,
+  stopActiveAudios,
   type ActiveAudioHandle,
 } from '../lib/nodeAudioRuntime';
 import { playOneShotSound, resolveClickSoundForBlock } from '../lib/buttonClickRuntime';
@@ -745,6 +746,7 @@ class StandalonePlayer {
       return;
     }
     const fromNode = getNodeById(this.project, this.currentNodeId);
+    stopActiveAudios(this.activeAudios);
     this.clearImageAdvance();
     this.hideFailedPanel();
     this.hideEndPanel();

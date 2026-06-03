@@ -481,6 +481,7 @@ export default function PlayerPreview() {
         setStatus(`节点不存在: ${nodeId}`);
         return;
       }
+      stopActiveAudios(activeAudios.current);
       imageAdvanceLock.current = false;
       setEndChoicesRevealed(false);
       const fromNode = getNodeById(project, currentNodeId);
