@@ -1,5 +1,6 @@
 import type { ContextBlockType, ContextEmbeddedBlock, RectPercent } from '../types/project';
 import { DEFAULT_BUTTON_RECT, DEFAULT_HOTSPOT_RECT } from '../types/project';
+import { DEFAULT_MEDIA_TOGGLE_MEDIA_RECT } from './mediaToggleRuntime';
 
 export const LAYOUT_GUIDE_FRACTIONS = [0, 1 / 3, 0.5, 2 / 3, 1] as const;
 
@@ -54,9 +55,18 @@ export function getEmbeddedBlockRect(block: ContextEmbeddedBlock): RectPercent {
       };
     case 'TextBlock':
       return { x: d.x ?? 0.1, y: d.y ?? 0.5, width: 0.2, height: 0.08 };
+    case 'MediaToggleBlock':
+      return { ...(block.data as { buttonRect?: RectPercent }).buttonRect ?? DEFAULT_BUTTON_RECT };
     default:
       return { x: 0.1, y: 0.1, width: 0.2, height: 0.1 };
   }
+}
+
+export function getEmbeddedBlockMediaRect(block: ContextEmbeddedBlock): RectPercent {
+  if (block.type !== 'MediaToggleBlock') {
+    return { x: 0.2, y: 0.15, width: 0.5, height: 0.5 };
+  }
+  return { ...(block.data as { mediaRect?: RectPercent }).mediaRect ?? DEFAULT_MEDIA_TOGGLE_MEDIA_RECT };
 }
 
 export function nudgeEmbeddedBlockRect(
@@ -88,9 +98,16 @@ export function patchEmbeddedBlockRect(block: ContextEmbeddedBlock, rect: RectPe
       };
     case 'TextBlock':
       return { x: rect.x, y: rect.y };
+    case 'MediaToggleBlock':
+      return { buttonRect: clampRect(rect) };
     default:
       return {};
   }
+}
+
+export function patchEmbeddedBlockMediaRect(block: ContextEmbeddedBlock, rect: RectPercent): Record<string, unknown> {
+  if (block.type !== 'MediaToggleBlock') return {};
+  return { mediaRect: clampRect(rect) };
 }
 
 export function blockLayoutResizable(type: ContextBlockType): boolean {
@@ -102,4 +119,5 @@ export const PREVIEW_LAYOUT_BLOCK_LABELS: Record<ContextBlockType, string> = {
   ImageBlock: '图片',
   TextBlock: '文字',
   HotspotBlock: '热区',
+  MediaToggleBlock: '非跳转',
 };

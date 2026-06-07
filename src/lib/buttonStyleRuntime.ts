@@ -41,8 +41,10 @@ export function applyChoiceButtonDom(
   style: ButtonStyle | undefined,
   fontSizePx: number,
   enterIndex = 0,
+  extraClassNames = '',
 ) {
-  btn.className = getChoiceButtonClassName(style);
+  const extra = extraClassNames.trim();
+  btn.className = extra ? `${getChoiceButtonClassName(style)} ${extra}` : getChoiceButtonClassName(style);
   const computed = buildChoiceButtonStyle(style, fontSizePx);
   btn.style.backgroundColor = String(computed.backgroundColor);
   btn.style.color = String(computed.color);

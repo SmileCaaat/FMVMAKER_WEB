@@ -10,6 +10,7 @@ export type FmvNodeType =
   | 'ImageBlock'
   | 'TextBlock'
   | 'HotspotBlock'
+  | 'MediaToggleBlock'
   | 'Comment'
   | 'LiveAnalytics';
 
@@ -17,6 +18,9 @@ import type { LiveSessionSettings } from '../lib/liveSessionConfig';
 
 export type ImageFit = 'cover' | 'contain' | 'fill';
 export type ImageAdvanceMode = 'click' | 'auto' | 'clickOrAuto';
+
+/** VideoContext 微动循环视频：循环播放，或播一次后停在最后一帧 */
+export type IdleLoopMode = 'loop' | 'lastFrame';
 
 /** 镜头转场模式：硬切 / 淡入淡出到黑 / 叠化 */
 export type TransitionMode = 'none' | 'fadeBlack' | 'crossfade';
@@ -200,18 +204,25 @@ export interface ImageContextNodeData extends BaseNodeData, NodeTransitionOverri
 export interface VideoContextNodeData extends BaseNodeData, NodeTransitionOverride {
   video?: string;
   idleLoopVideo?: string;
+  /** 微动视频播放方式，默认 loop；lastFrame = 播一次后停在最后一帧 */
+  idleLoopMode?: IdleLoopMode;
   isLooping?: boolean;
   neededItem?: string;
   /** Editor-only: blocks embedded in VideoContext (expanded to flat nodes on save) */
   blocks?: ContextEmbeddedBlock[];
 }
 
-export type ContextBlockType = 'VideoBlock' | 'ImageBlock' | 'TextBlock' | 'HotspotBlock';
+export type ContextBlockType = 'VideoBlock' | 'ImageBlock' | 'TextBlock' | 'HotspotBlock' | 'MediaToggleBlock';
 
 export interface ContextEmbeddedBlock {
   id: string;
   type: ContextBlockType;
-  data: VideoBlockNodeData | ImageBlockNodeData | TextBlockNodeData | HotspotBlockNodeData;
+  data:
+    | VideoBlockNodeData
+    | ImageBlockNodeData
+    | TextBlockNodeData
+    | HotspotBlockNodeData
+    | MediaToggleBlockNodeData;
 }
 
 export interface VideoBlockNodeData extends BaseNodeData {
@@ -226,6 +237,8 @@ export interface VideoBlockNodeData extends BaseNodeData {
   clickSound?: string;
   /** 0–1，仅在本按钮配置了 clickSound 时生效；否则用项目默认音量 */
   clickSoundVolume?: number;
+  /** 现场投票是否计入该选项，默认 true */
+  participateInVote?: boolean;
   variableEffects?: VariableEffect[];
   variableConditions?: VariableCondition[];
 }
@@ -304,8 +317,32 @@ export interface HotspotBlockNodeData extends BaseNodeData {
   destinationNodeId?: string;
   neededItem?: string;
   givingItem?: string;
+  /** 现场投票是否计入该热区，默认 true */
+  participateInVote?: boolean;
   variableEffects?: VariableEffect[];
   variableConditions?: VariableCondition[];
+}
+
+/** 非跳转按钮：点击在当前页切换播放图片/视频，再次点击关闭 */
+export interface MediaToggleBlockNodeData extends BaseNodeData {
+  label?: string;
+  buttonRect?: RectPercent;
+  buttonStyle?: ButtonStyle;
+  buttonStylePresetId?: string;
+  clickSound?: string;
+  clickSoundVolume?: number;
+  mediaType?: 'image' | 'video';
+  mediaPath?: string;
+  mediaRect?: RectPercent;
+  /** 0–1 */
+  mediaOpacity?: number;
+  mediaLoop?: boolean;
+  mediaFit?: ImageFit;
+  showTiming?: 'onStart' | 'onIdle' | 'always';
+  participateInVote?: boolean;
+  variableConditions?: VariableCondition[];
+  /** 点击打开媒体时应用的变量增减 */
+  variableEffects?: VariableEffect[];
 }
 
 export interface ImageBlockNodeData extends BaseNodeData {
@@ -387,6 +424,7 @@ export type FmvNodeData =
   | ImageBlockNodeData
   | TextBlockNodeData
   | HotspotBlockNodeData
+  | MediaToggleBlockNodeData
   | AudioBlockNodeData
   | CommentNodeData
   | LiveAnalyticsNodeData;

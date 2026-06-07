@@ -518,6 +518,65 @@
   font-weight: 700;
 }
 
+.live-analytics-order-hint {
+  margin-top: 0.35rem;
+}
+
+.live-analytics-block-order {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.live-analytics-block-order-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  background: #1e1e1e;
+  transition: border-color 0.15s, opacity 0.15s;
+}
+
+.live-analytics-block-order-item.is-dragging {
+  opacity: 0.45;
+}
+
+.live-analytics-block-order-item.is-drag-over {
+  border-color: var(--accent, #de2910);
+}
+
+.live-analytics-drag-handle {
+  cursor: grab;
+  user-select: none;
+  color: #888;
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 0.15rem 0.25rem;
+  flex: 0 0 auto;
+}
+
+.live-analytics-drag-handle:active {
+  cursor: grabbing;
+}
+
+.live-analytics-block-order-title {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.live-analytics-block-order-item select {
+  flex: 1 1 8rem;
+  min-width: 8rem;
+}
+
+.live-analytics-block-remove {
+  flex: 0 0 auto;
+}
+
 .live-analytics-block-picker {
   list-style: none;
   margin: 0;

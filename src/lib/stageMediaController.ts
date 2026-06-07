@@ -77,10 +77,13 @@ export class StageMediaController {
     if (!video) return;
     video.muted = false;
     if (!video.paused) return;
+    // 非循环视频已自然播完（停在最后一帧等选项/热区）：勿 play()，否则会从头重播
+    if (!video.loop && video.ended) return;
     try {
       await video.play();
     } catch {
       video.muted = true;
+      if (!video.loop && video.ended) return;
       try {
         await video.play();
       } catch {

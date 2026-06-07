@@ -25,6 +25,11 @@ import {
   isValidConnection,
 } from '../lib/connectionRules';
 import { getTargetNodes, nodeHasConnections } from '../lib/graphCommands';
+import {
+  canConvertContextNode,
+  getContextConversionLabel,
+  getContextConversionTarget,
+} from '../lib/contextNodeConversion';
 import { canPreviewFromNode } from '../lib/runtimeEngine';
 import { canRenameNode } from '../lib/nodeRename';
 import { getNodeColor, NEW_NODE_DROP_OFFSET } from '../lib/nodeColors';
@@ -50,6 +55,7 @@ const nodeTypes: NodeTypes = {
   ImageBlock: FmvNode,
   TextBlock: FmvNode,
   HotspotBlock: FmvNode,
+  MediaToggleBlock: FmvNode,
   Comment: CommentNode,
   LiveAnalytics: FmvNode,
 };
@@ -98,6 +104,7 @@ export default function FlowEditor() {
   const setPasteAnchor = useProjectStore((s) => s.setPasteAnchor);
   const getProjectJson = useProjectStore((s) => s.getProjectJson);
   const startPreviewFromNode = useProjectStore((s) => s.startPreviewFromNode);
+  const convertContextNode = useProjectStore((s) => s.convertContextNode);
   const clipboard = useProjectStore((s) => s.clipboard);
   const pastLength = useProjectStore((s) => s.past.length);
   const futureLength = useProjectStore((s) => s.future.length);
@@ -343,6 +350,15 @@ export default function FlowEditor() {
         onClick: () => startPreviewFromNode(primaryId),
         disabled: !canPreviewFromNode(getProjectJson(), primaryId),
       });
+      const renameTargetType = renameTarget?.type;
+      if (canConvertContextNode(renameTargetType)) {
+        const targetType = getContextConversionTarget(renameTargetType)!;
+        items.push({
+          id: 'convert-context',
+          label: `节点转换 → ${getContextConversionLabel(targetType)}`,
+          onClick: () => convertContextNode(primaryId),
+        });
+      }
       items.push({ id: 'sep1', label: '', separator: true, onClick: () => {} });
     }
 
@@ -425,6 +441,7 @@ export default function FlowEditor() {
     beginNodeRename,
     getProjectJson,
     startPreviewFromNode,
+    convertContextNode,
   ]);
 
   return (

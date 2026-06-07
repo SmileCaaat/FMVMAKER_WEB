@@ -22,7 +22,8 @@ export function isValidConnection(connection: Connection, nodes: Node[]): boolea
       source.type === 'VideoBlock' ||
       source.type === 'ImageBlock' ||
       source.type === 'TextBlock' ||
-      source.type === 'HotspotBlock'
+      source.type === 'HotspotBlock' ||
+      source.type === 'MediaToggleBlock'
     ) {
       return false;
     }
@@ -118,6 +119,7 @@ export const CREATABLE_LABELS: Record<FmvNodeType, string> = {
   ImageBlock: 'ImgBlk',
   TextBlock: 'Text',
   HotspotBlock: 'Hotspot',
+  MediaToggleBlock: 'Toggle',
   Comment: 'Comment',
   LiveAnalytics: '统计',
 };

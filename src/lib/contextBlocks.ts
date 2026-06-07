@@ -3,10 +3,16 @@ import type {
   ContextEmbeddedBlock,
   HotspotBlockNodeData,
   ImageBlockNodeData,
+  MediaToggleBlockNodeData,
   TextBlockNodeData,
   VideoBlockNodeData,
 } from '../types/project';
-import { DEFAULT_BUTTON_RECT, DEFAULT_HOTSPOT_RECT, DEFAULT_HOTSPOT_STYLE } from '../types/project';
+import {
+  DEFAULT_BUTTON_RECT,
+  DEFAULT_HOTSPOT_RECT,
+  DEFAULT_HOTSPOT_STYLE,
+} from '../types/project';
+import { DEFAULT_MEDIA_TOGGLE_MEDIA_RECT } from './mediaToggleRuntime';
 
 export function createContextBlockId(type: ContextBlockType): string {
   return `block_${type.toLowerCase()}_${crypto.randomUUID().slice(0, 8)}`;
@@ -14,7 +20,12 @@ export function createContextBlockId(type: ContextBlockType): string {
 
 export function defaultEmbeddedBlockData(
   type: ContextBlockType,
-): VideoBlockNodeData | ImageBlockNodeData | TextBlockNodeData | HotspotBlockNodeData {
+):
+  | VideoBlockNodeData
+  | ImageBlockNodeData
+  | TextBlockNodeData
+  | HotspotBlockNodeData
+  | MediaToggleBlockNodeData {
   switch (type) {
     case 'VideoBlock':
       return {
@@ -23,6 +34,7 @@ export function defaultEmbeddedBlockData(
         buttonRect: { ...DEFAULT_BUTTON_RECT },
         buttonStyle: { backgroundColor: '#2563eb', color: '#fff', borderRadius: 8, fontSize: 16, motion: 'lift' },
         buttonStylePresetId: 'preset_primary',
+        participateInVote: true,
       };
     case 'HotspotBlock':
       return {
@@ -31,11 +43,33 @@ export function defaultEmbeddedBlockData(
         hotspotRect: { ...DEFAULT_HOTSPOT_RECT },
         hotspotStyle: { ...DEFAULT_HOTSPOT_STYLE },
         hotspotStylePresetId: 'hotspot_preset_soft_glow',
+        participateInVote: true,
       };
     case 'ImageBlock':
       return { image: '', x: 0.1, y: 0.1, width: 0.3, height: 0.3, opacity: 1, showTiming: 'onStart' };
     case 'TextBlock':
       return { text: '文字', x: 0.1, y: 0.5, fontSize: 24, color: '#ffffff', showTiming: 'onStart' };
+    case 'MediaToggleBlock':
+      return {
+        label: '播放',
+        buttonRect: { ...DEFAULT_BUTTON_RECT },
+        buttonStyle: {
+          backgroundColor: '#0d9488',
+          color: '#fff',
+          borderRadius: 8,
+          fontSize: 16,
+          motion: 'lift',
+        },
+        buttonStylePresetId: 'preset_primary',
+        mediaType: 'image',
+        mediaPath: '',
+        mediaRect: { ...DEFAULT_MEDIA_TOGGLE_MEDIA_RECT },
+        mediaOpacity: 1,
+        mediaLoop: true,
+        mediaFit: 'contain',
+        showTiming: 'onIdle',
+        participateInVote: false,
+      };
   }
 }
 
@@ -69,6 +103,9 @@ export function getEmbeddedBlockLabel(block: ContextEmbeddedBlock): string {
   if (block.type === 'HotspotBlock' && typeof d.label === 'string' && d.label) {
     return d.label;
   }
+  if (block.type === 'MediaToggleBlock' && typeof d.label === 'string' && d.label) {
+    return d.label;
+  }
   return block.type.replace('Block', '');
 }
 
@@ -77,6 +114,7 @@ const BLOCK_COLORS: Record<ContextBlockType, string> = {
   ImageBlock: '#06b6d4',
   TextBlock: '#ec4899',
   HotspotBlock: '#f97316',
+  MediaToggleBlock: '#14b8a6',
 };
 
 export function getContextBlockColor(type: ContextBlockType): string {
@@ -86,6 +124,7 @@ export function getContextBlockColor(type: ContextBlockType): string {
 export const CONTEXT_BLOCK_TYPES: { type: ContextBlockType; label: string; short: string }[] = [
   { type: 'VideoBlock', label: 'VideoBlock', short: '选项' },
   { type: 'HotspotBlock', label: 'HotspotBlock', short: '热区' },
+  { type: 'MediaToggleBlock', label: 'MediaToggleBlock', short: '非跳转' },
   { type: 'ImageBlock', label: 'ImageBlock', short: '图片' },
   { type: 'TextBlock', label: 'TextBlock', short: '文字' },
 ];

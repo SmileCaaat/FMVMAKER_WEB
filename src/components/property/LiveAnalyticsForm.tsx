@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Node } from '@xyflow/react';
 import {
   LIVE_ANALYTICS_THEME_OPTIONS,
@@ -67,6 +68,26 @@ export default function LiveAnalyticsForm({
     });
   };
 
+  const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const reorderBlocks = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    const next = [...blocks];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    update({ voteStatBlocks: next });
+  };
+
+  const selectedIds = new Set(blocks.map((b) => b.contextNodeId));
+  const unselectedCandidates = contextCandidates.filter((ctx) => !selectedIds.has(ctx.id));
+
+  const resolveContextTitle = (contextNodeId: string) => {
+    const ctx = contextCandidates.find((n) => n.id === contextNodeId);
+    if (!ctx) return contextNodeId;
+    return (ctx.data as { title?: string }).title?.trim() || contextNodeId;
+  };
+
   return (
     <>
       <Field label="节点标题">
@@ -111,41 +132,114 @@ export default function LiveAnalyticsForm({
 
       <fieldset className="live-config-fieldset">
         <legend>投票统计块</legend>
-        <p className="hint">勾选要展示的 Context 节点；图表标题使用该节点的「标题」字段。</p>
+        <p className="hint">
+          勾选要展示的 Context 节点；图表标题使用该节点的「标题」字段。已添加项可拖动调整展示顺序。
+        </p>
         {contextCandidates.length === 0 && (
           <p className="hint">画布中暂无 VideoContext / ImageContext 节点</p>
         )}
-        <ul className="live-analytics-block-picker">
-          {contextCandidates.map((ctx) => {
-            const selected = blocks.find((b) => b.contextNodeId === ctx.id);
-            const ctxTitle = (ctx.data as { title?: string }).title?.trim() || ctx.id;
-            return (
-              <li key={ctx.id} className="live-analytics-block-picker-item">
-                <label className="live-config-check">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(selected)}
-                    onChange={() => toggleBlock(ctx.id)}
-                  />
-                  {ctxTitle}
-                  <span className="node-type-tag">{ctx.type}</span>
-                </label>
-                {selected && (
-                  <select
-                    value={selected.chartPreset}
-                    onChange={(e) => setBlockChart(ctx.id, e.target.value as LiveChartPreset)}
+        {blocks.length > 0 && (
+          <>
+            <p className="hint live-analytics-order-hint">展示顺序（拖动 ⋮⋮ 调整）</p>
+            <ul className="live-analytics-block-order">
+              {blocks.map((block, index) => {
+                const ctx = contextCandidates.find((n) => n.id === block.contextNodeId);
+                const ctxTitle = resolveContextTitle(block.contextNodeId);
+                return (
+                  <li
+                    key={block.contextNodeId}
+                    className={`live-analytics-block-order-item${
+                      dragFromIndex === index ? ' is-dragging' : ''
+                    }${dragOverIndex === index ? ' is-drag-over' : ''}`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (dragFromIndex !== null && dragFromIndex !== index) {
+                        setDragOverIndex(index);
+                      }
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverIndex === index) setDragOverIndex(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const from =
+                        dragFromIndex ??
+                        Number.parseInt(e.dataTransfer.getData('text/plain'), 10);
+                      if (!Number.isNaN(from)) reorderBlocks(from, index);
+                      setDragFromIndex(null);
+                      setDragOverIndex(null);
+                    }}
                   >
-                    {LIVE_CHART_PRESET_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                    <span
+                      className="live-analytics-drag-handle"
+                      draggable
+                      title="拖动调整顺序"
+                      aria-label="拖动调整顺序"
+                      onDragStart={(e) => {
+                        setDragFromIndex(index);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(index));
+                      }}
+                      onDragEnd={() => {
+                        setDragFromIndex(null);
+                        setDragOverIndex(null);
+                      }}
+                    >
+                      ⋮⋮
+                    </span>
+                    <span className="live-analytics-block-order-title">
+                      {ctxTitle}
+                      {ctx && <span className="node-type-tag">{ctx.type}</span>}
+                    </span>
+                    <select
+                      value={block.chartPreset}
+                      onChange={(e) =>
+                        setBlockChart(block.contextNodeId, e.target.value as LiveChartPreset)
+                      }
+                    >
+                      {LIVE_CHART_PRESET_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn btn-sm live-analytics-block-remove"
+                      title="移除此统计项"
+                      onClick={() => toggleBlock(block.contextNodeId)}
+                    >
+                      移除
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {unselectedCandidates.length > 0 && (
+          <>
+            <p className="hint">添加统计项</p>
+            <ul className="live-analytics-block-picker">
+              {unselectedCandidates.map((ctx) => {
+                const ctxTitle = (ctx.data as { title?: string }).title?.trim() || ctx.id;
+                return (
+                  <li key={ctx.id} className="live-analytics-block-picker-item">
+                    <label className="live-config-check">
+                      <input
+                        type="checkbox"
+                        checked={false}
+                        onChange={() => toggleBlock(ctx.id)}
+                      />
+                      {ctxTitle}
+                      <span className="node-type-tag">{ctx.type}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </fieldset>
 
       <Field label="离开方式">

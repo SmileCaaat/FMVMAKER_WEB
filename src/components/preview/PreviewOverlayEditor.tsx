@@ -3,11 +3,14 @@ import type { ButtonStyle, ContextEmbeddedBlock, HotspotStyle } from '../../type
 import { buildChoiceButtonStyle } from '../../lib/buttonStyleRuntime';
 import { buildHotspotEditorVisualStyle } from '../../lib/hotspotStyleRuntime';
 import { getContextBlockColor, getEmbeddedBlockLabel } from '../../lib/contextBlocks';
+import { resizeRectKeepAspect } from '../../lib/mediaToggleRuntime';
 import {
   blockLayoutResizable,
   clamp01,
   clampRect,
+  getEmbeddedBlockMediaRect,
   getEmbeddedBlockRect,
+  patchEmbeddedBlockMediaRect,
   patchEmbeddedBlockRect,
   snapLayoutRect,
 } from '../../lib/overlayBlockLayout';
@@ -41,6 +44,7 @@ export default function PreviewOverlayEditor({
   const liveRectsRef = useRef<Record<string, ReturnType<typeof getEmbeddedBlockRect>>>({});
   const [drag, setDrag] = useState<{
     blockId: string;
+    target: 'button' | 'media';
     kind: 'move' | 'resize';
     pointerId: number;
     startRect: ReturnType<typeof getEmbeddedBlockRect>;
@@ -68,7 +72,11 @@ export default function PreviewOverlayEditor({
   }, []);
 
   const getRect = useCallback(
-    (block: ContextEmbeddedBlock) => draftRects[block.id] ?? getEmbeddedBlockRect(block),
+    (block: ContextEmbeddedBlock, target: 'button' | 'media' = 'button') => {
+      const key = target === 'media' ? `${block.id}__media` : block.id;
+      if (draftRects[key]) return draftRects[key];
+      return target === 'media' ? getEmbeddedBlockMediaRect(block) : getEmbeddedBlockRect(block);
+    },
     [draftRects],
   );
 
@@ -91,6 +99,8 @@ export default function PreviewOverlayEditor({
       const start = drag.startRect;
       let next = start;
 
+      const draftKey = drag.target === 'media' ? `${drag.blockId}__media` : drag.blockId;
+
       if (drag.kind === 'move') {
         if (block.type === 'TextBlock') {
           next = { ...start, x: clamp01(start.x + dx), y: clamp01(start.y + dy) };
@@ -104,6 +114,9 @@ export default function PreviewOverlayEditor({
           next.y = Math.min(next.y, 1 - next.height);
         }
         next = snapLayoutRect(next, showGuides, 'move');
+      } else if (block.type === 'MediaToggleBlock' && drag.target === 'media') {
+        next = resizeRectKeepAspect(start, dx, dy);
+        next = snapLayoutRect(next, showGuides, 'resize');
       } else {
         next = clampRect({
           ...start,
@@ -113,14 +126,19 @@ export default function PreviewOverlayEditor({
         next = snapLayoutRect(next, showGuides, 'resize');
       }
 
-      liveRectsRef.current[drag.blockId] = next;
-      setDraftRects((prev) => ({ ...prev, [drag.blockId]: next }));
+      liveRectsRef.current[draftKey] = next;
+      setDraftRects((prev) => ({ ...prev, [draftKey]: next }));
     };
 
     const onUp = (event: PointerEvent) => {
       if (event.pointerId !== drag.pointerId) return;
-      const finalRect = liveRectsRef.current[drag.blockId] ?? drag.startRect;
-      onPatchBlock(drag.blockId, patchEmbeddedBlockRect(block, finalRect));
+      const draftKey = drag.target === 'media' ? `${drag.blockId}__media` : drag.blockId;
+      const finalRect = liveRectsRef.current[draftKey] ?? drag.startRect;
+      if (drag.target === 'media' && block.type === 'MediaToggleBlock') {
+        onPatchBlock(drag.blockId, patchEmbeddedBlockMediaRect(block, finalRect));
+      } else {
+        onPatchBlock(drag.blockId, patchEmbeddedBlockRect(block, finalRect));
+      }
       setDrag(null);
     };
 
@@ -138,17 +156,19 @@ export default function PreviewOverlayEditor({
     block: ContextEmbeddedBlock,
     kind: 'move' | 'resize',
     event: React.PointerEvent,
+    target: 'button' | 'media' = 'button',
   ) => {
-    if (kind === 'resize' && !blockLayoutResizable(block.type)) return;
+    if (kind === 'resize' && target === 'button' && !blockLayoutResizable(block.type)) return;
     event.preventDefault();
     event.stopPropagation();
     onSelectBlock(block.id);
     event.currentTarget.setPointerCapture(event.pointerId);
     setDrag({
       blockId: block.id,
+      target,
       kind,
       pointerId: event.pointerId,
-      startRect: getRect(block),
+      startRect: getRect(block, target),
       startPointer: pointerToNormalized(event.clientX, event.clientY),
     });
   };
@@ -240,6 +260,54 @@ export default function PreviewOverlayEditor({
               </span>
               {d.decisionText || '选项'}
               <span className="preview-layout-handle" onPointerDown={(event) => beginDrag(block, 'resize', event)} />
+            </div>
+          );
+        }
+
+        if (block.type === 'MediaToggleBlock') {
+          const d = block.data as { label?: string; buttonStyle?: ButtonStyle };
+          const style = d.buttonStyle ?? {};
+          const mediaRect = getRect(block, 'media');
+          return (
+            <div key={block.id} className="preview-layout-media-toggle-group">
+              <div
+                className={`preview-layout-item preview-layout-media-target ${selected ? 'is-selected' : ''}`}
+                style={{
+                  left: toPercent(mediaRect.x),
+                  top: toPercent(mediaRect.y),
+                  width: toPercent(mediaRect.width),
+                  height: toPercent(mediaRect.height),
+                  outlineColor: color,
+                }}
+                onPointerDown={(event) => beginDrag(block, 'move', event, 'media')}
+              >
+                <span className="preview-layout-badge" style={{ background: color }}>
+                  媒体
+                </span>
+                <span className="preview-layout-placeholder">播放区域</span>
+                <span
+                  className="preview-layout-handle"
+                  onPointerDown={(event) => beginDrag(block, 'resize', event, 'media')}
+                />
+              </div>
+              <div
+                className={`preview-layout-item preview-layout-button ${selected ? 'is-selected' : ''}`}
+                style={{
+                  left: toPercent(rect.x),
+                  top: toPercent(rect.y),
+                  width: toPercent(rect.width),
+                  height: toPercent(rect.height),
+                  outlineColor: color,
+                  ...buildChoiceButtonStyle(style, scaleOverlayFontSize(style.fontSize ?? 16, frameHeight)),
+                }}
+                onPointerDown={(event) => beginDrag(block, 'move', event)}
+              >
+                <span className="preview-layout-badge" style={{ background: color }}>
+                  非跳转
+                </span>
+                {d.label || '播放'}
+                <span className="preview-layout-handle" onPointerDown={(event) => beginDrag(block, 'resize', event)} />
+              </div>
             </div>
           );
         }

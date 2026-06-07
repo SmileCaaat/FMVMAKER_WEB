@@ -123,9 +123,20 @@ body {
 }
 
 .choice-button,
-.hotspot-button {
+.hotspot-button,
+.media-toggle-btn {
   position: absolute;
   pointer-events: auto;
+}
+
+.media-toggle-overlay-image,
+.media-toggle-overlay-video {
+  pointer-events: none;
+}
+
+.media-toggle-btn.is-active {
+  outline: 2px solid rgba(45, 212, 191, 0.85);
+  outline-offset: 2px;
 }
 
 .overlay-image {

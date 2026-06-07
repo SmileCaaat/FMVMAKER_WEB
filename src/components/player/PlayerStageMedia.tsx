@@ -6,8 +6,9 @@ import type { TransitionPlan } from '../../lib/transitionRuntime';
 export interface PlayerStageMediaHandle {
   getSnapshot: () => StageMediaSnapshot;
   applyImmediate: (snapshot: StageMediaSnapshot) => void;
-  transitionTo: (snapshot: StageMediaSnapshot, plan: TransitionPlan) => Promise<void>;
+  transitionTo: (snapshot: StageMediaSnapshot, plan: TransitionPlan) => Promise<boolean>;
   getFrontVideo: () => HTMLVideoElement | null;
+  tryResumeWithSound: () => Promise<void>;
 }
 
 interface PlayerStageMediaProps {
@@ -66,10 +67,13 @@ const PlayerStageMedia = forwardRef<PlayerStageMediaHandle, PlayerStageMediaProp
     getSnapshot: () => controllerRef.current?.getSnapshot() ?? EMPTY_STAGE_MEDIA,
     applyImmediate: (snapshot) => controllerRef.current?.applyImmediate(snapshot),
     transitionTo: async (snapshot, plan) => {
-      if (!controllerRef.current) return;
-      await controllerRef.current.transitionTo(snapshot, plan);
+      if (!controllerRef.current) return false;
+      return controllerRef.current.transitionTo(snapshot, plan);
     },
     getFrontVideo: () => controllerRef.current?.getFrontVideo() ?? null,
+    tryResumeWithSound: async () => {
+      await controllerRef.current?.tryResumeWithSound();
+    },
   }));
 
   return (

@@ -10,7 +10,13 @@ import type {
 } from '../types/project';
 import { isFlowContextType } from './contextNodeTypes';
 
-const BLOCK_TYPES = new Set<FmvNodeType>(['VideoBlock', 'ImageBlock', 'TextBlock', 'HotspotBlock']);
+const BLOCK_TYPES = new Set<FmvNodeType>([
+  'VideoBlock',
+  'ImageBlock',
+  'TextBlock',
+  'HotspotBlock',
+  'MediaToggleBlock',
+]);
 
 export function projectToFlow(project: FmvProject): { nodes: Node[]; edges: Edge[] } {
   const blockIdsToAbsorb = new Set<string>();

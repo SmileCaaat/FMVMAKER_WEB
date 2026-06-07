@@ -24,8 +24,8 @@ export default function EditorLayout() {
   const openProjectFromDisk = useProjectStore((s) => s.openProjectFromDisk);
   const refreshAssets = useProjectStore((s) => s.refreshAssets);
   const resetToUntitled = useProjectStore((s) => s.resetToUntitled);
-  const cancelLayoutEditSession = useProjectStore((s) => s.cancelLayoutEditSession);
   const startPreview = useProjectStore((s) => s.startPreview);
+  const startClassroomMode = useProjectStore((s) => s.startClassroomMode);
   const setStatus = useProjectStore((s) => s.setStatus);
   const liveSession = useProjectStore((s) => s.liveSession);
   const updateLiveSessionSettings = useProjectStore((s) => s.updateLiveSessionSettings);
@@ -145,6 +145,9 @@ export default function EditorLayout() {
           </button>
           <button type="button" className="btn btn-primary" onClick={handleStartPreview}>
             启动预览
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => startClassroomMode()}>
+            课堂模式
           </button>
           <button type="button" className="btn btn-primary" onClick={() => setShowLiveConfig(true)}>
             现场配置

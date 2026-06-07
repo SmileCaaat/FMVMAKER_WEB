@@ -15,7 +15,7 @@ import {
   getFailedVideoPath,
 } from './failedPageRuntime';
 import { getImagePageStyle, getImagePath } from './imagePageRuntime';
-import { getIdleVideo, getMainVideo, hasIdleLoop, isLoopingMain, type PlayerPhase } from './runtimeEngine';
+import { getIdleVideo, getMainVideo, hasIdleLoop, isIdleVideoLooping, isLoopingMain, type PlayerPhase } from './runtimeEngine';
 import {
   EMPTY_STAGE_MEDIA,
   stageMediaFromImage,
@@ -63,7 +63,12 @@ export async function buildStageMediaForNode(
   if (node.type === 'Video' || node.type === 'VideoContext') {
     const path = phase === 'idle' && hasIdleLoop(node) ? getIdleVideo(node) : getMainVideo(node);
     const url = await resolveUrl(path);
-    const loop = phase === 'idle' ? true : node.type === 'VideoContext' ? isLoopingMain(node) : Boolean((node.data as { isLooping?: boolean }).isLooping);
+    const loop =
+      phase === 'idle'
+        ? isIdleVideoLooping(node)
+        : node.type === 'VideoContext'
+          ? isLoopingMain(node)
+          : Boolean((node.data as { isLooping?: boolean }).isLooping);
     return url ? stageMediaFromVideo(url, loop) : EMPTY_STAGE_MEDIA;
   }
 

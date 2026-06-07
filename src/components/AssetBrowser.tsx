@@ -142,6 +142,7 @@ function TreeNode({
 export default function AssetBrowser() {
   const dirHandle = useProjectStore((s) => s.dirHandle);
   const refreshAssets = useProjectStore((s) => s.refreshAssets);
+  const deleteUnreferencedAssets = useProjectStore((s) => s.deleteUnreferencedAssets);
   const setStatus = useProjectStore((s) => s.setStatus);
 
   const [visible, setVisible] = useState(readVisibility);
@@ -522,6 +523,19 @@ export default function AssetBrowser() {
                 </button>
                 <button type="button" className="btn btn-sm" disabled={!dirHandle} onClick={() => void reload()}>
                   刷新
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-danger"
+                  disabled={!dirHandle}
+                  title="删除项目中未引用的 Assets 文件"
+                  onClick={() =>
+                    void deleteUnreferencedAssets().then(() => {
+                      void reload();
+                    })
+                  }
+                >
+                  删除未引用
                 </button>
                 <span className="asset-browser-hint">Ctrl+Z/C/V/X · F2 重命名 · Del 删除</span>
               </div>

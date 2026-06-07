@@ -15,7 +15,8 @@ import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLa
 import {
   filterAudioBlocks,
   getNodeAudioBlocks,
-  playAudioBlocks,
+  playAudioBlocksAligned,
+  resumeActiveAudios,
   stopActiveAudios,
   type ActiveAudioHandle,
 } from '../lib/nodeAudioRuntime';
@@ -24,10 +25,12 @@ import {
   buildContextNode,
   buildShowTimingContext,
   canShowInteractiveBlock,
+  filterMediaToggleBlocks,
   contextHasInteractiveBlocks,
   filterOverlayBlocks,
   getNodeById,
   hasIdleLoop,
+  isIdleVideoLooping,
   isMediaPageNode,
   resolveAdjacentPlayableInFlow,
   resolveBranchUiVisible,
@@ -73,6 +76,8 @@ import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStag
 import { EMPTY_STAGE_MEDIA, hasVisibleStageMedia } from '../lib/stageMediaRuntime';
 import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
 import { IMAGE_CONTEXT_BLOCK_TYPES, VIDEO_CONTEXT_BLOCK_TYPES } from '../lib/contextBlocks';
+import { blockParticipatesInVote } from '../lib/mediaToggleRuntime';
+import MediaToggleLayers from './preview/MediaToggleLayers';
 import { usePreviewLayoutKeyboard } from '../hooks/usePreviewLayoutKeyboard';
 import { useLiveSessionHost } from '../hooks/useLiveSessionHost';
 import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
@@ -81,6 +86,8 @@ import DanmakuOverlay from './live/DanmakuOverlay';
 import LiveAnalyticsStage from './live/LiveAnalyticsStage';
 import LiveSessionHostPanel from './live/LiveSessionHostPanel';
 import PlayerStageMedia, { type PlayerStageMediaHandle } from './player/PlayerStageMedia';
+import TeacherControlPanel from './player/TeacherControlPanel';
+import TeacherPanelLiveSection from './player/TeacherPanelLiveSection';
 import PreviewOverlayEditor from './preview/PreviewOverlayEditor';
 import type {
   ContextBlockType,
@@ -116,6 +123,8 @@ export default function PlayerPreview() {
   const internalTransitionMode = useProjectStore((s) => s.internalTransitionMode);
   const internalTransitionDurationMs = useProjectStore((s) => s.internalTransitionDurationMs);
   const liveSessionRaw = useProjectStore((s) => s.liveSession);
+  const previewShell = useProjectStore((s) => s.previewShell);
+  const isClassroom = previewShell === 'classroom';
 
   const project = useMemo(
     () => getProjectJson(),
@@ -138,6 +147,8 @@ export default function PlayerPreview() {
   const liveSettings = useMemo(() => mergeLiveSessionSettings(liveSessionRaw), [liveSessionRaw]);
   const live = useLiveSessionHost(projectName, liveSettings.danmakuQuickPhrases);
   const [liveHostPanelVisible, setLiveHostPanelVisible] = useState(true);
+  const [teacherPanelVisible, setTeacherPanelVisible] = useState(true);
+  const [classroomStarting, setClassroomStarting] = useState(false);
   const publishedVoteKeyRef = useRef<string | null>(null);
   const prevLiveActiveRef = useRef(false);
 
@@ -177,6 +188,8 @@ export default function PlayerPreview() {
   const [ownedItems, setOwnedItems] = useState<Map<string, InventoryItem & { wasUsed?: boolean }>>(new Map());
   const [status, setStatus] = useState('');
   const [videoPostEnd, setVideoPostEnd] = useState(false);
+  const [activeMediaToggles, setActiveMediaToggles] = useState<Set<string>>(() => new Set());
+  const [mediaToggleUrls, setMediaToggleUrls] = useState<Record<string, string>>({});
   const [jumpTarget, setJumpTarget] = useState('');
   const [showLayoutGuides, setShowLayoutGuides] = useState(true);
   const [layoutImageUrls, setLayoutImageUrls] = useState<Record<string, string>>({});
@@ -228,7 +241,9 @@ export default function PlayerPreview() {
     currentNode && isFlowContextType(currentNode.type) ? currentNode : null;
 
   const layoutEditMode =
-    !!layoutContextNode && layoutEditSession?.contextId === layoutContextNode.id;
+    !isClassroom &&
+    !!layoutContextNode &&
+    layoutEditSession?.contextId === layoutContextNode.id;
 
   const layoutBlocks = useMemo((): ContextEmbeddedBlock[] => {
     if (!layoutContextNode) return [];
@@ -388,11 +403,20 @@ export default function PlayerPreview() {
         return;
       }
       const blocks = filterAudioBlocks(getNodeAudioBlocks(node), timingCtx);
-      await playAudioBlocks(blocks, async (path) => {
-        const url = await createObjectUrl(dirHandle, path);
-        if (url) urlCache.current.push(url);
-        return url;
-      }, activeAudios.current);
+      const alignVideo =
+        timingCtx.phase === 'main' && !timingCtx.showChoices
+          ? stageMediaRef.current?.getFrontVideo() ?? null
+          : null;
+      await playAudioBlocksAligned(
+        blocks,
+        async (path) => {
+          const url = await createObjectUrl(dirHandle, path);
+          if (url) urlCache.current.push(url);
+          return url;
+        },
+        activeAudios.current,
+        alignVideo,
+      );
     },
     [dirHandle],
   );
@@ -494,6 +518,7 @@ export default function PlayerPreview() {
       stopActiveAudios(activeAudios.current);
       imageAdvanceLock.current = false;
       setEndChoicesRevealed(false);
+      setActiveMediaToggles(new Set());
       const fromNode = getNodeById(project, currentNodeId);
       if (getNodeVariableEffects(node)?.length) {
         applyVariableEffects(getNodeVariableEffects(node), variablesRef.current);
@@ -537,10 +562,10 @@ export default function PlayerPreview() {
         setPhase('main');
         setEndChoicesRevealed(false);
         setStatus(`${node.type === 'ImageContext' ? '图片上下文' : '图片'}: ${(node.data as { title?: string }).title ?? node.type}`);
-        await applyStageForNode(node, fromNode, 'main');
         const imageTiming = buildShowTimingContext(node, 'main', false, project, getEmbeddedBlocks(node.id));
-        await updateOverlays(node, imageTiming);
+        await applyStageForNode(node, fromNode, 'main');
         await syncNodeAudio(node, imageTiming);
+        await updateOverlays(node, imageTiming);
         if (node.type !== 'ImageContext') {
           setOverlayImages([]);
           setOverlayTexts([]);
@@ -564,10 +589,10 @@ export default function PlayerPreview() {
       setVideoPostEnd(false);
       setStatus(`播放: ${(node.data as { title?: string }).title ?? node.type}`);
 
-      await applyStageForNode(node, fromNode, 'main');
       const videoTiming = buildShowTimingContext(node, 'main', false, project, getEmbeddedBlocks(node.id));
-      await updateOverlays(node, videoTiming);
+      await applyStageForNode(node, fromNode, 'main');
       await syncNodeAudio(node, videoTiming);
+      await updateOverlays(node, videoTiming);
     },
     [project, currentNodeId, applyStageForNode, updateOverlays, syncNodeAudio, bumpVariables, getEmbeddedBlocks, cancelLayoutEditSession],
   );
@@ -791,13 +816,24 @@ export default function PlayerPreview() {
     const currentPhase = phaseRef.current;
     const embedded = getEmbeddedBlocks(node.id);
 
+    if (node.type === 'VideoContext' && currentPhase === 'idle' && hasIdleLoop(node)) {
+      if (isIdleVideoLooping(node)) {
+        const frontVideo = stageMediaRef.current?.getFrontVideo();
+        if (frontVideo) {
+          frontVideo.currentTime = 0;
+          void frontVideo.play();
+        }
+      }
+      return;
+    }
+
     if (currentPhase === 'main' && hasIdleLoop(node)) {
       setPhase('idle');
       setEndChoicesRevealed(false);
       const idleTiming = buildShowTimingContext(node, 'idle', false, project, embedded);
       await applyStageForNode(node, node, 'idle', 'internal');
-      await updateOverlays(node, idleTiming);
       await syncNodeAudio(node, idleTiming);
+      await updateOverlays(node, idleTiming);
       return;
     }
 
@@ -822,8 +858,71 @@ export default function PlayerPreview() {
     }
   }, [project, applyStageForNode, updateOverlays, playNode, syncNodeAudio, getEmbeddedBlocks]);
 
+  const mediaToggleTimingCtx = useMemo(() => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || !isFlowContextType(node.type)) return null;
+    return buildShowTimingContext(node, phase, endChoicesRevealed, project, getEmbeddedBlocks(node.id));
+  }, [project, currentNodeId, phase, endChoicesRevealed, getEmbeddedBlocks]);
+
+  const visibleMediaToggleBlocks = useMemo(() => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || !isFlowContextType(node.type) || !mediaToggleTimingCtx) return [];
+    const ctx = buildContextNode(project, node, getEmbeddedBlocks(node.id));
+    return filterMediaToggleBlocks(ctx.blocks.mediaToggleBlocks, mediaToggleTimingCtx, variablesRef.current);
+  }, [project, currentNodeId, mediaToggleTimingCtx, getEmbeddedBlocks, variablesTick]);
+
+  const handleMediaToggle = useCallback(
+    async (block: FmvProjectNode) => {
+      if (block.type !== 'MediaToggleBlock' || !dirHandle) return;
+      const click = resolveClickSoundForBlock(block, project);
+      if (click) {
+        void playOneShotSound(click.path, click.volume, (path) => createObjectUrl(dirHandle, path));
+      }
+      const opening = !activeMediaToggles.has(block.id);
+      if (opening && getBlockVariableEffects(block)?.length) {
+        applyVariableEffects(getBlockVariableEffects(block), variablesRef.current);
+        bumpVariables();
+      }
+      setActiveMediaToggles((prev) => {
+        const next = new Set(prev);
+        if (next.has(block.id)) next.delete(block.id);
+        else next.add(block.id);
+        return next;
+      });
+    },
+    [dirHandle, project, activeMediaToggles, bumpVariables],
+  );
+
+  useEffect(() => {
+    if (!dirHandle) {
+      setMediaToggleUrls({});
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const urls: Record<string, string> = {};
+      for (const block of visibleMediaToggleBlocks) {
+        const path = (block.data as { mediaPath?: string }).mediaPath?.trim();
+        if (!path) continue;
+        const url = await createObjectUrl(dirHandle, path);
+        if (url) {
+          urlCache.current.push(url);
+          urls[block.id] = url;
+        }
+      }
+      if (!cancelled) setMediaToggleUrls(urls);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visibleMediaToggleBlocks, dirHandle]);
+
   const handleChoice = useCallback(
     async (block: FmvProjectNode) => {
+      if (block.type === 'MediaToggleBlock') {
+        await handleMediaToggle(block);
+        return;
+      }
       if (!canShowInteractiveBlock(block, inventory, ownedItems, variablesRef.current)) return;
 
       const click = resolveClickSoundForBlock(block, project);
@@ -852,32 +951,53 @@ export default function PlayerPreview() {
       }
       if (dest) await playNode(dest);
     },
-    [project, dirHandle, inventory, ownedItems, playNode, bumpVariables, live.active, live.votingOpen, live.finishAudienceVote],
+    [project, dirHandle, inventory, ownedItems, playNode, bumpVariables, live.active, live.votingOpen, live.finishAudienceVote, handleMediaToggle],
   );
 
   const visibleBlocks = useMemo(() => {
     const node = getNodeById(project, currentNodeId);
     if (!node || !isFlowContextType(node.type) || !branchUiVisible) return [];
     const ctx = buildContextNode(project, node, getEmbeddedBlocks(node.id));
-    return [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
+    const navBlocks = [...ctx.blocks.videoBlocks, ...ctx.blocks.hotspotBlocks].filter((b) =>
       canShowInteractiveBlock(b, inventory, ownedItems, variablesRef.current),
     );
-  }, [project, currentNodeId, inventory, ownedItems, branchUiVisible, getEmbeddedBlocks, variablesTick]);
+    const voteToggles =
+      mediaToggleTimingCtx == null
+        ? []
+        : filterMediaToggleBlocks(ctx.blocks.mediaToggleBlocks, mediaToggleTimingCtx, variablesRef.current).filter(
+            (b) => blockParticipatesInVote(b),
+          );
+    return [...navBlocks, ...voteToggles];
+  }, [
+    project,
+    currentNodeId,
+    inventory,
+    ownedItems,
+    branchUiVisible,
+    getEmbeddedBlocks,
+    variablesTick,
+    mediaToggleTimingCtx,
+  ]);
+
+  const voteBlocks = useMemo(
+    () => visibleBlocks.filter((b) => blockParticipatesInVote(b)),
+    [visibleBlocks],
+  );
 
   useEffect(() => {
-    if (!live.active || !branchUiVisible || !currentNodeId || visibleBlocks.length === 0) {
+    if (!live.active || !branchUiVisible || !currentNodeId || voteBlocks.length === 0) {
       if (!branchUiVisible) publishedVoteKeyRef.current = null;
       return;
     }
-    const key = `${currentNodeId}:${visibleBlocks.map((b) => b.id).join(',')}`;
+    const key = `${currentNodeId}:${voteBlocks.map((b) => b.id).join(',')}`;
     if (publishedVoteKeyRef.current === key) return;
     publishedVoteKeyRef.current = key;
     const hostNode = getNodeById(project, currentNodeId);
     const hostTitle = (hostNode?.data as { title?: string }).title?.trim() || currentNodeId;
-    void live.beginAudienceVote(currentNodeId, hostTitle, visibleBlocks).then((ok) => {
+    void live.beginAudienceVote(currentNodeId, hostTitle, voteBlocks).then((ok) => {
       if (!ok) publishedVoteKeyRef.current = null;
     });
-  }, [live.active, live.beginAudienceVote, branchUiVisible, currentNodeId, visibleBlocks, project]);
+  }, [live.active, live.beginAudienceVote, branchUiVisible, currentNodeId, voteBlocks, project]);
 
   const stageBackgroundPopOut = useMemo(() => {
     void mediaRevision;
@@ -963,13 +1083,66 @@ export default function PlayerPreview() {
     setMode('editor');
   }, [cancelLayoutEditSession, setMode]);
 
+  const handleClassroomStartSession = useCallback(async () => {
+    setClassroomStarting(true);
+    try {
+      await live.startSession();
+    } finally {
+      setClassroomStarting(false);
+    }
+  }, [live]);
+
   return (
-    <div className="player">
+    <div className={`player${isClassroom ? ' player--classroom' : ''}`}>
       {!dirHandle && (
         <div className="player-warning-banner">
           未关联本地目录，无法加载 Assets 中的视频/图片。请返回编辑器，使用「新建项目 / 打开项目 / 保存项目」后再预览。
         </div>
       )}
+      {isClassroom && (
+        <>
+          <button
+            type="button"
+            className="teacher-panel-fab"
+            hidden={teacherPanelVisible}
+            onClick={() => setTeacherPanelVisible(true)}
+          >
+            教师
+          </button>
+          <aside className="teacher-panel" hidden={!teacherPanelVisible} aria-label="教师控制">
+            <TeacherControlPanel
+              project={project}
+              currentNodeId={currentNodeId}
+              onPrev={() => previewPrevNodeId && void playNode(previewPrevNodeId)}
+              onNext={() => previewNextNodeId && void playNode(previewNextNodeId)}
+              onReplay={() => currentNodeId && void playNode(currentNodeId)}
+              onJump={(nodeId) => void playNode(nodeId)}
+              onHide={() => setTeacherPanelVisible(false)}
+              onExit={handleExitPreview}
+            />
+            <section className="teacher-panel-live-section" aria-label="现场互动">
+              <p className="teacher-panel-section-title">现场互动</p>
+              <TeacherPanelLiveSection
+                liveReady={live.ready}
+                liveActive={live.active}
+                liveError={live.error}
+                starting={classroomStarting}
+                onStartSession={handleClassroomStartSession}
+                onEndSession={() => void live.endSession()}
+                joinUrl={live.joinUrl}
+                localJoinUrl={live.localJoinUrl}
+                roomId={live.roomId}
+                voteCount={live.voteCount}
+                currentChoices={live.currentChoices}
+                voteCountsByChoice={live.voteCountsByChoice}
+                votingOpen={live.votingOpen}
+                settings={liveSettings}
+              />
+            </section>
+          </aside>
+        </>
+      )}
+      {!isClassroom && (
       <header className="player-toolbar">
         <button type="button" className="btn" onClick={handleExitPreview}>
           退出预览
@@ -1029,7 +1202,7 @@ export default function PlayerPreview() {
             )}
           </>
         )}
-        {layoutContextNode && (
+        {!isClassroom && layoutContextNode && (
           <>
             <span className="player-toolbar-divider" aria-hidden />
             <div className="player-toolbar-layout-group">
@@ -1081,18 +1254,19 @@ export default function PlayerPreview() {
             </div>
           </>
         )}
-        <span className="player-status">{status}</span>
-        {live.active && live.votingOpen && (
+        {!isClassroom && <span className="player-status">{status}</span>}
+        {!isClassroom && live.active && live.votingOpen && (
           <span className="player-live-vote-hint">观众投票中 · {live.voteCount} 票（仅供参考）</span>
         )}
-        {live.active && live.error && (
+        {!isClassroom && live.active && live.error && (
           <span className="player-live-error-hint" title={live.error}>
             现场异常
           </span>
         )}
       </header>
+      )}
 
-      {live.active && live.joinUrl && liveHostPanelVisible && (
+      {!isClassroom && live.active && live.joinUrl && liveHostPanelVisible && (
         <LiveSessionHostPanel
           joinUrl={live.joinUrl}
           localJoinUrl={live.localJoinUrl}
@@ -1108,7 +1282,7 @@ export default function PlayerPreview() {
         />
       )}
 
-      {live.active && !liveHostPanelVisible && (
+      {!isClassroom && live.active && !liveHostPanelVisible && (
         <button
           type="button"
           className="live-host-panel-fab"
@@ -1122,6 +1296,10 @@ export default function PlayerPreview() {
       <div
         className={`player-stage ${stageClickAdvance ? 'player-stage-clickable' : ''}`}
         style={{ backgroundColor: stageBackground }}
+        onPointerDown={() => {
+          void stageMediaRef.current?.tryResumeWithSound();
+          void resumeActiveAudios(activeAudios.current);
+        }}
         onClick={
           stageClickAdvance
             ? () => {
@@ -1264,8 +1442,50 @@ export default function PlayerPreview() {
               </div>
             );
           })}
+          <MediaToggleLayers
+            blocks={visibleMediaToggleBlocks}
+            activeIds={activeMediaToggles}
+            mediaUrls={mediaToggleUrls}
+          />
+          {visibleMediaToggleBlocks.map((block) => {
+            const d = block.data as {
+              label?: string;
+              buttonRect?: { x: number; y: number; width: number; height: number };
+              buttonStyle?: import('../types/project').ButtonStyle;
+            };
+            const rect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
+            const style = d.buttonStyle ?? {};
+            const isActive = activeMediaToggles.has(block.id);
+            const liveVotes =
+              live.active && live.votingOpen && liveSettings.showVoteBadges && blockParticipatesInVote(block)
+                ? (live.voteCountsByChoice.get(block.id) ?? 0)
+                : null;
+            return (
+              <button
+                key={block.id}
+                type="button"
+                className={`${getChoiceButtonClassName(style)} media-toggle-btn${isActive ? ' is-active' : ''}${liveVotes !== null ? ' choice-btn-live-vote' : ''}`}
+                style={{
+                  position: 'absolute',
+                  left: `${rect.x * 100}%`,
+                  top: `${rect.y * 100}%`,
+                  width: `${rect.width * 100}%`,
+                  height: `${rect.height * 100}%`,
+                  overflow: 'visible',
+                  zIndex: 5,
+                  ...buildChoiceButtonStyle(style, scaleOverlayFontSize(style.fontSize ?? 16, overlayFrameHeight)),
+                }}
+                onClick={() => void handleMediaToggle(block)}
+                title={liveVotes !== null ? `观众 ${liveVotes} 票（仅供参考）` : undefined}
+              >
+                {d.label ?? '播放'}
+                {liveVotes !== null && <span className="choice-live-vote-badge">{liveVotes}</span>}
+              </button>
+            );
+          })}
           {branchUiVisible &&
             visibleBlocks.map((block) => {
+              if (block.type === 'MediaToggleBlock') return null;
               if (block.type === 'HotspotBlock') {
                 const d = block.data as {
                   label?: string;
@@ -1304,7 +1524,7 @@ export default function PlayerPreview() {
               const style = d.buttonStyle ?? {};
               const choiceIndex = visibleBlocks.slice(0, visibleBlocks.indexOf(block)).filter((b) => b.type === 'VideoBlock').length;
               const liveVotes =
-                live.active && live.votingOpen && liveSettings.showVoteBadges
+                live.active && live.votingOpen && liveSettings.showVoteBadges && blockParticipatesInVote(block)
                   ? (live.voteCountsByChoice.get(block.id) ?? 0)
                   : null;
               return (
@@ -1336,6 +1556,14 @@ export default function PlayerPreview() {
         </div>
         {live.active && <DanmakuOverlay items={live.danmaku} settings={liveSettings} />}
       </div>
+      {isClassroom && (
+        <div id="status" className="player-status player-status--classroom">
+          {status}
+          {live.active && live.votingOpen && (
+            <span className="player-live-vote-hint"> · 观众投票中 · {live.voteCount} 票</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

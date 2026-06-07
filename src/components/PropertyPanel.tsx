@@ -26,6 +26,27 @@ function Field({
   );
 }
 
+function ParticipateInVoteField({
+  value,
+  onChange,
+}: {
+  value?: boolean;
+  onChange: (participateInVote: boolean) => void;
+}) {
+  return (
+    <Field label="参与投票">
+      <label className="checkbox-inline">
+        <input
+          type="checkbox"
+          checked={value !== false}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span>在现场投票中作为可选项（票数仅供参考）</span>
+      </label>
+    </Field>
+  );
+}
+
 function VideoSelect({
   value,
   onChange,
@@ -725,8 +746,11 @@ function VideoContextForm({ node, update }: { node: Node; update: (d: Record<str
     title?: string;
     video?: string;
     idleLoopVideo?: string;
+    idleLoopMode?: string;
     isLooping?: boolean;
   };
+  const hasIdle = Boolean(d.idleLoopVideo?.trim());
+  const lastFrameMode = (d.idleLoopMode ?? 'loop') === 'lastFrame';
   return (
     <>
       <Field label="title">
@@ -738,9 +762,22 @@ function VideoContextForm({ node, update }: { node: Node; update: (d: Record<str
       <Field label="idleLoopVideo">
         <VideoSelect value={d.idleLoopVideo ?? ''} onChange={(v) => update({ idleLoopVideo: v })} />
       </Field>
+      <Field label="分支阶段视频">
+        <select value={d.idleLoopMode ?? 'loop'} onChange={(e) => update({ idleLoopMode: e.target.value })}>
+          <option value="loop">循环播放</option>
+          <option value="lastFrame">播一次，停在最后一帧</option>
+        </select>
+      </Field>
       <Field label="isLooping">
         <input type="checkbox" checked={!!d.isLooping} onChange={(e) => update({ isLooping: e.target.checked })} />
       </Field>
+      <p className="hint">
+        {hasIdle
+          ? '有微动视频时请关闭 isLooping。主视频结束后进入微动阶段；lastFrame 时微动片段只播一遍并停在最后一帧。'
+          : lastFrameMode
+            ? '未配置微动视频：主视频播完后停在最后一帧再显示选项/热区（请关闭 isLooping）。'
+            : '未配置微动视频：主视频播完后直接显示选项/热区；可另选微动视频并在上方切换播放方式。'}
+      </p>
       <p className="hint">在节点内点击 + 添加 VideoBlock / ImageBlock / TextBlock 子块</p>
       <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
     </>
@@ -766,6 +803,7 @@ function VideoBlockForm({
     buttonStylePresetId?: string;
     clickSound?: string;
     clickSoundVolume?: number;
+    participateInVote?: boolean;
     variableEffects?: import('../types/project').VariableEffect[];
     variableConditions?: import('../types/project').VariableCondition[];
   };
@@ -821,11 +859,119 @@ function VideoBlockForm({
         </Field>
       )}
       <p className="hint">留空则使用 Start 节点中配置的项目默认点击音效</p>
+      <ParticipateInVoteField value={d.participateInVote} onChange={(participateInVote) => update({ participateInVote })} />
       <VariableConditionsEditor
         conditions={d.variableConditions}
         onChange={(variableConditions) => update({ variableConditions })}
       />
       <VariableEffectsEditor effects={d.variableEffects} onChange={(variableEffects) => update({ variableEffects })} />
+    </>
+  );
+}
+
+function MediaToggleBlockForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
+  const d = node.data as {
+    label?: string;
+    buttonRect?: { x: number; y: number; width: number; height: number };
+    buttonStyle?: { backgroundColor?: string; color?: string; borderRadius?: number; fontSize?: number };
+    buttonStylePresetId?: string;
+    clickSound?: string;
+    clickSoundVolume?: number;
+    mediaType?: 'image' | 'video';
+    mediaPath?: string;
+    mediaRect?: { x: number; y: number; width: number; height: number };
+    mediaOpacity?: number;
+    mediaLoop?: boolean;
+    mediaFit?: string;
+    showTiming?: string;
+    participateInVote?: boolean;
+    variableConditions?: import('../types/project').VariableCondition[];
+    variableEffects?: import('../types/project').VariableEffect[];
+  };
+  const buttonRect = d.buttonRect ?? { x: 0.1, y: 0.8, width: 0.25, height: 0.08 };
+  const mediaRect = d.mediaRect ?? { x: 0.2, y: 0.15, width: 0.5, height: 0.5 };
+  const style = d.buttonStyle ?? {};
+
+  return (
+    <>
+      <p className="hint">非跳转按钮：点击在当前页播放图片/视频，再次点击关闭。可在预览布局模式中拖放按钮与媒体区域。</p>
+      <InspectorStagePreview
+        mode="button"
+        rect={buttonRect}
+        onRectChange={(next) => update({ buttonRect: next })}
+        buttonLabel={d.label ?? '播放'}
+        buttonStyle={style}
+      />
+      <Field label="按钮文字">
+        <input value={d.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
+      </Field>
+      <Field label="buttonRect">
+        <RectEditor rect={buttonRect} onChange={(buttonRect) => update({ buttonRect })} />
+      </Field>
+      <ButtonStyleEditor style={style} presetId={d.buttonStylePresetId} onChange={(patch) => update(patch)} />
+      <Field label="媒体类型">
+        <select value={d.mediaType ?? 'image'} onChange={(e) => update({ mediaType: e.target.value })}>
+          <option value="image">图片</option>
+          <option value="video">视频</option>
+        </select>
+      </Field>
+      {d.mediaType === 'video' ? (
+        <Field label="媒体视频">
+          <VideoSelect value={d.mediaPath ?? ''} onChange={(v) => update({ mediaPath: v })} />
+        </Field>
+      ) : (
+        <Field label="媒体图片">
+          <ImageSelect value={d.mediaPath ?? ''} onChange={(v) => update({ mediaPath: v })} />
+        </Field>
+      )}
+      <Field label="mediaRect（播放区域）">
+        <RectEditor rect={mediaRect} onChange={(mediaRect) => update({ mediaRect })} />
+      </Field>
+      <Field label={`mediaOpacity (${Math.round((d.mediaOpacity ?? 1) * 100)}%)`}>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={d.mediaOpacity ?? 1}
+          onChange={(e) => update({ mediaOpacity: parseFloat(e.target.value) })}
+        />
+      </Field>
+      <Field label="mediaFit">
+        <select value={d.mediaFit ?? 'contain'} onChange={(e) => update({ mediaFit: e.target.value })}>
+          <option value="contain">contain</option>
+          <option value="cover">cover</option>
+          <option value="fill">fill</option>
+        </select>
+      </Field>
+      {d.mediaType === 'video' && (
+        <Field label="视频循环">
+          <input type="checkbox" checked={d.mediaLoop !== false} onChange={(e) => update({ mediaLoop: e.target.checked })} />
+        </Field>
+      )}
+      <Field label="showTiming">
+        <select value={d.showTiming ?? 'onIdle'} onChange={(e) => update({ showTiming: e.target.value })}>
+          <option value="onStart">onStart — 主视频阶段</option>
+          <option value="onIdle">onIdle — 微动/选项阶段</option>
+          <option value="always">always — 始终</option>
+        </select>
+      </Field>
+      <Field label="点击音效">
+        <AudioSelect value={d.clickSound ?? ''} onChange={(v) => update({ clickSound: v })} />
+      </Field>
+      <ParticipateInVoteField
+        value={d.participateInVote ?? false}
+        onChange={(participateInVote) => update({ participateInVote })}
+      />
+      <VariableConditionsEditor
+        conditions={d.variableConditions}
+        onChange={(variableConditions) => update({ variableConditions })}
+      />
+      <VariableEffectsEditor
+        effects={d.variableEffects}
+        onChange={(variableEffects) => update({ variableEffects })}
+      />
+      <p className="hint">变量效果在点击打开媒体时触发（再次点击关闭不会重复触发）。</p>
     </>
   );
 }
@@ -854,6 +1000,7 @@ function HotspotBlockForm({
     shape?: import('../types/project').HotspotShape;
     hotspotPath?: import('../types/project').HotspotPoint[];
     hitMask?: string;
+    participateInVote?: boolean;
     variableEffects?: import('../types/project').VariableEffect[];
     variableConditions?: import('../types/project').VariableCondition[];
   };
@@ -906,6 +1053,7 @@ function HotspotBlockForm({
         onChange={(patch) => update(patch)}
       />
       <p className="hint">播放器中默认不可见；悬停时显示反馈。上方预览展示形状、圆角与羽化效果。</p>
+      <ParticipateInVoteField value={d.participateInVote} onChange={(participateInVote) => update({ participateInVote })} />
       <VariableConditionsEditor
         conditions={d.variableConditions}
         onChange={(variableConditions) => update({ variableConditions })}
@@ -1162,6 +1310,7 @@ export default function PropertyPanel() {
               popOutBackgroundSupported={type === 'ImageContext'}
             />
           )}
+          {block.type === 'MediaToggleBlock' && <MediaToggleBlockForm node={blockNode} update={blockUpdate} />}
           {block.type === 'ImageBlock' && <ImageBlockForm node={blockNode} update={blockUpdate} />}
           {block.type === 'TextBlock' && <TextBlockForm node={blockNode} update={blockUpdate} />}
           <button
@@ -1189,6 +1338,7 @@ export default function PropertyPanel() {
       {type === 'VideoContext' && <VideoContextForm node={node} update={update} />}
       {type === 'VideoBlock' && <VideoBlockForm node={node} update={update} />}
       {type === 'HotspotBlock' && <HotspotBlockForm node={node} update={update} />}
+      {type === 'MediaToggleBlock' && <MediaToggleBlockForm node={node} update={update} />}
       {type === 'ImageBlock' && <ImageBlockForm node={node} update={update} />}
       {type === 'TextBlock' && <TextBlockForm node={node} update={update} />}
       {type === 'Comment' && <CommentForm node={node} update={update} />}

@@ -9,6 +9,7 @@ import {
   saveProjectToDirectory,
   scanProjectAssets,
 } from '../lib/fileSystem';
+import { deleteAssetEntry } from '../lib/assetBrowser';
 import { analyzePackAssets, formatPackBytes, type PackAssetAnalysis } from '../lib/assetReferences';
 import { downloadPackBlob, packProjectToZip, type PackProjectOptions } from '../lib/projectPackager';
 import { resolvePreviewStartNodeId } from '../lib/runtimeEngine';
@@ -40,12 +41,20 @@ import {
 } from '../lib/audioBlocks';
 import { canRenameNode } from '../lib/nodeRename';
 import { isFlowContextType } from '../lib/contextNodeTypes';
+import {
+  canConvertContextNode,
+  convertContextNodeData,
+  getContextConversionLabel,
+  getContextConversionTarget,
+} from '../lib/contextNodeConversion';
 import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, GameVariableDefinition, TransitionMode, VideoContextNodeData, ImageContextNodeData } from '../types/project';
 import { DEFAULT_HOTSPOT_RECT, DEFAULT_HOTSPOT_STYLE } from '../types/project';
 import { createEmptyProject, createNodeId } from '../types/project';
 
 const MAX_HISTORY = 80;
 const MAX_LAYOUT_HISTORY = 80;
+
+export type PreviewShell = 'dev' | 'classroom';
 
 function cloneLayoutDrafts(drafts: ContextEmbeddedBlock[]): ContextEmbeddedBlock[] {
   return structuredClone(drafts);
@@ -127,10 +136,14 @@ interface ProjectState {
   layoutEditSession: LayoutEditSession | null;
   /** 非空时预览从该节点播放，而非从 Start 入口 */
   previewStartNodeId: string | null;
+  /** 预览外壳：开发工具栏 / 课堂教师面板 */
+  previewShell: PreviewShell;
 
   setMode: (mode: AppMode) => void;
   startPreview: () => void;
+  startClassroomMode: () => void;
   startPreviewFromNode: (nodeId: string) => void;
+  convertContextNode: (nodeId: string) => void;
   setStatus: (msg: string) => void;
   loadProjectState: (
     handle: import('../lib/fileSystem').ProjectDirHandle,
@@ -142,6 +155,7 @@ interface ProjectState {
   createProject: (projectName: string) => Promise<void>;
   openProjectFromDisk: () => Promise<void>;
   refreshAssets: () => Promise<void>;
+  deleteUnreferencedAssets: () => Promise<void>;
   setNodes: (nodes: Node[]) => void;
   setEdges: (edges: Edge[]) => void;
   selectNode: (id: string | null) => void;
@@ -295,7 +309,10 @@ function defaultDataForType(type: FmvNodeType): Record<string, unknown> {
         buttonRect: { x: 0.1, y: 0.8, width: 0.25, height: 0.08 },
         buttonStyle: { backgroundColor: '#2563eb', color: '#fff', borderRadius: 8, fontSize: 16, motion: 'lift' },
         buttonStylePresetId: 'preset_primary',
+        participateInVote: true,
       };
+    case 'MediaToggleBlock':
+      return defaultEmbeddedBlockData('MediaToggleBlock') as Record<string, unknown>;
     case 'ImageBlock':
       return { image: '', x: 0.1, y: 0.1, width: 0.3, height: 0.3, opacity: 1, showTiming: 'onStart' };
     case 'TextBlock':
@@ -351,16 +368,22 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   pasteAnchor: null,
   layoutEditSession: null,
   previewStartNodeId: null,
+  previewShell: 'dev',
 
   setMode: (mode) =>
     set({
       mode,
-      ...(mode === 'editor' ? { previewStartNodeId: null } : {}),
+      ...(mode === 'editor' ? { previewStartNodeId: null, previewShell: 'dev' } : {}),
     }),
 
   startPreview: () => {
     get().cancelLayoutEditSession();
-    set({ previewStartNodeId: null, mode: 'player' });
+    set({ previewStartNodeId: null, mode: 'player', previewShell: 'dev' });
+  },
+
+  startClassroomMode: () => {
+    get().cancelLayoutEditSession();
+    set({ previewStartNodeId: null, mode: 'player', previewShell: 'classroom' });
   },
 
   startPreviewFromNode: (nodeId: string) => {
@@ -373,8 +396,44 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       });
       return;
     }
-    set({ previewStartNodeId: resolved, mode: 'player' });
+    set({ previewStartNodeId: resolved, mode: 'player', previewShell: 'dev' });
   },
+
+  convertContextNode: (nodeId) => {
+    const node = get().nodes.find((n) => n.id === nodeId);
+    if (!node || !canConvertContextNode(node.type)) {
+      set({ statusMessage: '仅 VideoContext / ImageContext 可互相转换' });
+      return;
+    }
+    const targetType = getContextConversionTarget(node.type);
+    if (!targetType) return;
+
+    get().commitHistory();
+    const converted = convertContextNodeData(
+      node.type,
+      node.data as Record<string, unknown> & (VideoContextNodeData | ImageContextNodeData),
+    );
+    const label = converted.title?.trim() || getContextConversionLabel(targetType);
+    const session = get().layoutEditSession;
+    const clearLayoutSession = session?.contextId === nodeId;
+
+    set({
+      nodes: get().nodes.map((n) =>
+        n.id === nodeId
+          ? {
+              ...n,
+              type: targetType,
+              data: { ...converted, nodeType: targetType, label },
+            }
+          : n,
+      ),
+      selectedNodeId: nodeId,
+      selectedContextBlockId: clearLayoutSession ? null : get().selectedContextBlockId,
+      layoutEditSession: clearLayoutSession ? null : session,
+      statusMessage: `已转换为${getContextConversionLabel(targetType)}`,
+    });
+  },
+
   setStatus: (statusMessage) => set({ statusMessage }),
 
   commitHistory: () => {
@@ -717,6 +776,43 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   openProjectFromDisk: async () => {
     const { handle, project, assets } = await openProjectDirectory();
     get().loadProjectState(handle, project, assets, `已打开项目：${project.projectName}`);
+  },
+
+  deleteUnreferencedAssets: async () => {
+    const { dirHandle, getProjectJson } = get();
+    if (!dirHandle) {
+      set({ statusMessage: '请先关联本地项目目录' });
+      return;
+    }
+    try {
+      const project = getProjectJson();
+      const diskFiles = await collectAllAssetFiles(dirHandle);
+      const analysis = analyzePackAssets(project, diskFiles);
+      if (analysis.unreferenced.length === 0) {
+        set({ statusMessage: '没有未引用的资源可删除' });
+        return;
+      }
+      const preview = analysis.unreferenced.slice(0, 8).join('\n');
+      const more =
+        analysis.unreferenced.length > 8
+          ? `\n…等共 ${analysis.unreferenced.length} 个`
+          : '';
+      const ok = window.confirm(
+        `确定删除 ${analysis.unreferenced.length} 个未引用资源（约 ${formatPackBytes(analysis.unreferencedBytes)}）？\n\n${preview}${more}\n\n此操作会直接从磁盘删除文件，请确认已备份。`,
+      );
+      if (!ok) return;
+
+      for (const path of analysis.unreferenced) {
+        await deleteAssetEntry(dirHandle, path);
+      }
+      const assets = await scanProjectAssets(dirHandle);
+      set({
+        assets,
+        statusMessage: `已删除 ${analysis.unreferenced.length} 个未引用资源（约 ${formatPackBytes(analysis.unreferencedBytes)}）`,
+      });
+    } catch (error) {
+      set({ statusMessage: `删除未引用资源失败: ${(error as Error).message}` });
+    }
   },
 
   refreshAssets: async () => {

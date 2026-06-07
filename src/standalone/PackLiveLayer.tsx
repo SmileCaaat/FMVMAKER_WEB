@@ -6,7 +6,7 @@ import { isPackLiveConfigured, loadPackRuntimeConfig } from '../lib/packRuntimeC
 import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
 import DanmakuOverlay from '../components/live/DanmakuOverlay';
 import LiveAnalyticsStage from '../components/live/LiveAnalyticsStage';
-import LiveSessionHostPanel from '../components/live/LiveSessionHostPanel';
+import TeacherPanelLiveSection from '../components/player/TeacherPanelLiveSection';
 import type { LiveAnalyticsNodeData } from '../types/project';
 import type { PackPlayerLiveApi } from './packPlayerLiveApi';
 
@@ -20,7 +20,6 @@ function getTeacherLiveMount(): HTMLElement | null {
 
 export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const [, bump] = useReducer((n: number) => n + 1, 0);
-  const [hostPanelVisible, setHostPanelVisible] = useState(true);
   const [starting, setStarting] = useState(false);
   const publishedVoteKeyRef = useRef<string | null>(null);
 
@@ -40,10 +39,6 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const stageEl = api.getStageElement();
   const branchUiVisible = api.isBranchUiVisible();
   const visibleBlocks = api.getVisibleVoteBlocks();
-
-  useEffect(() => {
-    if (!live.active) setHostPanelVisible(true);
-  }, [live.active]);
 
   useEffect(() => {
     if (!live.active || !branchUiVisible || !currentNodeId || visibleBlocks.length === 0) {
@@ -85,69 +80,32 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const isFileOrigin = typeof window !== 'undefined' && window.location.protocol === 'file:';
 
   const liveSection = mountEl ? (
-    <div className="teacher-panel-live-inner">
-      {isFileOrigin && (
-        <p className="teacher-panel-live-hint teacher-panel-live-hint--file">
-          现场互动需要联网播放。请先关闭本页，回到解压后的文件夹，双击「启动播放器.bat」再打开（不要用双击
-          index.html 的方式）。
-        </p>
-      )}
-      {!live.ready ? (
-        <p className="teacher-panel-live-hint">
-          {packConfig && !packConfigured
-            ? '打包时未写入完整的 CloudBase 配置（需 envId 与 accessKey）。请在编辑器配置 .env.local 后重新「打包项目」。'
-            : '未配置 CloudBase。请在 FMVMAKER 编辑器填写 .env.local（VITE_CLOUDBASE_ENV_ID、VITE_CLOUDBASE_ACCESS_KEY 等）后重新打包。'}
-        </p>
-      ) : !live.active ? (
-        <>
-          {live.error && <p className="live-host-error">{live.error}</p>}
-          <button
-            type="button"
-            className="teacher-panel-btn teacher-panel-btn--live"
-            disabled={starting}
-            onClick={() => void handleStartSession()}
-          >
-            {starting ? '连接中…' : '开启现场'}
-          </button>
-          <p className="teacher-panel-live-hint teacher-panel-live-hint--sub">
-            开启后可显示二维码、弹幕与投票；观众需能访问打包时配置的公网观众页地址。
-          </p>
-        </>
-      ) : hostPanelVisible ? (
-        <LiveSessionHostPanel
-          embedded
-          joinUrl={live.joinUrl}
-          localJoinUrl={live.localJoinUrl}
-          roomId={live.roomId}
-          voteCount={live.voteCount}
-          currentChoices={live.currentChoices}
-          voteCountsByChoice={live.voteCountsByChoice}
-          votingOpen={live.votingOpen}
-          settings={liveSettings}
-          error={live.error}
-          onHidePanel={() => setHostPanelVisible(false)}
-          onEndSession={() => void live.endSession()}
-        />
-      ) : (
-        <div className="teacher-panel-live-collapsed">
-          <p className="teacher-panel-live-hint">现场已开启（房间 {live.roomId ?? '—'}）</p>
-          <button
-            type="button"
-            className="teacher-panel-btn teacher-panel-btn--ghost"
-            onClick={() => setHostPanelVisible(true)}
-          >
-            显示二维码
-          </button>
-          <button
-            type="button"
-            className="teacher-panel-btn"
-            onClick={() => void live.endSession()}
-          >
-            结束现场
-          </button>
-        </div>
-      )}
-    </div>
+    <TeacherPanelLiveSection
+      liveReady={live.ready}
+      liveActive={live.active}
+      liveError={live.error}
+      starting={starting}
+      onStartSession={handleStartSession}
+      onEndSession={() => void live.endSession()}
+      joinUrl={live.joinUrl}
+      localJoinUrl={live.localJoinUrl}
+      roomId={live.roomId}
+      voteCount={live.voteCount}
+      currentChoices={live.currentChoices}
+      voteCountsByChoice={live.voteCountsByChoice}
+      votingOpen={live.votingOpen}
+      settings={liveSettings}
+      fileOriginHint={
+        isFileOrigin
+          ? '现场互动需要联网播放。请先关闭本页，回到解压后的文件夹，双击「启动播放器.bat」再打开（不要用双击 index.html 的方式）。'
+          : null
+      }
+      notConfiguredHint={
+        packConfig && !packConfigured
+          ? '打包时未写入完整的 CloudBase 配置（需 envId 与 accessKey）。请在编辑器配置 .env.local 后重新「打包项目」。'
+          : '未配置 CloudBase。请在 FMVMAKER 编辑器填写 .env.local（VITE_CLOUDBASE_ENV_ID、VITE_CLOUDBASE_ACCESS_KEY 等）后重新打包。'
+      }
+    />
   ) : null;
 
   return (

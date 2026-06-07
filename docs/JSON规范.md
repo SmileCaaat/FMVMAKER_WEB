@@ -144,7 +144,7 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 
 | type | 播放器是否使用 |
 |------|----------------|
-| Start / End / Failed / Video / VideoContext / Image / ImageContext / VideoBlock / ImageBlock / TextBlock / HotspotBlock | 是 |
+| Start / End / Failed / Video / VideoContext / Image / ImageContext / VideoBlock / ImageBlock / TextBlock / HotspotBlock / MediaToggleBlock | 是 |
 | Comment | 否（仅编辑器排版注释） |
 
 ### KenBurnsSettings（Image / ImageContext 可选）
@@ -162,7 +162,32 @@ VideoBlock 可额外保存 `buttonStylePresetId` 引用预设；播放器实际�
 
 ### ImageContext 内嵌子块（编辑器）
 
-与 VideoContext 相同，保存在 `data.blocks[]`；导出 JSON 时展开为独立 Block 节点 + `block-in` 边。VideoContext / ImageContext 均可含 `VideoBlock`、`HotspotBlock`、`ImageBlock`、`TextBlock`。
+与 VideoContext 相同，保存在 `data.blocks[]`；导出 JSON 时展开为独立 Block 节点 + `block-in` 边。VideoContext / ImageContext 均可含 `VideoBlock`、`HotspotBlock`、`MediaToggleBlock`、`ImageBlock`、`TextBlock`。
+
+**MediaToggleBlock 示例（内嵌于 VideoContext）：**
+
+```json
+{
+  "id": "block_toggle_001",
+  "type": "MediaToggleBlock",
+  "data": {
+    "label": "查看线索",
+    "buttonRect": { "x": 0.7, "y": 0.85, "width": 0.2, "height": 0.08 },
+    "mediaType": "image",
+    "mediaPath": "Assets/image/clue.png",
+    "mediaRect": { "x": 0.2, "y": 0.15, "width": 0.5, "height": 0.5 },
+    "mediaOpacity": 1,
+    "mediaFit": "contain",
+    "showTiming": "onIdle",
+    "participateInVote": false,
+    "variableEffects": [
+      { "variableId": "curiosity", "op": "add", "value": 1 }
+    ]
+  }
+}
+```
+
+VideoBlock / HotspotBlock 可选字段 `participateInVote`（boolean，默认 `true`）控制现场投票；MediaToggleBlock 默认 `false`。
 
 **HotspotBlock 示例（内嵌于 ImageContext）：**
 

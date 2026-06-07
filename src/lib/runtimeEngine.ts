@@ -1,4 +1,4 @@
-import type { ContextEmbeddedBlock, FmvProject, FmvProjectNode, InventoryItem } from '../types/project';
+import type { ContextEmbeddedBlock, FmvProject, FmvProjectNode, IdleLoopMode, InventoryItem } from '../types/project';
 import { getBlocksForContext, getFlowTarget } from './projectSync';
 import { isFlowContextType, isImagePageNodeType } from './contextNodeTypes';
 import { getBlockVariableConditions, satisfiesVariableConditions } from './variableRuntime';
@@ -39,6 +39,7 @@ export interface RuntimeContextNode {
     imageBlocks: FmvProjectNode[];
     textBlocks: FmvProjectNode[];
     hotspotBlocks: FmvProjectNode[];
+    mediaToggleBlocks: FmvProjectNode[];
   };
 }
 
@@ -49,7 +50,13 @@ export function resolveEntryNodeId(project: FmvProject): string | null {
   return getFlowTarget(start.id, project.edges);
 }
 
-const PREVIEW_BLOCK_TYPES = new Set(['VideoBlock', 'ImageBlock', 'TextBlock', 'HotspotBlock']);
+const PREVIEW_BLOCK_TYPES = new Set([
+  'VideoBlock',
+  'ImageBlock',
+  'TextBlock',
+  'HotspotBlock',
+  'MediaToggleBlock',
+]);
 
 /** 编辑器「从当前预览」：将右键节点解析为可播放的起点（子块 → 所属 Context） */
 export function resolvePreviewStartNodeId(project: FmvProject, nodeId: string): string | null {
@@ -81,12 +88,35 @@ export function getNodeById(project: FmvProject, id: string | null): FmvProjectN
   return project.nodes.find((n) => n.id === id) ?? null;
 }
 
+function contextBlocksFromNodeData(node: FmvProjectNode): FmvProjectNode[] {
+  const embedded = (node.data as { blocks?: ContextEmbeddedBlock[] }).blocks;
+  if (!embedded?.length) return [];
+  return embedded.map(
+    (block) =>
+      ({
+        id: block.id,
+        type: block.type,
+        position: { x: 0, y: 0 },
+        data: block.data,
+      }) as FmvProjectNode,
+  );
+}
+
 export function buildContextNode(
   project: FmvProject,
   node: FmvProjectNode,
   embeddedBlocks?: ContextEmbeddedBlock[],
 ): RuntimeContextNode {
   let blocks = getBlocksForContext(node.id, project.nodes, project.edges);
+  const fromNodeData = contextBlocksFromNodeData(node);
+  if (blocks.length === 0) {
+    blocks = fromNodeData;
+  } else if (fromNodeData.length) {
+    const ids = new Set(blocks.map((b) => b.id));
+    for (const block of fromNodeData) {
+      if (!ids.has(block.id)) blocks.push(block);
+    }
+  }
   if (blocks.length === 0 && embeddedBlocks?.length) {
     blocks = embeddedBlocks.map(
       (block) =>
@@ -105,6 +135,7 @@ export function buildContextNode(
       imageBlocks: blocks.filter((b) => b.type === 'ImageBlock'),
       textBlocks: blocks.filter((b) => b.type === 'TextBlock'),
       hotspotBlocks: blocks.filter((b) => b.type === 'HotspotBlock'),
+      mediaToggleBlocks: blocks.filter((b) => b.type === 'MediaToggleBlock'),
     },
   };
 }
@@ -126,6 +157,23 @@ export function getMainVideo(node: FmvProjectNode): string {
 
 export function getIdleVideo(node: FmvProjectNode): string {
   return (node.data as { idleLoopVideo?: string }).idleLoopVideo ?? '';
+}
+
+export function getIdleLoopMode(node: FmvProjectNode): IdleLoopMode {
+  if (node.type !== 'VideoContext') return 'loop';
+  return (node.data as { idleLoopMode?: IdleLoopMode }).idleLoopMode ?? 'loop';
+}
+
+/** idle 微动视频是否循环；lastFrame 模式下播一次后停在最后一帧 */
+export function isIdleVideoLooping(node: FmvProjectNode): boolean {
+  return getIdleLoopMode(node) !== 'lastFrame';
+}
+
+/** 未配置微动视频时，lastFrame 表示主视频播完后停在最后一帧再出选项/热区 */
+export function shouldHoldMainVideoLastFrame(node: FmvProjectNode): boolean {
+  if (node.type !== 'VideoContext') return false;
+  if (hasIdleLoop(node)) return false;
+  return getIdleLoopMode(node) === 'lastFrame';
 }
 
 export function isLoopingMain(node: FmvProjectNode): boolean {
@@ -216,6 +264,34 @@ export function canShowInteractiveBlock(
     return false;
   }
   return true;
+}
+
+export function canShowMediaToggleBlock(
+  block: FmvProjectNode,
+  variables?: Map<string, number>,
+): boolean {
+  if (block.type !== 'MediaToggleBlock') return false;
+  if (variables && !satisfiesVariableConditions(getBlockVariableConditions(block), variables)) {
+    return false;
+  }
+  return true;
+}
+
+export function hasMediaToggleMedia(block: FmvProjectNode): boolean {
+  if (block.type !== 'MediaToggleBlock') return false;
+  return Boolean((block.data as { mediaPath?: string }).mediaPath?.trim());
+}
+
+export function filterMediaToggleBlocks(
+  blocks: FmvProjectNode[],
+  ctx: ShowTimingContext,
+  variables?: Map<string, number>,
+): FmvProjectNode[] {
+  return blocks.filter((b) => {
+    if (!canShowMediaToggleBlock(b, variables)) return false;
+    const timing = (b.data as { showTiming?: ShowTiming }).showTiming ?? 'onIdle';
+    return matchesShowTiming(timing, ctx);
+  });
 }
 
 /** @deprecated use canShowInteractiveBlock */

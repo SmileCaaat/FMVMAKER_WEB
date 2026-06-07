@@ -4,13 +4,11 @@ cd "$(dirname "$0")"
 
 echo ""
 echo "  正在启动播放器…"
-echo "  浏览器将打开 http://127.0.0.1:8080"
 echo "  按 Ctrl+C 可结束"
 echo ""
 
-URL="http://127.0.0.1:8080"
 PORT=8080
-
+MAX_PORT=8099
 PYTHON_BIN=""
 
 if command -v python3 >/dev/null 2>&1; then
@@ -29,6 +27,27 @@ else
   read -r -p "按回车键退出…"
   exit 1
 fi
+
+pick_port() {
+  while [ "$PORT" -le "$MAX_PORT" ]; do
+    if "$PYTHON_BIN" -c "import socket; s=socket.socket(); s.bind(('127.0.0.1', $PORT)); s.close()" 2>/dev/null; then
+      return 0
+    fi
+    PORT=$((PORT + 1))
+  done
+  return 1
+}
+
+if ! pick_port; then
+  echo "  无法启动本地服务（已尝试端口 8080–${MAX_PORT}）。"
+  echo "  请关闭之前启动的播放器窗口，或结束占用端口的程序。"
+  read -r -p "按回车键退出…"
+  exit 1
+fi
+
+URL="http://127.0.0.1:${PORT}"
+echo "  浏览器将打开 ${URL}"
+echo ""
 
 if command -v xdg-open >/dev/null 2>&1; then
   xdg-open "$URL" >/dev/null 2>&1 &
