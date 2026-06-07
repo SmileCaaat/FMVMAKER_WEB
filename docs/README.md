@@ -14,6 +14,7 @@
 | [JSON 规范](./JSON规范.md) | `project.fmvmaker.json` 结构、variables、转场、导入校验 |
 | [播放器逻辑](./播放器逻辑.md) | 视频播放、转场、变量、分支与终态页 |
 | [技术架构](./技术架构.md) | 源码目录、模块职责、数据流 |
+| [LINUX 快速开始](./LINUX快速开始.md) | **ARM64 Linux 一键启动**（`linux` 分支、`./启动.sh`） |
 | [ARM64 Linux 部署说明](./ARM64-Linux部署说明.md) | ARM64 Linux 环境、浏览器、部署与注意事项 |
 | [项目打包](./项目打包.md) | 导出独立 ZIP 播放器，无需 Node.js 运行 |
 | [观众页部署](./观众页部署.md) | CloudBase 静态托管、公网观众链接 |

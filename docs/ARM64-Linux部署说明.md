@@ -29,10 +29,14 @@
 - 无 Electron、无原生 Node 扩展、无 `.bat` / PowerShell 调用
 - 依赖均为跨平台 npm 包；Vite 使用的 esbuild 已包含 `@esbuild/linux-arm64` 可选包
 
-**Windows 专用文件**（在 Linux 上可忽略）：
+**平台启动脚本：**
 
-- `启动.bat` — 仅 Windows 编辑器一键启动
-- 打包 ZIP 内含 **`启动播放器.sh`**（Linux / macOS 通用逻辑，需本机 **Python 3**）
+| 文件 | 平台 |
+|------|------|
+| `启动.bat` | Windows 编辑器一键启动 |
+| `启动.sh` | **Linux / macOS 编辑器**（`linux` 分支；ARM64 自动下载 Node） |
+| `启动播放器.sh` | 打包 ZIP 课堂播放（需 **Python 3**） |
+| `启动播放器.command` | macOS 打包播放（Linux 请用 `.sh`） |
 
 ---
 
@@ -47,7 +51,20 @@
 - Node.js **20.x LTS** 或 **22.x**（ARM64 构建）
 - 推荐浏览器：**Google Chrome**、**Chromium** 或 **Microsoft Edge**（Linux 桌面版）
 
-**步骤：**
+**推荐（一键）：**
+
+```bash
+git clone https://github.com/SmileCaaat/FMVMAKER_WEB.git
+cd FMVMAKER_WEB
+git checkout linux
+
+chmod +x 启动.sh
+./启动.sh
+```
+
+`启动.sh` 会检测 **linux-arm64**，无 Node 时自动下载便携版到 `tools/node/`，并执行 `npm ci` 安装依赖后启动 `http://localhost:5173`。详见 [LINUX快速开始.md](./LINUX快速开始.md)。
+
+**手动步骤（等价）：**
 
 ```bash
 cd /path/to/FMVMAKER_WEB

@@ -43,6 +43,18 @@
 
 双击 [`启动.bat`](./启动.bat) — 无 Node 时自动下载到 `tools/node/`，并自动安装 `node_modules`，然后启动开发服务器。
 
+### 方式一（Linux / ARM64）
+
+```bash
+git clone https://github.com/SmileCaaat/FMVMAKER_WEB.git
+cd FMVMAKER_WEB
+git checkout linux
+chmod +x 启动.sh
+./启动.sh
+```
+
+无 Node 时会自动下载 **linux-arm64**（或 x64）便携版到 `tools/node/`，并 `npm ci` 后启动。详见 [LINUX 快速开始](./docs/LINUX快速开始.md)。
+
 ### 方式二：命令行
 
 ```bash
