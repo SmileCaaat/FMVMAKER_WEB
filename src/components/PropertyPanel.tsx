@@ -473,9 +473,12 @@ function VideoForm({ node, update }: { node: Node; update: (d: Record<string, un
     video?: string;
     idleLoopVideo?: string;
     isLooping?: boolean;
+    advanceMode?: string;
+    autoAdvanceSeconds?: number;
     nextNodeId?: string;
     variableEffects?: import('../types/project').VariableEffect[];
   };
+  const showAutoSeconds = d.advanceMode === 'clickOrAuto';
   return (
     <>
       <Field label="title">
@@ -490,6 +493,27 @@ function VideoForm({ node, update }: { node: Node; update: (d: Record<string, un
       <Field label="isLooping">
         <input type="checkbox" checked={!!d.isLooping} onChange={(e) => update({ isLooping: e.target.checked })} />
       </Field>
+      <Field label="advanceMode">
+        <select value={d.advanceMode ?? 'auto'} onChange={(e) => update({ advanceMode: e.target.value })}>
+          <option value="auto">auto — 播完自动跳转</option>
+          <option value="click">click — 停在最后一帧，点击跳转</option>
+          <option value="clickOrAuto">clickOrAuto — 可点击或等待后跳转</option>
+        </select>
+      </Field>
+      {showAutoSeconds && (
+        <Field label="autoAdvanceSeconds">
+          <input
+            type="number"
+            min={0.1}
+            step={0.5}
+            value={d.autoAdvanceSeconds ?? 3}
+            onChange={(e) => update({ autoAdvanceSeconds: parseFloat(e.target.value) || 3 })}
+          />
+        </Field>
+      )}
+      <p className="hint">
+        click：视频结束后停在最后一帧，点击画面继续；clickOrAuto：结束后可点击，或在下方秒数后自动跳转。播放中点击可跳过。
+      </p>
       <Field label="nextNodeId">
         <NodeIdSelect value={d.nextNodeId ?? ''} onChange={(v) => update({ nextNodeId: v })} excludeId={node.id} />
       </Field>

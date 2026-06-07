@@ -1,7 +1,29 @@
 import JSZip from 'jszip';
 import type { FmvProject } from '../types/project';
 import { PROJECT_FILE } from '../types/project';
+import {
+  analyzePackAssets,
+  collectReferencedAssetPaths,
+  filterAssetFilesByReference,
+  type PackAssetAnalysis,
+} from './assetReferences';
 import { collectAllAssetFiles, type ProjectDirHandle } from './fileSystem';
+
+export type { PackAssetAnalysis };
+export { analyzePackAssets };
+
+export interface PackProjectOptions {
+  /** 默认 true：只打入项目 JSON 中引用的 Assets 文件 */
+  onlyReferenced?: boolean;
+}
+
+export interface PackProjectResult {
+  blob: Blob;
+  filename: string;
+  assetCount: number;
+  skippedAssetCount: number;
+  savedBytes: number;
+}
 
 const TEMPLATE_FILES = ['player.js', 'player.css'] as const;
 
@@ -189,7 +211,8 @@ async function loadLauncherFile(name: string): Promise<string> {
 export async function packProjectToZip(
   project: FmvProject,
   dirHandle: ProjectDirHandle,
-): Promise<{ blob: Blob; filename: string }> {
+  options: PackProjectOptions = {},
+): Promise<PackProjectResult> {
   for (const name of TEMPLATE_FILES) {
     await loadTemplateFile(name);
   }
@@ -222,14 +245,26 @@ export async function packProjectToZip(
     zip.file(name, content);
   }
 
-  const assetFiles = await collectAllAssetFiles(dirHandle);
+  const allAssetFiles = await collectAllAssetFiles(dirHandle);
+  const analysis = analyzePackAssets(project, allAssetFiles);
+  const onlyReferenced = options.onlyReferenced !== false;
+  const assetFiles = onlyReferenced
+    ? filterAssetFilesByReference(allAssetFiles, collectReferencedAssetPaths(project))
+    : allAssetFiles;
+
   for (const [path, file] of assetFiles) {
     zip.file(path, file);
   }
 
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   const filename = `${sanitizeFilename(project.projectName)}.fmvmaker.zip`;
-  return { blob, filename };
+  return {
+    blob,
+    filename,
+    assetCount: assetFiles.size,
+    skippedAssetCount: onlyReferenced ? analysis.unreferenced.length : 0,
+    savedBytes: onlyReferenced ? analysis.unreferencedBytes : 0,
+  };
 }
 
 export function downloadPackBlob(blob: Blob, filename: string): void {

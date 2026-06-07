@@ -25,6 +25,7 @@ import {
   isValidConnection,
 } from '../lib/connectionRules';
 import { getTargetNodes, nodeHasConnections } from '../lib/graphCommands';
+import { canPreviewFromNode } from '../lib/runtimeEngine';
 import { canRenameNode } from '../lib/nodeRename';
 import { getNodeColor, NEW_NODE_DROP_OFFSET } from '../lib/nodeColors';
 import { useFlowEditorKeyboard } from '../hooks/useFlowEditorKeyboard';
@@ -95,6 +96,8 @@ export default function FlowEditor() {
   const alignSelectedTop = useProjectStore((s) => s.alignSelectedTop);
   const beginNodeRename = useProjectStore((s) => s.beginNodeRename);
   const setPasteAnchor = useProjectStore((s) => s.setPasteAnchor);
+  const getProjectJson = useProjectStore((s) => s.getProjectJson);
+  const startPreviewFromNode = useProjectStore((s) => s.startPreviewFromNode);
   const clipboard = useProjectStore((s) => s.clipboard);
   const pastLength = useProjectStore((s) => s.past.length);
   const futureLength = useProjectStore((s) => s.future.length);
@@ -334,6 +337,12 @@ export default function FlowEditor() {
         disabled: !renameTarget || !canRenameNode(renameTarget.type as FmvNodeType, renameTarget.data as Record<string, unknown>),
         onClick: () => beginNodeRename(primaryId),
       });
+      items.push({
+        id: 'preview-from-here',
+        label: '从当前预览',
+        onClick: () => startPreviewFromNode(primaryId),
+        disabled: !canPreviewFromNode(getProjectJson(), primaryId),
+      });
       items.push({ id: 'sep1', label: '', separator: true, onClick: () => {} });
     }
 
@@ -414,6 +423,8 @@ export default function FlowEditor() {
     addCommentAroundSelection,
     alignSelectedTop,
     beginNodeRename,
+    getProjectJson,
+    startPreviewFromNode,
   ]);
 
   return (

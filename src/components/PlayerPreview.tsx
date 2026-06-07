@@ -63,8 +63,11 @@ import {
 import {
   getImageAdvanceMode,
   getImageAutoAdvanceMs,
+  getMediaAutoAdvanceMs,
+  getVideoAdvanceMode,
   imageAdvanceOnAuto,
   imageAdvanceOnClick,
+  videoShouldAutoAdvanceOnEnded,
 } from '../lib/imagePageRuntime';
 import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStageMedia';
 import { EMPTY_STAGE_MEDIA, hasVisibleStageMedia } from '../lib/stageMediaRuntime';
@@ -173,6 +176,7 @@ export default function PlayerPreview() {
   const [inventory, setInventory] = useState<Set<string>>(new Set());
   const [ownedItems, setOwnedItems] = useState<Map<string, InventoryItem & { wasUsed?: boolean }>>(new Map());
   const [status, setStatus] = useState('');
+  const [videoPostEnd, setVideoPostEnd] = useState(false);
   const [jumpTarget, setJumpTarget] = useState('');
   const [showLayoutGuides, setShowLayoutGuides] = useState(true);
   const [layoutImageUrls, setLayoutImageUrls] = useState<Record<string, string>>({});
@@ -358,12 +362,18 @@ export default function PlayerPreview() {
     !imagePageInteractive &&
     imageAdvanceOnClick(getImageAdvanceMode(currentNode));
 
+  const videoClickAdvance =
+    !layoutEditMode &&
+    currentNode?.type === 'Video' &&
+    hasCurrentImageMedia &&
+    imageAdvanceOnClick(getVideoAdvanceMode(currentNode));
+
   const analyticsClickAdvance =
     !layoutEditMode &&
     currentNode?.type === 'LiveAnalytics' &&
     ((currentNode.data as LiveAnalyticsNodeData).advanceMode ?? 'click') === 'click';
 
-  const stageClickAdvance = imageClickAdvance || analyticsClickAdvance;
+  const stageClickAdvance = imageClickAdvance || videoClickAdvance || analyticsClickAdvance;
 
   const revokeUrls = useCallback(() => {
     stopActiveAudios(activeAudios.current);
@@ -541,6 +551,7 @@ export default function PlayerPreview() {
         setCurrentNodeId(nodeId);
         setPhase('main');
         setEndChoicesRevealed(false);
+        setVideoPostEnd(false);
         await syncNodeAudio(node, { phase: 'main', showChoices: false });
         const next = resolveNextAfterVideo(project, node);
         if (next) await playNode(next);
@@ -550,6 +561,7 @@ export default function PlayerPreview() {
       setCurrentNodeId(nodeId);
       setPhase('main');
       setEndChoicesRevealed(false);
+      setVideoPostEnd(false);
       setStatus(`播放: ${(node.data as { title?: string }).title ?? node.type}`);
 
       await applyStageForNode(node, fromNode, 'main');
@@ -641,6 +653,18 @@ export default function PlayerPreview() {
     };
   }, [currentNode, project, variablesTick]);
 
+  const advanceFromVideo = useCallback(async () => {
+    setVideoPostEnd(false);
+    const node = getNodeById(project, currentNodeId);
+    if (!node || node.type !== 'Video') return;
+    const next = resolveNextAfterVideo(project, node);
+    if (next) {
+      await playNode(next);
+    } else {
+      setStatus('播放结束');
+    }
+  }, [project, currentNodeId, playNode]);
+
   const advanceFromImage = useCallback(async () => {
     if (imageAdvanceLock.current) return;
     imageAdvanceLock.current = true;
@@ -675,6 +699,18 @@ export default function PlayerPreview() {
 
   const advanceFromImageRef = useRef(advanceFromImage);
   advanceFromImageRef.current = advanceFromImage;
+  const advanceFromVideoRef = useRef(advanceFromVideo);
+  advanceFromVideoRef.current = advanceFromVideo;
+
+  useEffect(() => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || node.type !== 'Video' || !videoPostEnd) return;
+    if (getVideoAdvanceMode(node) !== 'clickOrAuto') return;
+    const timer = window.setTimeout(() => {
+      void advanceFromVideoRef.current();
+    }, getMediaAutoAdvanceMs(node));
+    return () => window.clearTimeout(timer);
+  }, [project, currentNodeId, videoPostEnd]);
 
   useEffect(() => {
     const node = getNodeById(project, currentNodeId);
@@ -704,16 +740,25 @@ export default function PlayerPreview() {
     let cancelled = false;
     variablesRef.current = createInitialVariables(project);
     bumpVariables();
-    const entry = resolveEntryNodeId(project);
+    const previewStartId = useProjectStore.getState().previewStartNodeId;
+    const startId = previewStartId ?? resolveEntryNodeId(project);
 
     void (async () => {
       try {
         if (cancelled) return;
-        if (!entry) {
+        if (!startId) {
           setStatus('无法找到入口节点：请从 Start 连到第一个播放节点');
           return;
         }
-        await playNode(entry);
+        if (previewStartId) {
+          const startNode = getNodeById(project, previewStartId);
+          const label =
+            (startNode?.data as { title?: string })?.title?.trim() ||
+            startNode?.type ||
+            previewStartId;
+          setStatus(`从节点预览: ${label}`);
+        }
+        await playNode(startId);
       } catch (error) {
         if (!cancelled) {
           setStatus(`预览启动失败：${(error as Error).message}`);
@@ -761,6 +806,11 @@ export default function PlayerPreview() {
       const endTiming = buildShowTimingContext(node, currentPhase, true, project, embedded);
       await updateOverlays(node, endTiming);
       await syncNodeAudio(node, endTiming);
+      return;
+    }
+
+    if (node.type === 'Video' && !videoShouldAutoAdvanceOnEnded(node)) {
+      setVideoPostEnd(true);
       return;
     }
 
@@ -1076,6 +1126,7 @@ export default function PlayerPreview() {
           stageClickAdvance
             ? () => {
                 if (imageClickAdvance) void advanceFromImage();
+                else if (videoClickAdvance) void advanceFromVideo();
                 else void advanceFromAnalytics();
               }
             : undefined
@@ -1086,6 +1137,7 @@ export default function PlayerPreview() {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
                   if (imageClickAdvance) void advanceFromImage();
+                  else if (videoClickAdvance) void advanceFromVideo();
                   else void advanceFromAnalytics();
                 }
               }

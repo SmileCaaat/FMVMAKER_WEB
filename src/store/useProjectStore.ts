@@ -1,6 +1,7 @@
 import type { Edge, Node } from '@xyflow/react';
 import { create } from 'zustand';
 import {
+  collectAllAssetFiles,
   createNewProjectOnDisk,
   downloadProjectJson,
   openProjectDirectory,
@@ -8,7 +9,9 @@ import {
   saveProjectToDirectory,
   scanProjectAssets,
 } from '../lib/fileSystem';
-import { downloadPackBlob, packProjectToZip } from '../lib/projectPackager';
+import { analyzePackAssets, formatPackBytes, type PackAssetAnalysis } from '../lib/assetReferences';
+import { downloadPackBlob, packProjectToZip, type PackProjectOptions } from '../lib/projectPackager';
+import { resolvePreviewStartNodeId } from '../lib/runtimeEngine';
 import { flowToProject, projectToFlow } from '../lib/projectSync';
 import { parseProjectJson, pickProjectJsonFile } from '../lib/projectImport';
 import type { ClipboardPayload, GraphSnapshot } from '../lib/graphCommands';
@@ -122,8 +125,12 @@ interface ProjectState {
   contextBlockClipboard: ContextEmbeddedBlock | null;
   pasteAnchor: { x: number; y: number } | null;
   layoutEditSession: LayoutEditSession | null;
+  /** 非空时预览从该节点播放，而非从 Start 入口 */
+  previewStartNodeId: string | null;
 
   setMode: (mode: AppMode) => void;
+  startPreview: () => void;
+  startPreviewFromNode: (nodeId: string) => void;
   setStatus: (msg: string) => void;
   loadProjectState: (
     handle: import('../lib/fileSystem').ProjectDirHandle,
@@ -199,7 +206,8 @@ interface ProjectState {
   saveProject: () => Promise<void>;
   /** 静默自动保存：需已关联目录，不弹出文件夹选择 */
   autoSaveProject: () => Promise<boolean>;
-  packProject: () => Promise<void>;
+  previewPackAssets: () => Promise<PackAssetAnalysis | null>;
+  packProject: (options?: PackProjectOptions) => Promise<void>;
   exportProject: () => void;
   importProjectFromJson: () => Promise<void>;
 }
@@ -342,8 +350,31 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   contextBlockClipboard: null,
   pasteAnchor: null,
   layoutEditSession: null,
+  previewStartNodeId: null,
 
-  setMode: (mode) => set({ mode }),
+  setMode: (mode) =>
+    set({
+      mode,
+      ...(mode === 'editor' ? { previewStartNodeId: null } : {}),
+    }),
+
+  startPreview: () => {
+    get().cancelLayoutEditSession();
+    set({ previewStartNodeId: null, mode: 'player' });
+  },
+
+  startPreviewFromNode: (nodeId: string) => {
+    get().cancelLayoutEditSession();
+    const project = get().getProjectJson();
+    const resolved = resolvePreviewStartNodeId(project, nodeId);
+    if (!resolved) {
+      set({
+        statusMessage: '无法从该节点预览（注释节点、未连接的子块，或 Start 未连到播放节点）',
+      });
+      return;
+    }
+    set({ previewStartNodeId: resolved, mode: 'player' });
+  },
   setStatus: (statusMessage) => set({ statusMessage }),
 
   commitHistory: () => {
@@ -1192,7 +1223,23 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     return ok;
   },
 
-  packProject: async () => {
+  previewPackAssets: async () => {
+    const { dirHandle, getProjectJson } = get();
+    if (!dirHandle) {
+      set({ statusMessage: '请先新建/打开/保存项目以关联本地目录，打包需要读取 Assets 中的媒体文件' });
+      return null;
+    }
+    try {
+      const project = getProjectJson();
+      const diskFiles = await collectAllAssetFiles(dirHandle);
+      return analyzePackAssets(project, diskFiles);
+    } catch (error) {
+      set({ statusMessage: `资源检查失败: ${(error as Error).message}` });
+      return null;
+    }
+  },
+
+  packProject: async (options?: PackProjectOptions) => {
     const { dirHandle, getProjectJson } = get();
     if (!dirHandle) {
       set({ statusMessage: '请先新建/打开/保存项目以关联本地目录，打包需要读取 Assets 中的媒体文件' });
@@ -1201,11 +1248,15 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
     try {
       const project = getProjectJson();
-      const { blob, filename } = await packProjectToZip(project, dirHandle);
-      downloadPackBlob(blob, filename);
-      set({
-        statusMessage: `已打包下载 ${filename}。解压后双击 index.html 即可播放`,
-      });
+      const result = await packProjectToZip(project, dirHandle, options);
+      downloadPackBlob(result.blob, result.filename);
+      let statusMessage = `已打包下载 ${result.filename}`;
+      if (result.skippedAssetCount > 0) {
+        statusMessage += `（打入 ${result.assetCount} 个资源，跳过 ${result.skippedAssetCount} 个未引用，约节省 ${formatPackBytes(result.savedBytes)}）`;
+      } else {
+        statusMessage += `（${result.assetCount} 个资源）`;
+      }
+      set({ statusMessage });
     } catch (error) {
       set({ statusMessage: `打包失败: ${(error as Error).message}` });
     }

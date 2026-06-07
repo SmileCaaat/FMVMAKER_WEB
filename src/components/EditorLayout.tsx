@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useEditorAutoSave } from '../hooks/useEditorAutoSave';
+import type { PackAssetAnalysis } from '../lib/assetReferences';
 import { isFileSystemAccessSupported } from '../lib/fileSystem';
 import { useProjectStore } from '../store/useProjectStore';
 import FlowEditor from './FlowEditor';
 import AssetBrowser from './AssetBrowser';
+import PackAssetCheckDialog from './PackAssetCheckDialog';
 import ProjectNameDialog from './ProjectNameDialog';
 import LiveSessionConfigDialog from './LiveSessionConfigDialog';
 import PropertyPanel from './PropertyPanel';
@@ -16,19 +18,21 @@ export default function EditorLayout() {
   const saveProject = useProjectStore((s) => s.saveProject);
   const exportProject = useProjectStore((s) => s.exportProject);
   const importProjectFromJson = useProjectStore((s) => s.importProjectFromJson);
+  const previewPackAssets = useProjectStore((s) => s.previewPackAssets);
   const packProject = useProjectStore((s) => s.packProject);
   const createProject = useProjectStore((s) => s.createProject);
   const openProjectFromDisk = useProjectStore((s) => s.openProjectFromDisk);
   const refreshAssets = useProjectStore((s) => s.refreshAssets);
   const resetToUntitled = useProjectStore((s) => s.resetToUntitled);
   const cancelLayoutEditSession = useProjectStore((s) => s.cancelLayoutEditSession);
-  const setMode = useProjectStore((s) => s.setMode);
+  const startPreview = useProjectStore((s) => s.startPreview);
   const setStatus = useProjectStore((s) => s.setStatus);
   const liveSession = useProjectStore((s) => s.liveSession);
   const updateLiveSessionSettings = useProjectStore((s) => s.updateLiveSessionSettings);
 
   const [showNewDialog, setShowNewDialog] = useState(false);
   const [showLiveConfig, setShowLiveConfig] = useState(false);
+  const [packAnalysis, setPackAnalysis] = useState<PackAssetAnalysis | null>(null);
   const fsSupported = isFileSystemAccessSupported();
 
   useEditorAutoSave();
@@ -66,11 +70,10 @@ export default function EditorLayout() {
   const handleRefreshAssets = () => runFsAction(refreshAssets);
 
   const handleStartPreview = () => {
-    cancelLayoutEditSession();
     if (!dirHandle) {
       setStatus('已进入预览（未关联本地目录，无法加载 Assets 媒体）');
     }
-    setMode('player');
+    startPreview();
   };
 
   const handleResetUntitled = () => {
@@ -127,7 +130,17 @@ export default function EditorLayout() {
           <button type="button" className="btn btn-sm" onClick={() => exportProject()}>
             导出 JSON
           </button>
-          <button type="button" className="btn btn-sm" onClick={() => runFsAction(packProject)} disabled={!dirHandle}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              runFsAction(async () => {
+                const analysis = await previewPackAssets();
+                if (analysis) setPackAnalysis(analysis);
+              })
+            }
+            disabled={!dirHandle}
+          >
             打包项目
           </button>
           <button type="button" className="btn btn-primary" onClick={handleStartPreview}>
@@ -155,6 +168,17 @@ export default function EditorLayout() {
             setShowLiveConfig(false);
           }}
           onCancel={() => setShowLiveConfig(false)}
+        />
+      )}
+
+      {packAnalysis && (
+        <PackAssetCheckDialog
+          analysis={packAnalysis}
+          onCancel={() => setPackAnalysis(null)}
+          onConfirm={(onlyReferenced) => {
+            setPackAnalysis(null);
+            void runFsAction(() => packProject({ onlyReferenced }));
+          }}
         />
       )}
 

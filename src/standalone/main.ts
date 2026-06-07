@@ -19,8 +19,11 @@ import { isFlowContextType, isImagePageNodeType } from '../lib/contextNodeTypes'
 import {
   getImageAdvanceMode,
   getImageAutoAdvanceMs,
+  getMediaAutoAdvanceMs,
+  getVideoAdvanceMode,
   imageAdvanceOnAuto,
   imageAdvanceOnClick,
+  videoShouldAutoAdvanceOnEnded,
 } from '../lib/imagePageRuntime';
 import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStageMedia';
 import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLayout';
@@ -735,6 +738,38 @@ class StandalonePlayer {
     }
   }
 
+  private setupVideoAdvance(node: FmvProjectNode) {
+    this.clearImageAdvance();
+    if (node.type !== 'Video') return;
+    const mode = getVideoAdvanceMode(node);
+    if (imageAdvanceOnClick(mode)) {
+      this.stageEl.classList.add('player-stage-clickable');
+      this.stageClickHandler = () => void this.advanceFromVideo();
+      this.stageEl.addEventListener('click', this.stageClickHandler);
+    }
+  }
+
+  private async advanceFromVideo() {
+    const node = getNodeById(this.project, this.currentNodeId);
+    if (!node || node.type !== 'Video') return;
+    this.clearImageAdvance();
+    const next = resolveNextAfterVideo(this.project, node);
+    if (next) {
+      await this.playNode(next);
+    } else {
+      this.setStatus('播放结束');
+    }
+  }
+
+  private scheduleVideoPostEndAdvance(node: FmvProjectNode) {
+    if (node.type !== 'Video' || getVideoAdvanceMode(node) !== 'clickOrAuto') return;
+    if (this.imageAdvanceTimer !== null) return;
+    this.imageAdvanceTimer = window.setTimeout(() => {
+      this.imageAdvanceTimer = null;
+      void this.advanceFromVideo();
+    }, getMediaAutoAdvanceMs(node));
+  }
+
   private async playNode(nodeId: string | null) {
     if (!nodeId) {
       this.setStatus('无法找到入口节点');
@@ -825,6 +860,9 @@ class StandalonePlayer {
     const videoTiming = buildShowTimingContext(node, 'main', false, this.project);
     this.renderOverlays(node, videoTiming);
     await this.syncNodeAudio(node, videoTiming);
+    if (node.type === 'Video') {
+      this.setupVideoAdvance(node);
+    }
     this.teacherPanel?.syncNavState();
     this.liveApi.emit();
   }
@@ -867,6 +905,11 @@ class StandalonePlayer {
       const endTiming = buildShowTimingContext(node, this.phase, true, this.project);
       this.renderOverlays(node, endTiming);
       await this.syncNodeAudio(node, endTiming);
+      return;
+    }
+
+    if (node.type === 'Video' && !videoShouldAutoAdvanceOnEnded(node)) {
+      this.scheduleVideoPostEndAdvance(node);
       return;
     }
 

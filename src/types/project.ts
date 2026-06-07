@@ -161,6 +161,10 @@ export interface VideoNodeData extends BaseNodeData, NodeTransitionOverride {
   video?: string;
   idleLoopVideo?: string;
   isLooping?: boolean;
+  /** 播放结束后如何进入下一节点，默认 auto（与旧项目一致） */
+  advanceMode?: ImageAdvanceMode;
+  /** clickOrAuto 时，停在最后一帧后的自动跳转等待秒数 */
+  autoAdvanceSeconds?: number;
   nextNodeId?: string;
   givingItem?: string;
   neededItem?: string;

@@ -186,6 +186,47 @@ textarea {
   margin-top: 20px;
 }
 
+.modal-card.pack-asset-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.pack-asset-list {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pack-asset-list li {
+  word-break: break-all;
+}
+
+.pack-asset-list--missing {
+  border-color: #f59e0b66;
+}
+
+.pack-asset-warning {
+  margin-top: 12px;
+}
+
+.pack-asset-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pack-asset-option input {
+  margin-top: 3px;
+}
+
 .status-bar {
   padding: 6px 16px;
   background: #1e293b;

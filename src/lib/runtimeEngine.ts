@@ -49,6 +49,33 @@ export function resolveEntryNodeId(project: FmvProject): string | null {
   return getFlowTarget(start.id, project.edges);
 }
 
+const PREVIEW_BLOCK_TYPES = new Set(['VideoBlock', 'ImageBlock', 'TextBlock', 'HotspotBlock']);
+
+/** 编辑器「从当前预览」：将右键节点解析为可播放的起点（子块 → 所属 Context） */
+export function resolvePreviewStartNodeId(project: FmvProject, nodeId: string): string | null {
+  const node = getNodeById(project, nodeId);
+  if (!node) return null;
+  if (node.type === 'Comment') return null;
+
+  if (node.type === 'Start') {
+    return resolveEntryNodeId(project);
+  }
+
+  if (PREVIEW_BLOCK_TYPES.has(node.type)) {
+    const parentEdge = project.edges.find((e) => e.source === nodeId && e.targetHandle === 'block-in');
+    if (!parentEdge) return null;
+    const parent = getNodeById(project, parentEdge.target);
+    if (!parent || !isFlowContextType(parent.type)) return null;
+    return parent.id;
+  }
+
+  return nodeId;
+}
+
+export function canPreviewFromNode(project: FmvProject, nodeId: string): boolean {
+  return resolvePreviewStartNodeId(project, nodeId) !== null;
+}
+
 export function getNodeById(project: FmvProject, id: string | null): FmvProjectNode | null {
   if (!id) return null;
   return project.nodes.find((n) => n.id === id) ?? null;
