@@ -299,7 +299,7 @@ export function watchLiveDanmaku(
   };
 
   refresh();
-  const interval = window.setInterval(refresh, 2000);
+  const interval = window.setInterval(refresh, 5000);
 
   void (async () => {
     try {
