@@ -114,7 +114,7 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
       {live.active &&
         stageEl &&
         createPortal(
-          <DanmakuOverlay items={live.danmaku} settings={liveSettings} />,
+          <DanmakuOverlay feed={live.danmakuFeed} settings={liveSettings} />,
           stageEl,
         )}
       {currentNode?.type === 'LiveAnalytics' &&

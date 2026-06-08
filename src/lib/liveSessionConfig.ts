@@ -93,3 +93,31 @@ export function danmakuMaxVisible(density: DanmakuDensityPreset): number {
       return 18;
   }
 }
+
+/** 观众端前 N 次弹幕不限频（进入房间后累计） */
+export const AUDIENCE_DANMAKU_FREE_SENDS = 2;
+
+/** 观众端高频发送时的最小间隔（毫秒） */
+export const AUDIENCE_DANMAKU_MIN_INTERVAL_MS = 5000;
+
+/** 若处于冷却中，返回带倒计时的提示文案；否则返回 null */
+export function audienceDanmakuCooldownHint(
+  sendCount: number,
+  lastSentAt: number | null,
+  now = Date.now(),
+): string | null {
+  if (sendCount < AUDIENCE_DANMAKU_FREE_SENDS) return null;
+  if (lastSentAt == null) return null;
+  const remaining = AUDIENCE_DANMAKU_MIN_INTERVAL_MS - (now - lastSentAt);
+  if (remaining <= 0) return null;
+  const sec = Math.ceil(remaining / 1000);
+  return `发送太频繁，请 ${sec} 秒后再发`;
+}
+
+export function audienceDanmakuSendAllowed(
+  sendCount: number,
+  lastSentAt: number | null,
+  now = Date.now(),
+): boolean {
+  return audienceDanmakuCooldownHint(sendCount, lastSentAt, now) === null;
+}

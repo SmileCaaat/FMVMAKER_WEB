@@ -14,7 +14,8 @@ import { buildAudienceJoinUrl, buildAudienceJoinUrlLocal } from '../lib/audience
 import {
   buildLiveQuestionId,
   countVotesByChoice,
-  danmakuDocKey,
+  isDanmakuKnown,
+  registerDanmakuKnown,
   type LiveChoiceOption,
   type LiveDanmakuDoc,
   type LiveVoteDoc,
@@ -51,6 +52,7 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
   const [localJoinUrl, setLocalJoinUrl] = useState<string | null>(null);
   const [votes, setVotes] = useState<LiveVoteDoc[]>([]);
   const [danmaku, setDanmaku] = useState<LiveDanmakuDoc[]>([]);
+  const [danmakuFeed, setDanmakuFeed] = useState<LiveDanmakuDoc[]>([]);
   const [questionId, setQuestionId] = useState<string | null>(null);
   const [currentChoices, setCurrentChoices] = useState<LiveChoiceOption[]>([]);
   const [voteRounds, setVoteRounds] = useState<LiveVoteRoundSnapshot[]>([]);
@@ -94,6 +96,8 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
       setJoinUrl(buildAudienceJoinUrl(id));
       setLocalJoinUrl(buildAudienceJoinUrlLocal(id));
       setActive(true);
+      setDanmaku([]);
+      setDanmakuFeed([]);
       setVoteRounds([]);
       setPresenceUserIds([]);
       setAllVotes([]);
@@ -117,6 +121,7 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
     setLocalJoinUrl(null);
     setVotes([]);
     setDanmaku([]);
+    setDanmakuFeed([]);
     setQuestionId(null);
     setCurrentChoices([]);
     setVoteRounds([]);
@@ -127,16 +132,16 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
 
   useEffect(() => {
     if (!active || !roomId) return;
-    const sub = watchLiveDanmaku(roomId, (next) => {
-      setDanmaku((prev) => {
-        if (
-          prev.length === next.length &&
-          prev.every((item, index) => danmakuDocKey(item) === danmakuDocKey(next[index]!))
-        ) {
-          return prev;
-        }
-        return next;
-      });
+    const sub = watchLiveDanmaku(roomId, ({ all, appended }) => {
+      setDanmaku(all);
+      if (appended.length > 0) {
+        setDanmakuFeed((prev) => {
+          const seen = new Set<string>();
+          for (const doc of prev) registerDanmakuKnown(doc, seen);
+          const unique = appended.filter((doc) => !isDanmakuKnown(doc, seen));
+          return unique.length > 0 ? [...prev, ...unique] : prev;
+        });
+      }
     });
     return () => sub.close();
   }, [active, roomId]);
@@ -240,6 +245,7 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
     localJoinUrl,
     votes,
     danmaku,
+    danmakuFeed,
     questionId,
     currentChoices,
     voteRounds,

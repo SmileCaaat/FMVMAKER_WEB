@@ -6,7 +6,13 @@ import type {
   LiveRoomDoc,
   LiveVoteDoc,
 } from './liveSessionTypes';
-import { generateLiveRoomId, getOrCreateAudienceUserId } from './liveSessionTypes';
+import {
+  generateLiveRoomId,
+  getOrCreateAudienceUserId,
+  isDanmakuKnown,
+  normalizeDanmakuDoc,
+  registerDanmakuKnown,
+} from './liveSessionTypes';
 
 export function isLiveSessionCloudbaseReady(): boolean {
   return isCloudbaseConfigured();
@@ -144,10 +150,19 @@ async function fetchLiveVotes(roomId: string, questionId: string): Promise<LiveV
 async function fetchLiveDanmaku(roomId: string): Promise<LiveDanmakuDoc[]> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
-  const res = await db.collection('live_danmaku').where({ roomId }).get();
-  const list = (res.data ?? []) as LiveDanmakuDoc[];
-  return list.sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  const res = await db.collection('live_danmaku').where({ roomId }).limit(1000).get();
+  const list = (res.data ?? []) as (LiveDanmakuDoc & { id?: string })[];
+  return list
+    .map(normalizeDanmakuDoc)
+    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
 }
+
+export type LiveDanmakuUpdate = {
+  /** 当前房间全部弹幕（统计用） */
+  all: LiveDanmakuDoc[];
+  /** 自上次回调以来新增的弹幕（展示用） */
+  appended: LiveDanmakuDoc[];
+};
 
 async function fetchRoomPresenceUserIds(roomId: string): Promise<string[]> {
   await ensureCloudbaseAuth();
@@ -286,20 +301,56 @@ export function watchLiveVotes(
 
 export function watchLiveDanmaku(
   roomId: string,
-  onList: (items: LiveDanmakuDoc[]) => void,
+  onUpdate: (update: LiveDanmakuUpdate) => void,
 ): { close: () => void } {
   let closed = false;
   let watcher: { close: () => void } | null = null;
+  let refreshTimer: number | null = null;
+  const knownIds = new Set<string>();
+  let bootstrapped = false;
+
+  const ingest = (rawList: (LiveDanmakuDoc & { id?: string })[]) => {
+    if (closed) return;
+    const list = rawList
+      .map(normalizeDanmakuDoc)
+      .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+
+    if (!bootstrapped) {
+      for (const doc of list) registerDanmakuKnown(doc, knownIds);
+      bootstrapped = true;
+      onUpdate({ all: list, appended: [] });
+      return;
+    }
+
+    const appended: LiveDanmakuDoc[] = [];
+    for (const doc of list) {
+      if (isDanmakuKnown(doc, knownIds)) continue;
+      registerDanmakuKnown(doc, knownIds);
+      appended.push(doc);
+    }
+
+    if (appended.length > 0) {
+      onUpdate({ all: list, appended });
+    }
+  };
 
   const refresh = () => {
     if (closed) return;
     void fetchLiveDanmaku(roomId)
-      .then(onList)
+      .then(ingest)
       .catch((e) => console.error('fetchLiveDanmaku', e));
   };
 
+  const scheduleRefresh = () => {
+    if (refreshTimer !== null) return;
+    refreshTimer = window.setTimeout(() => {
+      refreshTimer = null;
+      refresh();
+    }, 400);
+  };
+
   refresh();
-  const interval = window.setInterval(refresh, 5000);
+  const interval = window.setInterval(refresh, 4000);
 
   void (async () => {
     try {
@@ -310,8 +361,30 @@ export function watchLiveDanmaku(
         .collection('live_danmaku')
         .where({ roomId })
         .watch({
-          onChange() {
-            refresh();
+          onChange(snapshot) {
+            if (!bootstrapped) {
+              scheduleRefresh();
+              return;
+            }
+            const appended: LiveDanmakuDoc[] = [];
+            for (const change of snapshot.docChanges ?? []) {
+              if (change.dataType !== 'add') continue;
+              const raw = (change.doc ?? {}) as LiveDanmakuDoc & { id?: string };
+              const doc = normalizeDanmakuDoc({
+                ...raw,
+                _id: raw._id ?? raw.id ?? change.docId,
+              });
+              if (isDanmakuKnown(doc, knownIds)) continue;
+              registerDanmakuKnown(doc, knownIds);
+              appended.push(doc);
+            }
+            if (appended.length > 0) {
+              void fetchLiveDanmaku(roomId)
+                .then((all) => onUpdate({ all, appended }))
+                .catch((e) => console.error('fetchLiveDanmaku', e));
+            } else {
+              scheduleRefresh();
+            }
           },
           onError(err) {
             console.error('watchLiveDanmaku', err);
@@ -325,8 +398,10 @@ export function watchLiveDanmaku(
   return {
     close() {
       closed = true;
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       window.clearInterval(interval);
       watcher?.close();
+      knownIds.clear();
     },
   };
 }

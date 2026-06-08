@@ -5,10 +5,15 @@ import {
   danmakuMaxVisible,
   type RequiredLiveSessionSettings,
 } from '../../lib/liveSessionConfig';
-import { danmakuDocKey, type LiveDanmakuDoc } from '../../lib/liveSessionTypes';
+import {
+  danmakuAliasKey,
+  danmakuDocKey,
+  type LiveDanmakuDoc,
+} from '../../lib/liveSessionTypes';
 
 interface DanmakuOverlayProps {
-  items: LiveDanmakuDoc[];
+  /** 仅追加的新弹幕（由 useLiveSessionHost 去重后推送） */
+  feed: LiveDanmakuDoc[];
   settings: RequiredLiveSessionSettings;
 }
 
@@ -30,15 +35,15 @@ function danmakuColor(userId: string): string {
   return DANMAKU_COLORS[h] ?? '#fff';
 }
 
-export default function DanmakuOverlay({ items, settings }: DanmakuOverlayProps) {
+export default function DanmakuOverlay({ feed, settings }: DanmakuOverlayProps) {
   const [active, setActive] = useState<ActiveDanmaku[]>([]);
-  const seenRef = useRef(new Set<string>());
-  const bootstrappedRef = useRef(false);
+  const feedCursorRef = useRef(0);
   const laneRef = useRef(0);
   const pendingRef = useRef<LiveDanmakuDoc[]>([]);
   const spawnTimerRef = useRef<number | null>(null);
   const removeTimersRef = useRef<Map<string, number>>(new Map());
   const activeCountRef = useRef(0);
+  const spawnedKeysRef = useRef(new Set<string>());
 
   const maxVisible = danmakuMaxVisible(settings.danmakuDensity);
   const durationSec = danmakuAnimationSeconds(settings.danmakuSpeed);
@@ -69,6 +74,11 @@ export default function DanmakuOverlay({ items, settings }: DanmakuOverlayProps)
 
   const spawnOne = (doc: LiveDanmakuDoc) => {
     const key = danmakuDocKey(doc);
+    const alias = danmakuAliasKey(doc);
+    if (spawnedKeysRef.current.has(key) || spawnedKeysRef.current.has(alias)) return;
+    spawnedKeysRef.current.add(key);
+    spawnedKeysRef.current.add(alias);
+
     const lane = laneRef.current % LANE_COUNT;
     laneRef.current += 1;
     const entry: ActiveDanmaku = {
@@ -103,9 +113,9 @@ export default function DanmakuOverlay({ items, settings }: DanmakuOverlayProps)
   useEffect(() => {
     if (!settings.showDanmaku) return;
 
-    if (items.length === 0) {
-      seenRef.current.clear();
-      bootstrappedRef.current = false;
+    if (feed.length === 0) {
+      feedCursorRef.current = 0;
+      spawnedKeysRef.current.clear();
       pendingRef.current = [];
       setActive([]);
       clearRemoveTimers();
@@ -113,27 +123,16 @@ export default function DanmakuOverlay({ items, settings }: DanmakuOverlayProps)
       return;
     }
 
-    if (!bootstrappedRef.current) {
-      for (const d of items) seenRef.current.add(danmakuDocKey(d));
-      bootstrappedRef.current = true;
-      return;
-    }
+    if (feedCursorRef.current >= feed.length) return;
 
-    const newcomers = items.filter((d) => {
-      const key = danmakuDocKey(d);
-      if (seenRef.current.has(key)) return false;
-      seenRef.current.add(key);
-      return true;
-    });
-
-    if (newcomers.length) {
-      pendingRef.current.push(...newcomers);
-      if (pendingRef.current.length > MAX_PENDING) {
-        pendingRef.current = pendingRef.current.slice(-MAX_PENDING);
-      }
-      pumpQueue();
+    const batch = feed.slice(feedCursorRef.current);
+    feedCursorRef.current = feed.length;
+    pendingRef.current.push(...batch);
+    if (pendingRef.current.length > MAX_PENDING) {
+      pendingRef.current = pendingRef.current.slice(-MAX_PENDING);
     }
-  }, [items, settings.showDanmaku, settings.danmakuColored, maxVisible, durationSec]);
+    pumpQueue();
+  }, [feed, settings.showDanmaku, settings.danmakuColored, maxVisible, durationSec]);
 
   useEffect(
     () => () => {
