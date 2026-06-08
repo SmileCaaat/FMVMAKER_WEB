@@ -529,6 +529,14 @@ textarea {
   height: 100%;
 }
 
+.flow-editor .react-flow__minimap-svg {
+  cursor: grab;
+}
+
+.flow-editor .react-flow__minimap-svg:active {
+  cursor: grabbing;
+}
+
 .node-toolbar,
 .selection-toolbar {
   display: flex;

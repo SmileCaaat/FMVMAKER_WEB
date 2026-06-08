@@ -14,6 +14,7 @@ import {
   type NodeTypes,
   type ReactFlowInstance,
   Panel,
+  useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { getConnectHandleId, shouldOpenConnectionPicker } from '../lib/connectionPicker';
@@ -59,6 +60,28 @@ const nodeTypes: NodeTypes = {
   Comment: CommentNode,
   LiveAnalytics: FmvNode,
 };
+
+function FlowMiniMap() {
+  const { setCenter, getZoom } = useReactFlow();
+
+  const onMinimapClick = useCallback(
+    (_event: React.MouseEvent, position: { x: number; y: number }) => {
+      void setCenter(position.x, position.y, { zoom: getZoom(), duration: 200 });
+    },
+    [setCenter, getZoom],
+  );
+
+  return (
+    <MiniMap
+      pannable
+      onClick={onMinimapClick}
+      nodeColor={(node) => getNodeColor(node.type as string)}
+      nodeStrokeColor="#0f172a"
+      maskColor="rgba(15, 20, 25, 0.75)"
+      ariaLabel="画布缩略图：点击或拖动可移动视口"
+    />
+  );
+}
 
 const NODE_BUTTONS: { type: FmvNodeType; label: string }[] = [
   { type: 'Start', label: 'Start' },
@@ -477,11 +500,7 @@ export default function FlowEditor() {
       >
         <Background gap={16} />
         <Controls />
-        <MiniMap
-          nodeColor={(node) => getNodeColor(node.type as string)}
-          nodeStrokeColor="#0f172a"
-          maskColor="rgba(15, 20, 25, 0.75)"
-        />
+        <FlowMiniMap />
         <Panel position="top-left" className="node-toolbar">
           <div className="node-toolbar-title">添加节点</div>
           {NODE_BUTTONS.map(({ type, label }) => (
@@ -495,7 +514,7 @@ export default function FlowEditor() {
             </button>
           ))}
           <p className="hint node-toolbar-hint">
-            左键拖拽框选 · 空格+拖拽平移 · 框选后 C 添加注释 · 多选后 Q 顶部对齐
+            左键拖拽框选 · 空格+拖拽平移 · 右下角缩略图点击/拖动平移 · 框选后 C 添加注释 · 多选后 Q 顶部对齐
           </p>
           <p className="hint node-toolbar-hint">也可从节点右侧拖线，松手后选择连接目标</p>
         </Panel>
