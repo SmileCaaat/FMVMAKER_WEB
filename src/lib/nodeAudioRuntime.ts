@@ -91,6 +91,12 @@ export async function resumeActiveAudios(handles: ActiveAudioHandle[]): Promise<
   await Promise.all(handles.map((handle) => tryPlay(handle.audio)));
 }
 
+export function pauseActiveAudios(handles: ActiveAudioHandle[]): void {
+  for (const handle of handles) {
+    handle.audio.pause();
+  }
+}
+
 async function waitForVideoPlaying(video: HTMLVideoElement, timeoutMs = 12000): Promise<void> {
   if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return;
   await waitWithTimeout(

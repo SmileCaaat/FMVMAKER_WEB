@@ -1100,6 +1100,41 @@ textarea {
   margin-bottom: 0;
 }
 
+.player-toolbar-transport {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.player-toolbar-shortcut-hint {
+  font-size: 12px;
+  color: var(--muted, #9ca3af);
+  white-space: nowrap;
+}
+
+.teacher-panel-shortcut-hint {
+  margin: 0 0 0.5rem;
+  font-size: 11px;
+  color: #9ca3af;
+  line-height: 1.4;
+}
+
+.teacher-panel-btn--accent {
+  background: #f59e0b;
+}
+
+.teacher-panel-btn--accent:hover:not(:disabled) {
+  background: #d97706;
+}
+
+.player-stage.is-playback-paused .player-video,
+.player-stage.is-playback-paused .player-page-image,
+.player-stage.is-playback-paused .player-layer-video,
+.player-stage.is-playback-paused .player-layer-image {
+  animation-play-state: paused !important;
+}
+
 .player-toolbar-divider {
   width: 1px;
   height: 24px;
