@@ -14,6 +14,7 @@ import { buildAudienceJoinUrl, buildAudienceJoinUrlLocal } from '../lib/audience
 import {
   buildLiveQuestionId,
   countVotesByChoice,
+  danmakuDocKey,
   type LiveChoiceOption,
   type LiveDanmakuDoc,
   type LiveVoteDoc,
@@ -126,7 +127,17 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
 
   useEffect(() => {
     if (!active || !roomId) return;
-    const sub = watchLiveDanmaku(roomId, setDanmaku);
+    const sub = watchLiveDanmaku(roomId, (next) => {
+      setDanmaku((prev) => {
+        if (
+          prev.length === next.length &&
+          prev.every((item, index) => danmakuDocKey(item) === danmakuDocKey(next[index]!))
+        ) {
+          return prev;
+        }
+        return next;
+      });
+    });
     return () => sub.close();
   }, [active, roomId]);
 

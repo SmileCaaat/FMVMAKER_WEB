@@ -26,10 +26,18 @@ export interface LiveVoteDoc {
 }
 
 export interface LiveDanmakuDoc {
+  /** CloudBase 文档 ID，用于弹幕去重与稳定 key */
+  _id?: string;
   roomId: string;
   userId: string;
   text: string;
   createdAt: number;
+}
+
+/** 弹幕唯一键（优先 _id，避免同毫秒重复触发重播） */
+export function danmakuDocKey(doc: LiveDanmakuDoc): string {
+  if (doc._id) return doc._id;
+  return `${doc.createdAt}-${doc.userId}-${doc.text}`;
 }
 
 /** 观众进入房间签到（用于统计到场人数） */
