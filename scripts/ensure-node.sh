@@ -77,7 +77,7 @@ install_portable_node() {
   echo ""
 
   if ! command -v tar >/dev/null 2>&1; then
-    echo "[错误] 未找到 tar。请安装：sudo apt install tar" >&2
+    echo "[错误] 未找到 tar。" >&2
     exit 1
   fi
 
@@ -92,8 +92,8 @@ install_portable_node() {
     exit 1
   fi
 
-  if ! tar -xJf "$tmpdir/$tarball" -C "$extract_root"; then
-    echo "[错误] 解压失败。若提示 xz，请执行：sudo apt install xz-utils" >&2
+  if ! tar -xJf "$tmpdir/$tarball" -C "$extract_root" 2>/dev/null; then
+    echo "[错误] 解压失败（可能需要 xz）。macOS 一般自带；Linux 可执行：sudo apt install xz-utils" >&2
     rm -rf "$tmpdir"
     exit 1
   fi
@@ -118,6 +118,12 @@ install_portable_node() {
   echo "  [setup] Node.js 已安装到 tools/node"
   echo ""
 }
+
+# 从 Windows 拷来的 tools/node 无法在本机运行
+if [ -e "$NODE_DIR/bin/node" ] && ! test_node_exe "$NODE_DIR/bin/node"; then
+  echo "  [setup] 检测到 tools/node 平台不匹配，将重新下载…"
+  rm -rf "$NODE_DIR"
+fi
 
 # Prefer system Node if already OK
 if command -v node >/dev/null 2>&1 && test_node_exe "$(command -v node)"; then
