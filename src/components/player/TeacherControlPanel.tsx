@@ -14,9 +14,11 @@ function nodeLabel(node: FmvProjectNode): string {
 export interface TeacherControlPanelProps {
   project: FmvProject;
   currentNodeId: string | null;
+  playbackPaused?: boolean;
   onPrev: () => void;
   onNext: () => void;
   onReplay: () => void;
+  onTogglePause?: () => void;
   onJump: (nodeId: string) => void;
   onHide: () => void;
   onExit?: () => void;
@@ -25,9 +27,11 @@ export interface TeacherControlPanelProps {
 export default function TeacherControlPanel({
   project,
   currentNodeId,
+  playbackPaused = false,
   onPrev,
   onNext,
   onReplay,
+  onTogglePause,
   onJump,
   onHide,
   onExit,
@@ -80,7 +84,18 @@ export default function TeacherControlPanel({
         <button type="button" className="teacher-panel-btn" onClick={onReplay}>
           重播
         </button>
+        {onTogglePause && (
+          <button
+            type="button"
+            className={`teacher-panel-btn${playbackPaused ? ' teacher-panel-btn--accent' : ''}`}
+            title="空格键"
+            onClick={onTogglePause}
+          >
+            {playbackPaused ? '继续' : '暂停'}
+          </button>
+        )}
       </div>
+      <p className="teacher-panel-shortcut-hint">← → 前进后退 · 空格 暂停/继续</p>
       <div className="teacher-panel-jump">
         <select
           value={effectiveJump}

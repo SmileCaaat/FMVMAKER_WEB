@@ -15,6 +15,7 @@ import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLa
 import {
   filterAudioBlocks,
   getNodeAudioBlocks,
+  pauseActiveAudios,
   playAudioBlocksAligned,
   resumeActiveAudios,
   stopActiveAudios,
@@ -78,6 +79,8 @@ import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime
 import { IMAGE_CONTEXT_BLOCK_TYPES, VIDEO_CONTEXT_BLOCK_TYPES } from '../lib/contextBlocks';
 import { blockParticipatesInVote } from '../lib/mediaToggleRuntime';
 import MediaToggleLayers from './preview/MediaToggleLayers';
+import { usePausableTimeout } from '../hooks/usePausableTimeout';
+import { usePlayerPreviewKeyboard } from '../hooks/usePlayerPreviewKeyboard';
 import { usePreviewLayoutKeyboard } from '../hooks/usePreviewLayoutKeyboard';
 import { useLiveSessionHost } from '../hooks/useLiveSessionHost';
 import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
@@ -149,6 +152,7 @@ export default function PlayerPreview() {
   const [liveHostPanelVisible, setLiveHostPanelVisible] = useState(true);
   const [teacherPanelVisible, setTeacherPanelVisible] = useState(true);
   const [classroomStarting, setClassroomStarting] = useState(false);
+  const [playbackPaused, setPlaybackPaused] = useState(false);
   const publishedVoteKeyRef = useRef<string | null>(null);
   const prevLiveActiveRef = useRef(false);
 
@@ -497,12 +501,28 @@ export default function PlayerPreview() {
 
   refreshCurrentOverlaysRef.current = refreshCurrentOverlays;
 
+  const applyPlaybackPaused = useCallback((paused: boolean) => {
+    setPlaybackPaused(paused);
+    if (paused) {
+      stageMediaRef.current?.getFrontVideo()?.pause();
+      pauseActiveAudios(activeAudios.current);
+    } else {
+      void stageMediaRef.current?.tryResumeWithSound();
+      void resumeActiveAudios(activeAudios.current);
+    }
+  }, []);
+
+  const togglePlaybackPause = useCallback(() => {
+    applyPlaybackPaused(!playbackPaused);
+  }, [applyPlaybackPaused, playbackPaused]);
+
   const playNode = useCallback(
     async (nodeId: string | null) => {
       if (!nodeId) {
         setStatus('无法找到入口节点');
         return;
       }
+      setPlaybackPaused(false);
       const session = useProjectStore.getState().layoutEditSession;
       if (session && session.contextId !== nodeId) {
         if (session.dirty && !window.confirm('有未保存的布局更改，跳转后将放弃这些更改。继续？')) {
@@ -727,39 +747,78 @@ export default function PlayerPreview() {
   const advanceFromVideoRef = useRef(advanceFromVideo);
   advanceFromVideoRef.current = advanceFromVideo;
 
-  useEffect(() => {
+  const videoAutoAdvanceActive = useMemo(() => {
     const node = getNodeById(project, currentNodeId);
-    if (!node || node.type !== 'Video' || !videoPostEnd) return;
-    if (getVideoAdvanceMode(node) !== 'clickOrAuto') return;
-    const timer = window.setTimeout(() => {
-      void advanceFromVideoRef.current();
-    }, getMediaAutoAdvanceMs(node));
-    return () => window.clearTimeout(timer);
+    return Boolean(
+      node && node.type === 'Video' && videoPostEnd && getVideoAdvanceMode(node) === 'clickOrAuto',
+    );
   }, [project, currentNodeId, videoPostEnd]);
 
-  useEffect(() => {
+  const imageAutoAdvanceActive = useMemo(() => {
     const node = getNodeById(project, currentNodeId);
-    if (!node || !isImagePageNodeType(node.type) || !hasCurrentImageMedia) return;
-    if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(project, node, getEmbeddedBlocks(node.id)))) return;
-    const mode = getImageAdvanceMode(node);
-    if (!imageAdvanceOnAuto(mode)) return;
-    const timer = window.setTimeout(() => {
-      void advanceFromImageRef.current();
-    }, getImageAutoAdvanceMs(node));
-    return () => window.clearTimeout(timer);
-  }, [project, currentNodeId, hasCurrentImageMedia]);
+    if (!node || !isImagePageNodeType(node.type) || !hasCurrentImageMedia) return false;
+    if (
+      node.type === 'ImageContext' &&
+      contextHasInteractiveBlocks(buildContextNode(project, node, getEmbeddedBlocks(node.id)))
+    ) {
+      return false;
+    }
+    return imageAdvanceOnAuto(getImageAdvanceMode(node));
+  }, [project, currentNodeId, hasCurrentImageMedia, getEmbeddedBlocks]);
 
-  useEffect(() => {
+  const analyticsAutoAdvanceActive = useMemo(() => {
     const node = getNodeById(project, currentNodeId);
-    if (!node || node.type !== 'LiveAnalytics') return;
-    const data = node.data as LiveAnalyticsNodeData;
-    if ((data.advanceMode ?? 'click') !== 'auto') return;
-    const ms = (data.autoAdvanceSeconds ?? 12) * 1000;
-    const timer = window.setTimeout(() => {
-      void advanceFromAnalytics();
-    }, ms);
-    return () => window.clearTimeout(timer);
-  }, [project, currentNodeId, advanceFromAnalytics]);
+    if (!node || node.type !== 'LiveAnalytics') return false;
+    return ((node.data as LiveAnalyticsNodeData).advanceMode ?? 'click') === 'auto';
+  }, [project, currentNodeId]);
+
+  const videoAutoAdvanceMs = useMemo(() => {
+    const node = getNodeById(project, currentNodeId);
+    return node ? getMediaAutoAdvanceMs(node) : 0;
+  }, [project, currentNodeId]);
+
+  const imageAutoAdvanceMs = useMemo(() => {
+    const node = getNodeById(project, currentNodeId);
+    return node ? getImageAutoAdvanceMs(node) : 0;
+  }, [project, currentNodeId]);
+
+  const analyticsAutoAdvanceMs = useMemo(() => {
+    const node = getNodeById(project, currentNodeId);
+    if (!node || node.type !== 'LiveAnalytics') return 0;
+    return ((node.data as LiveAnalyticsNodeData).autoAdvanceSeconds ?? 12) * 1000;
+  }, [project, currentNodeId]);
+
+  usePausableTimeout(
+    videoAutoAdvanceActive,
+    videoAutoAdvanceMs,
+    () => void advanceFromVideoRef.current(),
+    playbackPaused,
+    currentNodeId,
+  );
+
+  usePausableTimeout(
+    imageAutoAdvanceActive,
+    imageAutoAdvanceMs,
+    () => void advanceFromImageRef.current(),
+    playbackPaused,
+    currentNodeId,
+  );
+
+  usePausableTimeout(
+    analyticsAutoAdvanceActive,
+    analyticsAutoAdvanceMs,
+    () => void advanceFromAnalytics(),
+    playbackPaused,
+    currentNodeId,
+  );
+
+  usePlayerPreviewKeyboard(!layoutEditMode, {
+    onPrev: () => previewPrevNodeId && void playNode(previewPrevNodeId),
+    onNext: () => previewNextNodeId && void playNode(previewNextNodeId),
+    onTogglePause: togglePlaybackPause,
+    canPrev: Boolean(previewPrevNodeId),
+    canNext: Boolean(previewNextNodeId),
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -1113,9 +1172,11 @@ export default function PlayerPreview() {
             <TeacherControlPanel
               project={project}
               currentNodeId={currentNodeId}
+              playbackPaused={playbackPaused}
               onPrev={() => previewPrevNodeId && void playNode(previewPrevNodeId)}
               onNext={() => previewNextNodeId && void playNode(previewNextNodeId)}
               onReplay={() => currentNodeId && void playNode(currentNodeId)}
+              onTogglePause={togglePlaybackPause}
               onJump={(nodeId) => void playNode(nodeId)}
               onHide={() => setTeacherPanelVisible(false)}
               onExit={handleExitPreview}
@@ -1144,6 +1205,18 @@ export default function PlayerPreview() {
       )}
       {!isClassroom && (
       <header className="player-toolbar">
+        <div className="player-toolbar-transport">
+          <button
+            type="button"
+            className={`btn${playbackPaused ? ' btn-primary' : ''}`}
+            title="空格键"
+            onClick={togglePlaybackPause}
+          >
+            {playbackPaused ? '继续' : '暂停'}
+          </button>
+          <span className="player-toolbar-shortcut-hint">← → 前进后退 · 空格 暂停/继续</span>
+        </div>
+        <span className="player-toolbar-divider" aria-hidden />
         <button type="button" className="btn" onClick={handleExitPreview}>
           退出预览
         </button>
@@ -1294,7 +1367,7 @@ export default function PlayerPreview() {
       )}
 
       <div
-        className={`player-stage ${stageClickAdvance ? 'player-stage-clickable' : ''}`}
+        className={`player-stage${stageClickAdvance ? ' player-stage-clickable' : ''}${playbackPaused ? ' is-playback-paused' : ''}`}
         style={{ backgroundColor: stageBackground }}
         onPointerDown={() => {
           void stageMediaRef.current?.tryResumeWithSound();
@@ -1312,7 +1385,7 @@ export default function PlayerPreview() {
         onKeyDown={
           stageClickAdvance
             ? (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+                if (e.key === 'Enter') {
                   e.preventDefault();
                   if (imageClickAdvance) void advanceFromImage();
                   else if (videoClickAdvance) void advanceFromVideo();
