@@ -1,0 +1,4 @@
+*.sh text eol=lf
+*.command text eol=lf
+public/pack-launcher/*.sh text eol=lf
+public/pack-launcher/*.command text eol=lf
