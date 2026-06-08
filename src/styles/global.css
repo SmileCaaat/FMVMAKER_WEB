@@ -2850,6 +2850,28 @@ textarea {
   box-shadow: 0 0 6px rgba(46, 125, 50, 0.5);
 }
 
+.live-audience-status-pill.is-warn {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.live-audience-status-pill.is-warn .live-audience-status-dot {
+  background: #f59e0b;
+  animation: none;
+}
+
+.live-audience-danmaku-warn {
+  margin: 0 0 0.75rem;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+}
+
 .live-audience-status-pill.is-error {
   border-color: #ffcdd2;
   background: rgba(255, 255, 255, 0.95);

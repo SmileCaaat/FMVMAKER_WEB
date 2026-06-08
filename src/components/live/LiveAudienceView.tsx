@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ensureCloudbaseAuth, isCloudbaseConfigured } from '../../lib/cloudbase';
-import { normalizeDanmakuQuickPhrases } from '../../lib/liveSessionConfig';
+import {
+  audienceDanmakuCooldownHint,
+  audienceDanmakuSendAllowed,
+  normalizeDanmakuQuickPhrases,
+} from '../../lib/liveSessionConfig';
 import {
   recordAudiencePresence,
   sendLiveDanmaku,
@@ -25,6 +29,9 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
   const [danmakuText, setDanmakuText] = useState('');
   const [myChoiceId, setMyChoiceId] = useState<string | null>(null);
   const [sendingPreset, setSendingPreset] = useState<string | null>(null);
+  const [danmakuCooldownHint, setDanmakuCooldownHint] = useState<string | null>(null);
+  const danmakuSendCountRef = useRef(0);
+  const danmakuLastSentAtRef = useRef<number | null>(null);
 
   const quickPhrases = useMemo(
     () => normalizeDanmakuQuickPhrases(room?.danmakuQuickPhrases),
@@ -60,6 +67,26 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
     };
   }, [roomId]);
 
+  useEffect(() => {
+    danmakuSendCountRef.current = 0;
+    danmakuLastSentAtRef.current = null;
+    setDanmakuCooldownHint(null);
+  }, [roomId]);
+
+  useEffect(() => {
+    if (!danmakuCooldownHint) return;
+    const tick = () => {
+      const hint = audienceDanmakuCooldownHint(
+        danmakuSendCountRef.current,
+        danmakuLastSentAtRef.current,
+      );
+      setDanmakuCooldownHint(hint);
+      if (hint) setStatus(hint);
+    };
+    const id = window.setInterval(tick, 400);
+    return () => window.clearInterval(id);
+  }, [danmakuCooldownHint]);
+
   const voting = room?.status === 'voting' && room.choices?.length;
   const questionId = room?.currentQuestionId ?? '';
 
@@ -84,14 +111,37 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
   );
 
   const sendDanmakuText = useCallback(
-    async (text: string) => {
+    async (text: string): Promise<boolean> => {
       const trimmed = text.trim();
-      if (!trimmed) return;
+      if (!trimmed) return false;
+
+      if (
+        !audienceDanmakuSendAllowed(
+          danmakuSendCountRef.current,
+          danmakuLastSentAtRef.current,
+        )
+      ) {
+        const hint = audienceDanmakuCooldownHint(
+          danmakuSendCountRef.current,
+          danmakuLastSentAtRef.current,
+        );
+        if (hint) {
+          setDanmakuCooldownHint(hint);
+          setStatus(hint);
+        }
+        return false;
+      }
+
       try {
         await sendLiveDanmaku(roomId, trimmed);
+        danmakuSendCountRef.current += 1;
+        danmakuLastSentAtRef.current = Date.now();
+        setDanmakuCooldownHint(null);
         setStatus('弹幕已发送');
+        return true;
       } catch (e) {
         setStatus(e instanceof Error ? e.message : String(e));
+        return false;
       }
     },
     [roomId],
@@ -100,8 +150,8 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
   const sendDanmaku = useCallback(async () => {
     const text = danmakuText.trim();
     if (!text) return;
-    await sendDanmakuText(text);
-    setDanmakuText('');
+    const sent = await sendDanmakuText(text);
+    if (sent) setDanmakuText('');
   }, [danmakuText, sendDanmakuText]);
 
   const sendPreset = useCallback(
@@ -138,7 +188,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
             房间 <code>{shortRoomId(roomId)}</code>
           </p>
           <div
-            className={`live-audience-status-pill${connected ? ' is-connected' : ''}${!connected && status.includes('失败') ? ' is-error' : ''}`}
+            className={`live-audience-status-pill${connected ? ' is-connected' : ''}${!connected && status.includes('失败') ? ' is-error' : ''}${danmakuCooldownHint ? ' is-warn' : ''}`}
             role="status"
           >
             <span className="live-audience-status-dot" aria-hidden />
@@ -216,13 +266,18 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
           </div>
 
           <p className="live-audience-quick-label">课堂常用语 · 点一下即发送</p>
+          {danmakuCooldownHint && (
+            <p className="live-audience-danmaku-warn" role="alert">
+              {danmakuCooldownHint}
+            </p>
+          )}
           <div className="live-audience-quick-phrases" role="group" aria-label="弹幕快捷语">
             {quickPhrases.map((phrase) => (
               <button
                 key={phrase}
                 type="button"
                 className="live-audience-quick-chip"
-                disabled={sendingPreset !== null}
+                disabled={sendingPreset !== null || danmakuCooldownHint !== null}
                 onClick={() => void sendPreset(phrase)}
               >
                 {sendingPreset === phrase ? '发送中…' : phrase}
@@ -246,9 +301,9 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
               type="button"
               className="live-audience-send"
               onClick={() => void sendDanmaku()}
-              disabled={!danmakuText.trim()}
+              disabled={!danmakuText.trim() || danmakuCooldownHint !== null}
             >
-              发送
+              {danmakuCooldownHint ? '请稍候' : '发送'}
             </button>
           </div>
         </section>

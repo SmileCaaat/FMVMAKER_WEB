@@ -34,10 +34,34 @@ export interface LiveDanmakuDoc {
   createdAt: number;
 }
 
+/** 统一 CloudBase 文档 ID（兼容 _id / id 字段） */
+export function normalizeDanmakuDoc(raw: LiveDanmakuDoc & { id?: string }): LiveDanmakuDoc {
+  const _id = raw._id ?? raw.id;
+  return _id ? { ...raw, _id } : raw;
+}
+
+/** 无 _id 时的内容指纹（与 watch / get 两种来源对齐） */
+export function danmakuAliasKey(doc: LiveDanmakuDoc): string {
+  const normalized = normalizeDanmakuDoc(doc);
+  return `${normalized.createdAt ?? 0}-${normalized.userId ?? ''}-${normalized.text ?? ''}`;
+}
+
 /** 弹幕唯一键（优先 _id，避免同毫秒重复触发重播） */
 export function danmakuDocKey(doc: LiveDanmakuDoc): string {
-  if (doc._id) return doc._id;
-  return `${doc.createdAt}-${doc.userId}-${doc.text}`;
+  const normalized = normalizeDanmakuDoc(doc);
+  if (normalized._id) return normalized._id;
+  return danmakuAliasKey(normalized);
+}
+
+export function isDanmakuKnown(doc: LiveDanmakuDoc, known: Set<string>): boolean {
+  const normalized = normalizeDanmakuDoc(doc);
+  return known.has(danmakuDocKey(normalized)) || known.has(danmakuAliasKey(normalized));
+}
+
+export function registerDanmakuKnown(doc: LiveDanmakuDoc, known: Set<string>): void {
+  const normalized = normalizeDanmakuDoc(doc);
+  known.add(danmakuDocKey(normalized));
+  known.add(danmakuAliasKey(normalized));
 }
 
 /** 观众进入房间签到（用于统计到场人数） */

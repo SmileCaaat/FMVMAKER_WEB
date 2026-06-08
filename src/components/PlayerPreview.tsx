@@ -1627,7 +1627,7 @@ export default function PlayerPreview() {
             )}
           </div>
         </div>
-        {live.active && <DanmakuOverlay items={live.danmaku} settings={liveSettings} />}
+        {live.active && <DanmakuOverlay feed={live.danmakuFeed} settings={liveSettings} />}
       </div>
       {isClassroom && (
         <div id="status" className="player-status player-status--classroom">
