@@ -1,5 +1,5 @@
 #!/bin/bash
-# 从 GitHub 拉取最新代码（替代手动下载 ZIP）
+# Pull latest code from GitHub (replaces downloading ZIP)
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,11 +29,11 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     -h|--help)
-      echo "用法: $0 [--branch main|linux] [--proxy http://127.0.0.1:7890] [--force] [--start]"
+      echo "Usage: $0 [--branch main|linux] [--proxy http://127.0.0.1:7890] [--force] [--start]"
       exit 0
       ;;
     *)
-      echo "[错误] 未知参数: $1"
+      echo "Unknown argument: $1"
       exit 1
       ;;
   esac
@@ -41,7 +41,7 @@ done
 
 die() {
   echo ""
-  echo "[错误] $1"
+  echo "ERROR: $1"
   echo ""
   exit 1
 }
@@ -55,33 +55,33 @@ git_cmd() {
 }
 
 echo "========================================"
-echo "  FmvMaker Web — 更新源代码"
+echo "  FmvMaker Web - Sync from GitHub"
 echo "========================================"
 echo ""
 
-[ -f package.json ] || die "未找到 package.json，请在项目根目录运行。"
+[ -f package.json ] || die "package.json not found. Run from project root."
 
 if [ ! -d .git ]; then
-  echo "[提示] 本目录不是 Git 仓库（可能是 ZIP 解压）。"
+  echo "This folder is not a git repo (maybe from ZIP)."
   echo ""
-  echo "建议首次用克隆代替 ZIP："
+  echo "First time, clone instead of ZIP:"
   echo "  git clone https://github.com/SmileCaaat/FMVMAKER_WEB.git"
   echo "  cd FMVMAKER_WEB"
   echo ""
-  echo "之后运行 ./更新.sh 即可同步，无需再下载 ZIP。"
+  echo "Then run ./update.sh for future syncs."
   echo ""
   exit 1
 fi
 
-command -v git >/dev/null 2>&1 || die "未找到 git，请先安装。"
+command -v git >/dev/null 2>&1 || die "git not found."
 
 if [ -z "$BRANCH" ]; then
   BRANCH="$(git_cmd rev-parse --abbrev-ref HEAD)"
 fi
 
-echo "目标分支: $BRANCH"
+echo "Branch: $BRANCH"
 if [ -n "$PROXY" ]; then
-  echo "代理: $PROXY"
+  echo "Proxy: $PROXY"
 fi
 echo ""
 
@@ -89,11 +89,11 @@ DIRTY="$(git_cmd status --porcelain)"
 STASHED=0
 if [ -n "$DIRTY" ]; then
   if [ "$FORCE" -ne 1 ]; then
-    echo "[错误] 存在未提交的本地修改。请先 commit，或加 --force 暂存后更新。"
+    echo "Uncommitted changes. Commit first, or pass --force to stash."
     git status -sb
     exit 1
   fi
-  echo "[sync] 暂存本地修改 (git stash)..."
+  echo "sync: git stash..."
   git_cmd stash push -m "sync-repo auto stash"
   STASHED=1
 fi
@@ -103,14 +103,14 @@ if [ -f package-lock.json ]; then
   LOCK_BEFORE="$(sha256sum package-lock.json | awk '{print $1}')"
 fi
 
-echo "[sync] git fetch..."
+echo "sync: git fetch..."
 git_cmd fetch origin
 
-echo "[sync] git pull origin $BRANCH ..."
+echo "sync: git pull origin $BRANCH ..."
 git_cmd pull --ff-only origin "$BRANCH"
 
 if [ "$STASHED" -eq 1 ]; then
-  echo "[sync] 恢复暂存 (git stash pop)..."
+  echo "sync: git stash pop..."
   git_cmd stash pop
 fi
 
@@ -121,39 +121,39 @@ fi
 
 NEED_DEPS=0
 if [ ! -d node_modules ]; then
-  echo "[deps] node_modules 缺失"
+  echo "deps: node_modules missing"
   NEED_DEPS=1
 fi
 if [ -n "$LOCK_BEFORE" ] && [ -n "$LOCK_AFTER" ] && [ "$LOCK_BEFORE" != "$LOCK_AFTER" ]; then
-  echo "[deps] package-lock.json 已变更"
+  echo "deps: package-lock.json changed"
   NEED_DEPS=1
 fi
 
 if [ "$NEED_DEPS" -eq 1 ]; then
-  command -v npm >/dev/null 2>&1 || die "需要 npm。请先运行 ./启动.sh 或安装 Node.js 20+。"
+  command -v npm >/dev/null 2>&1 || die "npm required. Run ./start script or install Node.js 20+."
   echo ""
-  echo "[deps] 安装依赖..."
+  echo "deps: installing..."
   if [ -f package-lock.json ]; then
     npm ci
   else
     npm install
   fi
-  [ $? -eq 0 ] || die "依赖安装失败，请检查网络或代理。"
-  echo "[deps] 完成"
+  [ $? -eq 0 ] || die "npm install failed. Check network or proxy."
+  echo "deps: done"
   echo ""
 fi
 
 if [ ! -f public/pack-template/player.js ]; then
-  echo "[build] 生成独立播放器模板..."
-  npm run build:player || echo "[WARN] build:player 失败"
+  echo "build: npm run build:player ..."
+  npm run build:player || echo "WARN: build:player failed"
   echo ""
 fi
 
-echo "[完成] 已与 origin/$BRANCH 同步。"
+echo "Done. Synced with origin/$BRANCH."
 echo ""
 
 if [ "$START" -eq 1 ]; then
-  echo "启动开发服务器 http://localhost:5173 ..."
+  echo "Starting dev server http://localhost:5173 ..."
   echo ""
   npm run dev
 fi
