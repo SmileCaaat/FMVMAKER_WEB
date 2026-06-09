@@ -1,16 +1,18 @@
 @echo off
 setlocal EnableExtensions
-title FmvMaker Web — 更新
+title FmvMaker Web - Update
 
 cd /d "%~dp0"
 
 echo.
-echo 从 GitHub 拉取最新代码（无需下载 ZIP）
-echo 常用: 更新.bat
-echo       更新.bat -- -Proxy http://127.0.0.1:7890
-echo       更新.bat -- -Branch linux -Proxy http://127.0.0.1:7890
-echo       更新.bat -- -Force
-echo       更新.bat -- -Start
+echo Pull latest code from GitHub (no ZIP download)
+echo.
+echo Examples:
+echo   update.bat
+echo   update.bat -- -Proxy http://127.0.0.1:7890
+echo   update.bat -- -Branch linux -Proxy http://127.0.0.1:7890
+echo   update.bat -- -Force
+echo   update.bat -- -Start
 echo.
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\sync-repo.ps1" %*
