@@ -1,4 +1,6 @@
 *.sh text eol=lf
+更新.sh text eol=lf
+scripts/sync-repo.sh text eol=lf
 *.command text eol=lf
 public/pack-launcher/*.sh text eol=lf
 public/pack-launcher/*.command text eol=lf

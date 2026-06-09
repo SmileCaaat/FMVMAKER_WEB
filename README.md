@@ -55,6 +55,10 @@ chmod +x 启动.sh
 
 无 Node 时会自动下载 **linux-arm64**（或 x64）便携版到 `tools/node/`，并 `npm ci` 后启动。详见 [LINUX 快速开始](./docs/LINUX快速开始.md)。
 
+### 日常更新源代码
+
+勿再从 GitHub 下载 ZIP。克隆仓库后双击 [`更新.bat`](./更新.bat)（需代理时：`更新.bat -- -Proxy http://127.0.0.1:7890`）。Linux / macOS 用 [`更新.sh`](./更新.sh)。详见 [个人仓库与多机同步](./docs/个人仓库与多机同步.md)。
+
 ### 方式二：命令行
 
 ```bash
