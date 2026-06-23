@@ -4,6 +4,7 @@ import {
   clearLiveQuestion,
   closeLiveRoom,
   createLiveRoom,
+  openLiveRoom,
   isLiveSessionCloudbaseReady,
   publishLiveQuestion,
   watchLiveDanmaku,
@@ -45,7 +46,16 @@ function snapshotRound(
   };
 }
 
-export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: string[]) {
+export interface LiveSessionHostOptions {
+  danmakuQuickPhrases: string[];
+  liveRoomMode?: 'random' | 'fixed';
+  fixedLiveRoomId?: string;
+}
+
+export function useLiveSessionHost(projectName: string, options: LiveSessionHostOptions) {
+  const danmakuQuickPhrases = options.danmakuQuickPhrases;
+  const liveRoomMode = options.liveRoomMode ?? 'random';
+  const fixedLiveRoomId = options.fixedLiveRoomId ?? '';
   const [active, setActive] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [joinUrl, setJoinUrl] = useState<string | null>(null);
@@ -91,7 +101,10 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
     }
     try {
       setError(null);
-      const id = await createLiveRoom(projectName, danmakuQuickPhrases);
+      const id =
+        liveRoomMode === 'fixed' && fixedLiveRoomId
+          ? await openLiveRoom(fixedLiveRoomId, projectName, danmakuQuickPhrases)
+          : await createLiveRoom(projectName, danmakuQuickPhrases);
       setRoomId(id);
       setJoinUrl(buildAudienceJoinUrl(id));
       setLocalJoinUrl(buildAudienceJoinUrlLocal(id));
@@ -105,7 +118,7 @@ export function useLiveSessionHost(projectName: string, danmakuQuickPhrases: str
     } catch (e) {
       setError(explainCloudbaseNetworkError(e, '开启现场'));
     }
-  }, [projectName, danmakuQuickPhrases]);
+  }, [projectName, danmakuQuickPhrases, liveRoomMode, fixedLiveRoomId]);
 
   const endSession = useCallback(async () => {
     if (roomId) {

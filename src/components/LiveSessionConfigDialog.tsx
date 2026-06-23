@@ -8,8 +8,10 @@ import {
   type DanmakuFontSizePreset,
   type DanmakuFontWeightPreset,
   type DanmakuSpeedPreset,
+  type LiveRoomMode,
   type LiveSessionSettings,
 } from '../lib/liveSessionConfig';
+import { generateLiveRoomId, normalizeLiveRoomId } from '../lib/liveSessionTypes';
 
 interface LiveSessionConfigDialogProps {
   settings: LiveSessionSettings | undefined;
@@ -18,6 +20,7 @@ interface LiveSessionConfigDialogProps {
 }
 
 const SPEED_OPTIONS: { id: DanmakuSpeedPreset; label: string; hint: string }[] = [
+  { id: 'slowest', label: '最慢', hint: '约 18 秒' },
   { id: 'slow', label: '慢', hint: '约 12 秒' },
   { id: 'medium', label: '中', hint: '约 8 秒' },
   { id: 'fast', label: '快', hint: '约 5 秒' },
@@ -33,11 +36,17 @@ const FONT_SIZE_OPTIONS: { id: DanmakuFontSizePreset; label: string }[] = [
   { id: 'medium', label: '中' },
   { id: 'large', label: '大' },
   { id: 'xlarge', label: '特大' },
+  { id: 'xxlarge', label: '超大' },
 ];
 
 const FONT_WEIGHT_OPTIONS: { id: DanmakuFontWeightPreset; label: string }[] = [
   { id: 'normal', label: '标准' },
   { id: 'bold', label: '粗体' },
+];
+
+const ROOM_MODE_OPTIONS: { id: LiveRoomMode; label: string; hint: string }[] = [
+  { id: 'random', label: '每次新建', hint: '随机编号' },
+  { id: 'fixed', label: '固定房间', hint: '复用编号' },
 ];
 
 export default function LiveSessionConfigDialog({
@@ -46,6 +55,25 @@ export default function LiveSessionConfigDialog({
   onCancel,
 }: LiveSessionConfigDialogProps) {
   const [draft, setDraft] = useState(() => mergeLiveSessionSettings(settings));
+  const [roomIdError, setRoomIdError] = useState<string | null>(null);
+
+  const setRoomMode = (liveRoomMode: LiveRoomMode) => {
+    setRoomIdError(null);
+    setDraft((d) => ({ ...d, liveRoomMode }));
+  };
+
+  const handleSave = () => {
+    if (draft.liveRoomMode === 'fixed') {
+      const normalized = normalizeLiveRoomId(draft.fixedLiveRoomId);
+      if (!normalized) {
+        setRoomIdError('请填写有效房间编号（字母、数字、连字符，可省略 fmv- 前缀）');
+        return;
+      }
+      onConfirm({ ...draft, fixedLiveRoomId: normalized });
+      return;
+    }
+    onConfirm(draft);
+  };
 
   const setSpeed = (danmakuSpeed: DanmakuSpeedPreset) => setDraft((d) => ({ ...d, danmakuSpeed }));
   const setDensity = (danmakuDensity: DanmakuDensityPreset) =>
@@ -62,6 +90,53 @@ export default function LiveSessionConfigDialog({
       <div className="modal-card live-config-dialog" onClick={(e) => e.stopPropagation()}>
         <h3>现场互动配置</h3>
         <p className="hint">保存进当前项目 JSON；预览中「开启现场」时生效。投票不限时，剧情由主持点击选项推进。</p>
+
+        <fieldset className="live-config-fieldset">
+          <legend>课堂房间</legend>
+          <div className="live-config-segmented">
+            {ROOM_MODE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`btn btn-sm${draft.liveRoomMode === opt.id ? ' btn-primary' : ''}`}
+                onClick={() => setRoomMode(opt.id)}
+              >
+                {opt.label}
+                <small>{opt.hint}</small>
+              </button>
+            ))}
+          </div>
+          {draft.liveRoomMode === 'fixed' && (
+            <>
+              <p className="hint live-config-phrases-hint">
+                固定编号可手动录入或随机生成；多次开课将复用同一房间，观众扫码链接保持不变。CloudBase 上的历史弹幕与投票记录仍会保留。
+              </p>
+              <div className="live-config-room-row">
+                <input
+                  type="text"
+                  className="live-config-room-input"
+                  value={draft.fixedLiveRoomId}
+                  placeholder="例如 fmv-class-01"
+                  onChange={(e) => {
+                    setRoomIdError(null);
+                    setDraft((d) => ({ ...d, fixedLiveRoomId: e.target.value }));
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setRoomIdError(null);
+                    setDraft((d) => ({ ...d, fixedLiveRoomId: generateLiveRoomId() }));
+                  }}
+                >
+                  随机生成
+                </button>
+              </div>
+              {roomIdError && <p className="hint live-config-room-error">{roomIdError}</p>}
+            </>
+          )}
+        </fieldset>
 
         <fieldset className="live-config-fieldset">
           <legend>弹幕速度</legend>
@@ -207,7 +282,7 @@ export default function LiveSessionConfigDialog({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => onConfirm(draft)}
+            onClick={handleSave}
           >
             保存
           </button>

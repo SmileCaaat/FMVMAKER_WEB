@@ -149,7 +149,11 @@ export default function PlayerPreview() {
   );
 
   const liveSettings = useMemo(() => mergeLiveSessionSettings(liveSessionRaw), [liveSessionRaw]);
-  const live = useLiveSessionHost(projectName, liveSettings.danmakuQuickPhrases);
+  const live = useLiveSessionHost(projectName, {
+    danmakuQuickPhrases: liveSettings.danmakuQuickPhrases,
+    liveRoomMode: liveSettings.liveRoomMode,
+    fixedLiveRoomId: liveSettings.fixedLiveRoomId,
+  });
   const [liveHostPanelVisible, setLiveHostPanelVisible] = useState(true);
   const [teacherPanelVisible, setTeacherPanelVisible] = useState(true);
   const [classroomStarting, setClassroomStarting] = useState(false);

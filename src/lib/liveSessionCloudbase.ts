@@ -13,6 +13,7 @@ import {
   normalizeDanmakuDoc,
   registerDanmakuKnown,
 } from './liveSessionTypes';
+import { normalizeDanmakuQuickPhrases } from './liveSessionConfig';
 
 export function isLiveSessionCloudbaseReady(): boolean {
   return isCloudbaseConfigured();
@@ -28,9 +29,29 @@ export async function createLiveRoom(
   projectName: string,
   danmakuQuickPhrases?: string[],
 ): Promise<string> {
+  const roomId = generateLiveRoomId();
+  await upsertLiveRoom(roomId, projectName, danmakuQuickPhrases);
+  return roomId;
+}
+
+/** 使用指定编号开课（新建或复用同一 CloudBase 房间文档） */
+export async function openLiveRoom(
+  roomId: string,
+  projectName: string,
+  danmakuQuickPhrases?: string[],
+): Promise<string> {
+  await upsertLiveRoom(roomId, projectName, danmakuQuickPhrases);
+  return roomId;
+}
+
+async function upsertLiveRoom(
+  roomId: string,
+  projectName: string,
+  danmakuQuickPhrases?: string[],
+): Promise<void> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
-  const roomId = generateLiveRoomId();
+  const phrases = normalizeDanmakuQuickPhrases(danmakuQuickPhrases);
   const doc: LiveRoomDoc = {
     status: 'idle',
     currentQuestionId: '',
@@ -38,11 +59,10 @@ export async function createLiveRoom(
     choices: [],
     voteDeadline: 0,
     projectName,
-    ...(danmakuQuickPhrases?.length ? { danmakuQuickPhrases } : {}),
+    danmakuQuickPhrases: phrases,
     createdAt: Date.now(),
   };
   await db.collection('live_rooms').doc(roomId).set(doc);
-  return roomId;
 }
 
 export async function closeLiveRoom(roomId: string): Promise<void> {

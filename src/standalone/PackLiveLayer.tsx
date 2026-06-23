@@ -27,7 +27,11 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
 
   const project = api.getProject();
   const liveSettings = mergeLiveSessionSettings(project.liveSession);
-  const live = useLiveSessionHost(project.projectName || '未命名项目', liveSettings.danmakuQuickPhrases);
+  const live = useLiveSessionHost(project.projectName || '未命名项目', {
+    danmakuQuickPhrases: liveSettings.danmakuQuickPhrases,
+    liveRoomMode: liveSettings.liveRoomMode,
+    fixedLiveRoomId: liveSettings.fixedLiveRoomId,
+  });
 
   useEffect(() => {
     api.setLiveSession(live);

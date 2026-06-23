@@ -91,6 +91,19 @@ export function generateLiveRoomId(): string {
   return `fmv-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** 课堂房间编号模式：每次随机新建，或复用固定编号 */
+export type LiveRoomMode = 'random' | 'fixed';
+
+/** 规范化并校验房间编号（自动补 fmv- 前缀，仅小写字母数字与连字符） */
+export function normalizeLiveRoomId(raw: string): string | null {
+  const compact = raw.trim().toLowerCase().replace(/\s+/g, '-');
+  if (!compact) return null;
+  const id = compact.startsWith('fmv-') ? compact : `fmv-${compact}`;
+  if (id.length < 5 || id.length > 36) return null;
+  if (!/^fmv-[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(id)) return null;
+  return id;
+}
+
 /** 各选项得票数 */
 export function countVotesByChoice(
   choices: LiveChoiceOption[],

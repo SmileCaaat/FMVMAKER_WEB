@@ -43,6 +43,27 @@ project.fmvmaker.json
 | transitionDurationMs | number | 可选，节点间转场毫秒，默认 `400` |
 | internalTransitionMode | enum | 可选，同节点内转场（如 main→idle），默认 `crossfade` |
 | internalTransitionDurationMs | number | 可选，默认同节点内 `300` |
+| liveSession | LiveSessionSettings | 可选，现场互动（弹幕、投票、房间编号等），见下文 |
+
+## 现场互动 liveSession
+
+写入项目 JSON，由编辑器 **现场配置** 维护，打包 ZIP 时一并导出。
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| danmakuSpeed | string | 弹幕速度：`slowest` / `slow` / `medium` / `fast` |
+| danmakuDensity | string | 同屏条数：`low` / `medium` / `high` |
+| danmakuFontSize | string | 字号：`medium` / `large` / `xlarge` / `xxlarge` |
+| danmakuFontWeight | string | 字重：`normal` / `bold` |
+| danmakuColored | boolean | 弹幕按观众染色 |
+| showDanmaku | boolean | 主持画面显示弹幕 |
+| showVoteBadges | boolean | 选项角标显示票数 |
+| showVoteTallyInPanel | boolean | 右侧面板分项票数 |
+| danmakuQuickPhrases | string[] | 观众页快捷语，最多 12 条 |
+| liveRoomMode | string | 房间模式：`random`（每次新建）/ `fixed`（固定编号） |
+| fixedLiveRoomId | string | 固定房间编号（如 `fmv-class-01`），`liveRoomMode=fixed` 时生效 |
+
+固定房间下观众链接 `?room=` 不变，二维码可长期复用。
 
 ## 数值变量 GameVariableDefinition
 

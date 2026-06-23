@@ -2821,6 +2821,28 @@ textarea {
   color: #eee;
 }
 
+.live-config-room-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.live-config-room-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  font-size: 13px;
+  border: 1px solid #3f3f46;
+  border-radius: 6px;
+  background: #18181b;
+  color: #e4e4e7;
+}
+
+.live-config-room-error {
+  margin: 0.35rem 0 0;
+  color: #f87171;
+}
+
 .modal-actions-spacer {
   flex: 1;
 }

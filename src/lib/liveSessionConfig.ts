@@ -1,7 +1,10 @@
-export type DanmakuSpeedPreset = 'slow' | 'medium' | 'fast';
+import { normalizeLiveRoomId, type LiveRoomMode } from './liveSessionTypes';
+
+export type DanmakuSpeedPreset = 'slowest' | 'slow' | 'medium' | 'fast';
 export type DanmakuDensityPreset = 'low' | 'medium' | 'high';
-export type DanmakuFontSizePreset = 'medium' | 'large' | 'xlarge';
+export type DanmakuFontSizePreset = 'medium' | 'large' | 'xlarge' | 'xxlarge';
 export type DanmakuFontWeightPreset = 'normal' | 'bold';
+export type { LiveRoomMode };
 
 /** 观众端一键弹幕（课堂常用语），可在现场配置中修改 */
 export const DEFAULT_DANMAKU_QUICK_PHRASES: readonly string[] = [
@@ -16,7 +19,7 @@ export const DEFAULT_DANMAKU_QUICK_PHRASES: readonly string[] = [
 ];
 
 export interface LiveSessionSettings {
-  /** 弹幕飘过画面的时长：慢 / 中 / 快 */
+  /** 弹幕飘过画面的时长：最慢 / 慢 / 中 / 快 */
   danmakuSpeed?: DanmakuSpeedPreset;
   /** 按观众区分颜色；关闭则统一白色 */
   danmakuColored?: boolean;
@@ -28,12 +31,16 @@ export interface LiveSessionSettings {
   showVoteTallyInPanel?: boolean;
   /** 同屏弹幕条数 */
   danmakuDensity?: DanmakuDensityPreset;
-  /** 飘屏弹幕字号：中 / 大 / 特大 */
+  /** 飘屏弹幕字号：中 / 大 / 特大 / 超大 */
   danmakuFontSize?: DanmakuFontSizePreset;
   /** 飘屏弹幕字重：标准 / 粗体 */
   danmakuFontWeight?: DanmakuFontWeightPreset;
   /** 观众页弹幕快捷语（每条最多 50 字，最多 12 条） */
   danmakuQuickPhrases?: string[];
+  /** 每次开课新建房间，或复用固定房间编号 */
+  liveRoomMode?: LiveRoomMode;
+  /** 固定房间编号（liveRoomMode 为 fixed 时使用） */
+  fixedLiveRoomId?: string;
 }
 
 export const DEFAULT_LIVE_SESSION_SETTINGS: Required<LiveSessionSettings> = {
@@ -46,6 +53,8 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: Required<LiveSessionSettings> = {
   danmakuFontSize: 'medium',
   danmakuFontWeight: 'normal',
   danmakuQuickPhrases: [...DEFAULT_DANMAKU_QUICK_PHRASES],
+  liveRoomMode: 'random',
+  fixedLiveRoomId: '',
 };
 
 export type RequiredLiveSessionSettings = Required<LiveSessionSettings>;
@@ -77,11 +86,21 @@ export function mergeLiveSessionSettings(
     danmakuQuickPhrases: normalizeDanmakuQuickPhrases(
       patch?.danmakuQuickPhrases ?? merged.danmakuQuickPhrases,
     ),
+    liveRoomMode:
+      patch?.liveRoomMode === 'fixed' || patch?.liveRoomMode === 'random'
+        ? patch.liveRoomMode
+        : merged.liveRoomMode ?? DEFAULT_LIVE_SESSION_SETTINGS.liveRoomMode,
+    fixedLiveRoomId:
+      patch?.fixedLiveRoomId !== undefined
+        ? normalizeLiveRoomId(patch.fixedLiveRoomId) ?? ''
+        : normalizeLiveRoomId(merged.fixedLiveRoomId ?? '') ?? '',
   };
 }
 
 export function danmakuAnimationSeconds(speed: DanmakuSpeedPreset): number {
   switch (speed) {
+    case 'slowest':
+      return 18;
     case 'slow':
       return 12;
     case 'fast':
@@ -108,6 +127,8 @@ export function danmakuFontSizeCss(size: DanmakuFontSizePreset): string {
       return 'clamp(18px, 2.8vw, 26px)';
     case 'xlarge':
       return 'clamp(22px, 3.4vw, 32px)';
+    case 'xxlarge':
+      return 'clamp(28px, 4.5vw, 42px)';
     default:
       return 'clamp(14px, 2.2vw, 20px)';
   }
