@@ -5,6 +5,8 @@ import {
   mergeLiveSessionSettings,
   normalizeDanmakuQuickPhrases,
   type DanmakuDensityPreset,
+  type DanmakuFontSizePreset,
+  type DanmakuFontWeightPreset,
   type DanmakuSpeedPreset,
   type LiveSessionSettings,
 } from '../lib/liveSessionConfig';
@@ -27,6 +29,17 @@ const DENSITY_OPTIONS: { id: DanmakuDensityPreset; label: string }[] = [
   { id: 'high', label: '多' },
 ];
 
+const FONT_SIZE_OPTIONS: { id: DanmakuFontSizePreset; label: string }[] = [
+  { id: 'medium', label: '中' },
+  { id: 'large', label: '大' },
+  { id: 'xlarge', label: '特大' },
+];
+
+const FONT_WEIGHT_OPTIONS: { id: DanmakuFontWeightPreset; label: string }[] = [
+  { id: 'normal', label: '标准' },
+  { id: 'bold', label: '粗体' },
+];
+
 export default function LiveSessionConfigDialog({
   settings,
   onConfirm,
@@ -37,6 +50,10 @@ export default function LiveSessionConfigDialog({
   const setSpeed = (danmakuSpeed: DanmakuSpeedPreset) => setDraft((d) => ({ ...d, danmakuSpeed }));
   const setDensity = (danmakuDensity: DanmakuDensityPreset) =>
     setDraft((d) => ({ ...d, danmakuDensity }));
+  const setFontSize = (danmakuFontSize: DanmakuFontSizePreset) =>
+    setDraft((d) => ({ ...d, danmakuFontSize }));
+  const setFontWeight = (danmakuFontWeight: DanmakuFontWeightPreset) =>
+    setDraft((d) => ({ ...d, danmakuFontWeight }));
 
   const handleReset = () => setDraft({ ...DEFAULT_LIVE_SESSION_SETTINGS });
 
@@ -72,6 +89,38 @@ export default function LiveSessionConfigDialog({
                 type="button"
                 className={`btn btn-sm${draft.danmakuDensity === opt.id ? ' btn-primary' : ''}`}
                 onClick={() => setDensity(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="live-config-fieldset">
+          <legend>弹幕字体大小</legend>
+          <div className="live-config-segmented">
+            {FONT_SIZE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`btn btn-sm${draft.danmakuFontSize === opt.id ? ' btn-primary' : ''}`}
+                onClick={() => setFontSize(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="live-config-fieldset">
+          <legend>弹幕字体粗细</legend>
+          <div className="live-config-segmented">
+            {FONT_WEIGHT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`btn btn-sm${draft.danmakuFontWeight === opt.id ? ' btn-primary' : ''}`}
+                onClick={() => setFontWeight(opt.id)}
               >
                 {opt.label}
               </button>

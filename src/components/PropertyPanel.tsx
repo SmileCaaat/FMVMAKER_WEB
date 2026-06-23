@@ -1071,10 +1071,15 @@ function ImageBlockForm({ node, update }: { node: Node; update: (d: Record<strin
     width?: number;
     height?: number;
     opacity?: number;
+    cornerRadius?: number;
+    edgeSoftness?: number;
+    kenBurns?: KenBurnsSettings;
     showTiming?: string;
   };
   const rect = { x: d.x ?? 0.1, y: d.y ?? 0.1, width: d.width ?? 0.3, height: d.height ?? 0.3 };
   const imageUrl = useAssetPreviewUrl(d.image);
+  const edgeSoftness = d.edgeSoftness ?? 0;
+  const cornerRadius = d.cornerRadius ?? 0;
 
   return (
     <>
@@ -1084,6 +1089,9 @@ function ImageBlockForm({ node, update }: { node: Node; update: (d: Record<strin
         onRectChange={(next) => update({ x: next.x, y: next.y, width: next.width, height: next.height })}
         imageUrl={imageUrl}
         opacity={d.opacity ?? 1}
+        cornerRadius={cornerRadius}
+        edgeSoftness={edgeSoftness}
+        kenBurns={d.kenBurns}
       />
       <Field label="image">
         <ImageSelect value={d.image ?? ''} onChange={(v) => update({ image: v })} />
@@ -1091,6 +1099,27 @@ function ImageBlockForm({ node, update }: { node: Node; update: (d: Record<strin
       <Field label="位置与大小">
         <RectEditor rect={rect} onChange={(r) => update({ x: r.x, y: r.y, width: r.width, height: r.height })} />
       </Field>
+      <Field label={`圆角 (${Math.round(cornerRadius * 100)}%)`}>
+        <input
+          type="range"
+          min={0}
+          max={50}
+          step={1}
+          value={Math.round(cornerRadius * 100)}
+          onChange={(e) => update({ cornerRadius: parseInt(e.target.value, 10) / 100 })}
+        />
+      </Field>
+      <Field label={`边缘羽化 (${Math.round(edgeSoftness * 100)}%)`}>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(edgeSoftness * 100)}
+          onChange={(e) => update({ edgeSoftness: parseInt(e.target.value, 10) / 100 })}
+        />
+      </Field>
+      <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />
       <Field label={`opacity (${Math.round((d.opacity ?? 1) * 100)}%)`}>
         <input
           type="range"

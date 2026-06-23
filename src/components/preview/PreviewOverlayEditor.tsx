@@ -15,6 +15,12 @@ import {
   snapLayoutRect,
 } from '../../lib/overlayBlockLayout';
 import { scaleOverlayFontSize } from '../../lib/overlayLayout';
+import {
+  buildOverlayImageContentStyle,
+  computeOverlayImageBorderRadiusPx,
+  overlayFrameWidthFromHeight,
+} from '../../lib/overlayImageRuntime';
+import type { KenBurnsSettings } from '../../types/project';
 
 function toPercent(value: number) {
   return `${value * 100}%`;
@@ -190,8 +196,27 @@ export default function PreviewOverlayEditor({
         const label = getEmbeddedBlockLabel(block);
 
         if (block.type === 'ImageBlock') {
-          const d = block.data as { opacity?: number };
+          const d = block.data as {
+            opacity?: number;
+            cornerRadius?: number;
+            edgeSoftness?: number;
+            kenBurns?: KenBurnsSettings;
+          };
           const src = imageUrls[block.id];
+          const overlayFrameWidth = overlayFrameWidthFromHeight(frameHeight);
+          const borderRadiusPx = computeOverlayImageBorderRadiusPx(
+            d.cornerRadius,
+            rect,
+            overlayFrameWidth,
+            frameHeight,
+          );
+          const imageStyle = buildOverlayImageContentStyle(
+            d.edgeSoftness,
+            rect,
+            overlayFrameWidth,
+            frameHeight,
+            d.kenBurns,
+          );
           return (
             <div
               key={block.id}
@@ -203,13 +228,14 @@ export default function PreviewOverlayEditor({
                 height: toPercent(rect.height),
                 opacity: d.opacity ?? 1,
                 outlineColor: color,
+                ...(borderRadiusPx > 0 ? { borderRadius: borderRadiusPx } : {}),
               }}
               onPointerDown={(event) => beginDrag(block, 'move', event)}
             >
               <span className="preview-layout-badge" style={{ background: color }}>
                 图片
               </span>
-              {src ? <img src={src} alt="" draggable={false} /> : <span className="preview-layout-placeholder">图片</span>}
+              {src ? <img src={src} alt="" draggable={false} style={imageStyle} /> : <span className="preview-layout-placeholder">图片</span>}
               <span className="preview-layout-handle" onPointerDown={(event) => beginDrag(block, 'resize', event)} />
             </div>
           );

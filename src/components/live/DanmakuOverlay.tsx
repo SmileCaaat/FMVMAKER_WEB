@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
   danmakuAnimationSeconds,
+  danmakuFontSizeCss,
+  danmakuFontWeightCss,
   danmakuMaxVisible,
   type RequiredLiveSessionSettings,
 } from '../../lib/liveSessionConfig';
@@ -147,7 +149,13 @@ export default function DanmakuOverlay({ feed, settings }: DanmakuOverlayProps) 
   return (
     <div
       className="danmaku-overlay"
-      style={{ '--danmaku-duration': `${durationSec}s` } as CSSProperties}
+      style={
+        {
+          '--danmaku-duration': `${durationSec}s`,
+          '--danmaku-font-size': danmakuFontSizeCss(settings.danmakuFontSize),
+          '--danmaku-font-weight': danmakuFontWeightCss(settings.danmakuFontWeight),
+        } as CSSProperties
+      }
       aria-hidden
     >
       {active.map((d) => (

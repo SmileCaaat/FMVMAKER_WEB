@@ -116,6 +116,22 @@ body {
   pointer-events: none;
 }
 
+.overlay-image-viewport {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.overlay-image-viewport .overlay-image {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  display: block;
+  transform-origin: center center;
+}
+
 .overlay-image,
 .overlay-text {
   position: absolute;

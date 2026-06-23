@@ -9,6 +9,12 @@ import {
   resolveHotspotShape,
 } from '../lib/hotspotShapeRuntime';
 import { scaleOverlayFontSize } from '../lib/overlayLayout';
+import {
+  buildOverlayImageContentStyle,
+  computeOverlayImageBorderRadiusPx,
+  overlayFrameWidthFromHeight,
+} from '../lib/overlayImageRuntime';
+import type { KenBurnsSettings } from '../types/project';
 import { cn } from '@/lib/utils';
 
 function clamp(value: number, min: number, max: number) {
@@ -32,6 +38,9 @@ interface InspectorStagePreviewProps {
   onTextPositionChange?: (x: number, y: number) => void;
   imageUrl?: string | null;
   opacity?: number;
+  cornerRadius?: number;
+  edgeSoftness?: number;
+  kenBurns?: KenBurnsSettings;
   text?: string;
   textColor?: string;
   fontSize?: number;
@@ -52,6 +61,9 @@ export default function InspectorStagePreview({
   onTextPositionChange,
   imageUrl,
   opacity = 1,
+  cornerRadius = 0,
+  edgeSoftness = 0,
+  kenBurns,
   text = '',
   textColor = '#ffffff',
   fontSize = 24,
@@ -212,6 +224,20 @@ export default function InspectorStagePreview({
 
   const scaledFontSize = scaleOverlayFontSize(fontSize, stageHeight);
   const scaledButtonFontSize = scaleOverlayFontSize(buttonStyle?.fontSize ?? 16, stageHeight);
+  const overlayFrameWidth = overlayFrameWidthFromHeight(stageHeight);
+  const overlayImageStyle = buildOverlayImageContentStyle(
+    edgeSoftness,
+    rect,
+    overlayFrameWidth,
+    stageHeight,
+    kenBurns,
+  );
+  const overlayImageRadiusPx = computeOverlayImageBorderRadiusPx(
+    cornerRadius,
+    rect,
+    overlayFrameWidth,
+    stageHeight,
+  );
 
   const style = buttonStyle ?? {};
   const motion = resolveButtonMotion(style);
@@ -251,10 +277,15 @@ export default function InspectorStagePreview({
               width: toPercent(rect.width),
               height: toPercent(rect.height),
               opacity,
+              ...(overlayImageRadiusPx > 0 ? { borderRadius: overlayImageRadiusPx } : {}),
             }}
             onPointerDown={(event) => beginDrag('move', event)}
           >
-            {imageUrl ? <img src={imageUrl} alt="" draggable={false} /> : <span className="inspector-preview-placeholder">图片</span>}
+            {imageUrl ? (
+              <img src={imageUrl} alt="" draggable={false} style={overlayImageStyle} />
+            ) : (
+              <span className="inspector-preview-placeholder">图片</span>
+            )}
             <span className="inspector-preview-handle" onPointerDown={(event) => beginDrag('resize', event)} />
           </div>
         )}

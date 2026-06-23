@@ -1,5 +1,7 @@
 export type DanmakuSpeedPreset = 'slow' | 'medium' | 'fast';
 export type DanmakuDensityPreset = 'low' | 'medium' | 'high';
+export type DanmakuFontSizePreset = 'medium' | 'large' | 'xlarge';
+export type DanmakuFontWeightPreset = 'normal' | 'bold';
 
 /** 观众端一键弹幕（课堂常用语），可在现场配置中修改 */
 export const DEFAULT_DANMAKU_QUICK_PHRASES: readonly string[] = [
@@ -26,6 +28,10 @@ export interface LiveSessionSettings {
   showVoteTallyInPanel?: boolean;
   /** 同屏弹幕条数 */
   danmakuDensity?: DanmakuDensityPreset;
+  /** 飘屏弹幕字号：中 / 大 / 特大 */
+  danmakuFontSize?: DanmakuFontSizePreset;
+  /** 飘屏弹幕字重：标准 / 粗体 */
+  danmakuFontWeight?: DanmakuFontWeightPreset;
   /** 观众页弹幕快捷语（每条最多 50 字，最多 12 条） */
   danmakuQuickPhrases?: string[];
 }
@@ -37,6 +43,8 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: Required<LiveSessionSettings> = {
   showVoteBadges: true,
   showVoteTallyInPanel: true,
   danmakuDensity: 'medium',
+  danmakuFontSize: 'medium',
+  danmakuFontWeight: 'normal',
   danmakuQuickPhrases: [...DEFAULT_DANMAKU_QUICK_PHRASES],
 };
 
@@ -92,6 +100,21 @@ export function danmakuMaxVisible(density: DanmakuDensityPreset): number {
     default:
       return 18;
   }
+}
+
+export function danmakuFontSizeCss(size: DanmakuFontSizePreset): string {
+  switch (size) {
+    case 'large':
+      return 'clamp(18px, 2.8vw, 26px)';
+    case 'xlarge':
+      return 'clamp(22px, 3.4vw, 32px)';
+    default:
+      return 'clamp(14px, 2.2vw, 20px)';
+  }
+}
+
+export function danmakuFontWeightCss(weight: DanmakuFontWeightPreset): number {
+  return weight === 'bold' ? 700 : 400;
 }
 
 /** 观众端前 N 次弹幕不限频（进入房间后累计） */

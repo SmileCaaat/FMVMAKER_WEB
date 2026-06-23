@@ -352,6 +352,12 @@ export interface ImageBlockNodeData extends BaseNodeData {
   width?: number;
   height?: number;
   opacity?: number;
+  /** 0–0.5，相对短边的圆角比例 */
+  cornerRadius?: number;
+  /** 0–1，边缘羽化宽度 */
+  edgeSoftness?: number;
+  /** 缓慢缩放/平移微动 */
+  kenBurns?: KenBurnsSettings;
   showTiming?: 'onStart' | 'onIdle' | 'always';
 }
 

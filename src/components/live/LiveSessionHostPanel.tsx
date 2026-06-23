@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { hasAudiencePublicUrl } from '../../lib/audienceJoinUrl';
 import type { RequiredLiveSessionSettings } from '../../lib/liveSessionConfig';
@@ -20,6 +21,9 @@ interface LiveSessionHostPanelProps {
   embedded?: boolean;
 }
 
+const QR_PREVIEW_WIDTH = 180;
+const QR_EXPANDED_WIDTH = 750;
+
 export default function LiveSessionHostPanel({
   joinUrl,
   localJoinUrl,
@@ -35,6 +39,8 @@ export default function LiveSessionHostPanel({
   embedded = false,
 }: LiveSessionHostPanelProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [qrExpandedDataUrl, setQrExpandedDataUrl] = useState<string | null>(null);
+  const [qrExpanded, setQrExpanded] = useState(false);
   const [copyHint, setCopyHint] = useState<string | null>(null);
   const needsDeploy = !hasAudiencePublicUrl();
 
@@ -43,10 +49,29 @@ export default function LiveSessionHostPanel({
       setQrDataUrl(null);
       return;
     }
-    void QRCode.toDataURL(joinUrl, { width: 180, margin: 1 })
+    void QRCode.toDataURL(joinUrl, { width: QR_PREVIEW_WIDTH, margin: 1 })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(null));
   }, [joinUrl, needsDeploy]);
+
+  useEffect(() => {
+    if (!qrExpanded || !joinUrl || needsDeploy) {
+      setQrExpandedDataUrl(null);
+      return;
+    }
+    void QRCode.toDataURL(joinUrl, { width: QR_EXPANDED_WIDTH, margin: 2 })
+      .then(setQrExpandedDataUrl)
+      .catch(() => setQrExpandedDataUrl(null));
+  }, [qrExpanded, joinUrl, needsDeploy]);
+
+  useEffect(() => {
+    if (!qrExpanded) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQrExpanded(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [qrExpanded]);
 
   const copyUrl = (url: string | null) => {
     if (!url) return;
@@ -95,7 +120,25 @@ export default function LiveSessionHostPanel({
         </div>
       ) : (
         <>
-          {qrDataUrl && <img className="live-host-qr" src={qrDataUrl} alt="观众扫码加入" />}
+          {qrDataUrl && (
+            <div className="live-host-qr-wrap">
+              <button
+                type="button"
+                className="live-host-qr-thumb-btn"
+                onClick={() => setQrExpanded(true)}
+                title="放大二维码"
+              >
+                <img className="live-host-qr" src={qrDataUrl} alt="观众扫码加入" />
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm live-host-qr-expand-btn"
+                onClick={() => setQrExpanded(true)}
+              >
+                放大二维码
+              </button>
+            </div>
+          )}
           <p className="live-host-hint">学生任意网络扫码；投票不限时，仅供参考。</p>
           {joinUrl && (
             <p className="live-host-url">
@@ -147,6 +190,39 @@ export default function LiveSessionHostPanel({
       ) : (
         <p className="live-host-hint">出现选项时开放观众投票；弹幕叠在画面上。</p>
       )}
+
+      {qrExpanded &&
+        qrDataUrl &&
+        createPortal(
+          <div
+            className="live-host-qr-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label="放大二维码"
+            onClick={() => setQrExpanded(false)}
+          >
+            <div className="live-host-qr-lightbox-card" onClick={(e) => e.stopPropagation()}>
+              <div className="live-host-qr-lightbox-header">
+                <strong>观众扫码加入</strong>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setQrExpanded(false)}
+                  autoFocus
+                >
+                  关闭
+                </button>
+              </div>
+              <img
+                className="live-host-qr-large"
+                src={qrExpandedDataUrl ?? qrDataUrl}
+                alt="观众扫码加入"
+              />
+              <p className="live-host-qr-lightbox-hint">请使用手机相机或微信扫一扫</p>
+            </div>
+          </div>,
+          document.body,
+        )}
     </aside>
   );
 }

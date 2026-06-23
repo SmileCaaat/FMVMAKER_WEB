@@ -314,7 +314,18 @@ function defaultDataForType(type: FmvNodeType): Record<string, unknown> {
     case 'MediaToggleBlock':
       return defaultEmbeddedBlockData('MediaToggleBlock') as Record<string, unknown>;
     case 'ImageBlock':
-      return { image: '', x: 0.1, y: 0.1, width: 0.3, height: 0.3, opacity: 1, showTiming: 'onStart' };
+      return {
+        image: '',
+        x: 0.1,
+        y: 0.1,
+        width: 0.3,
+        height: 0.3,
+        opacity: 1,
+        cornerRadius: 0,
+        edgeSoftness: 0,
+        kenBurns: { enabled: false },
+        showTiming: 'onStart',
+      };
     case 'TextBlock':
       return { text: '文字', x: 0.1, y: 0.5, fontSize: 24, color: '#ffffff', showTiming: 'onStart' };
     case 'Comment':

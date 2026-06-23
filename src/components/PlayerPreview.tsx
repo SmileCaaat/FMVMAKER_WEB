@@ -7,6 +7,7 @@ import {
   getChoiceButtonEnterDelay,
 } from '../lib/buttonStyleRuntime';
 import HotspotButton from './player/HotspotButton';
+import ContextOverlayImage from './overlay/ContextOverlayImage';
 import {
   resolveHotspotPopOutSpec,
   type HotspotPopOutContent,
@@ -1481,20 +1482,31 @@ export default function PlayerPreview() {
             ) : (
             <div className="overlay-layer">
           {overlayImages.map((img) => {
-            const d = img.data as { x?: number; y?: number; width?: number; height?: number; opacity?: number };
+            const d = img.data as {
+              x?: number;
+              y?: number;
+              width?: number;
+              height?: number;
+              opacity?: number;
+              cornerRadius?: number;
+              edgeSoftness?: number;
+              kenBurns?: import('../types/project').KenBurnsSettings;
+            };
             return (
-              <img
+              <ContextOverlayImage
                 key={img.id}
                 src={imageUrls[img.id]}
-                alt=""
-                className="overlay-image"
-                style={{
-                  left: `${(d.x ?? 0) * 100}%`,
-                  top: `${(d.y ?? 0) * 100}%`,
-                  width: `${(d.width ?? 0.3) * 100}%`,
-                  height: `${(d.height ?? 0.3) * 100}%`,
-                  opacity: d.opacity ?? 1,
+                rect={{
+                  x: d.x ?? 0,
+                  y: d.y ?? 0,
+                  width: d.width ?? 0.3,
+                  height: d.height ?? 0.3,
                 }}
+                opacity={d.opacity ?? 1}
+                cornerRadius={d.cornerRadius}
+                edgeSoftness={d.edgeSoftness}
+                kenBurns={d.kenBurns}
+                frameHeight={overlayFrameHeight}
               />
             );
           })}

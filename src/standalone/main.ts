@@ -35,6 +35,7 @@ import {
 import { cssObjectFit } from '../lib/imagePageRuntime';
 import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStageMedia';
 import { OVERLAY_REFERENCE_HEIGHT, scaleOverlayFontSize } from '../lib/overlayLayout';
+import { mountContextOverlayImage } from '../lib/overlayImageRuntime';
 import {
   applyBlockClick,
   buildContextNode,
@@ -683,20 +684,34 @@ class StandalonePlayer {
     const texts = filterOverlayBlocks(ctx.blocks.textBlocks, timingCtx, 'TextBlock');
 
     for (const img of imgs) {
-      const d = img.data as { image?: string; x?: number; y?: number; width?: number; height?: number; opacity?: number };
+      const d = img.data as {
+        image?: string;
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+        opacity?: number;
+        cornerRadius?: number;
+        edgeSoftness?: number;
+        kenBurns?: import('../types/project').KenBurnsSettings;
+      };
       if (!d.image) continue;
       const src = packMediaUrl(d.image);
       if (!src) continue;
-      const el = document.createElement('img');
-      el.className = 'overlay-image';
-      el.src = src;
-      el.alt = '';
-      el.style.left = `${(d.x ?? 0) * 100}%`;
-      el.style.top = `${(d.y ?? 0) * 100}%`;
-      el.style.width = `${(d.width ?? 0.3) * 100}%`;
-      el.style.height = `${(d.height ?? 0.3) * 100}%`;
-      el.style.opacity = String(d.opacity ?? 1);
-      this.overlayEl.appendChild(el);
+      mountContextOverlayImage(this.overlayEl, {
+        src,
+        rect: {
+          x: d.x ?? 0,
+          y: d.y ?? 0,
+          width: d.width ?? 0.3,
+          height: d.height ?? 0.3,
+        },
+        opacity: d.opacity ?? 1,
+        cornerRadius: d.cornerRadius,
+        edgeSoftness: d.edgeSoftness,
+        kenBurns: d.kenBurns,
+        frameHeight: this.overlayFrameHeight,
+      });
     }
 
     for (const txt of texts) {
