@@ -16,6 +16,13 @@ dist-ssr
 .env
 .env.*.local
 
+# 容器化交付
+deploy/out/
+deploy/certs/
+deploy/.env
+deploy/course/project.fmvmaker.json
+deploy/course/Assets/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

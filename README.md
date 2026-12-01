@@ -1,10 +1,12 @@
-# FmvMaker Web
+# 赤心画布
 
-纯网页端互动影视（FMV）编排与预览工具。在浏览器里可视化搭建分支剧情、叠加画面与音频，保存到本地文件夹，并一键打包成可双击运行的 HTML 播放器。
+思政互动叙事创作与课堂互动平台。在浏览器里把影像编排成分支剧情、叠加画面与音频，保存到本地文件夹，一键打包成可双击运行的离线播放器；课堂上学生扫码即可参与投票、弹幕与词云。
+
+底层引擎代号 **FmvMaker Engine**（仓库名与 `project.fmvmaker.json` 格式保持不变）。
 
 **不依赖 Unity / WebGL / 服务端** — 视频与配置均留在本机。
 
-> **个人私有仓库**：`git clone` 后已含 `.env.local`（CloudBase 现场互动），`npm install && npm run dev` 即可。详见 [个人仓库与多机同步](./docs/个人仓库与多机同步.md)。**请勿将仓库改为公开。**
+> **仓库状态**：`git clone` 后需自备 `.env.local`（CloudBase 现场互动配置，**不入库**），`npm install && npm run dev` 即可。详见 [个人仓库与多机同步](./docs/个人仓库与多机同步.md)。
 
 > **灵感来源**：本项目的概念与工作流灵感源自 [FireDragonGameStudio/FmvMaker](https://github.com/FireDragonGameStudio/FmvMaker)（Unity 版 FMV 编排工具）。Web 版并非该仓库的分支或官方移植，而是在浏览器 + 本地文件夹场景下的独立实现；节点类型、微动循环、选项分支等设计与其保持概念对齐。
 
@@ -97,6 +99,29 @@ React 19 · Vite 5 · TypeScript · [@xyflow/react](https://reactflow.dev/) · Z
 npm run build      # 编辑器 + 独立播放器模板
 npm run preview    # 预览构建结果
 ```
+
+## 容器化部署（推荐交付形态）
+
+一套镜像承载三个入口，一条命令起全部：
+
+| 入口 | 路径 | 用途 |
+|------|------|------|
+| 编排端 + 课堂模式 | `/` | 教师做课、全屏放映 |
+| 离线放映 | `/player/` | 教室电脑直接打开，不装任何环境 |
+| 学生扫码页 | `/?audience=1&room=xxx` | 手机扫码参与投票、弹幕 |
+
+```bash
+cd deploy
+./build-image.sh          # 出 amd64 + arm64 两份镜像
+docker compose up -d      # 打开 http://localhost:8080
+```
+
+镜像里只有 nginx 与一份静态产物，约 60 MB；支持 `docker save` 成 tar.gz 走 U 盘离线交付，
+可在 linux/amd64 与 linux/arm64（摩尔线程 ME21）上同源运行。
+
+配置（CloudBase、观众地址）**不进镜像**，由容器启动时以环境变量注入，换教室不用重建镜像。
+
+详见 [`deploy/README-Docker.md`](./deploy/README-Docker.md)。
 
 ## 与 Unity FmvMaker 的关系
 

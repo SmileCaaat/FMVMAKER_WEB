@@ -154,6 +154,7 @@ interface ProjectState {
   resetToUntitled: (projectName?: string) => void;
   createProject: (projectName: string) => Promise<void>;
   openProjectFromDisk: () => Promise<void>;
+  openServerCourse: (courseName: string) => Promise<void>;
   refreshAssets: () => Promise<void>;
   deleteUnreferencedAssets: () => Promise<void>;
   setNodes: (nodes: Node[]) => void;
@@ -787,6 +788,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   openProjectFromDisk: async () => {
     const { handle, project, assets } = await openProjectDirectory();
     get().loadProjectState(handle, project, assets, `已打开项目：${project.projectName}`);
+  },
+
+  openServerCourse: async (courseName: string) => {
+    const { openServerCourse } = await import('../lib/remoteProject');
+    const { handle, project, assets } = await openServerCourse(courseName);
+    get().loadProjectState(handle, project, assets, `已打开服务器课程：${project.projectName}`);
   },
 
   deleteUnreferencedAssets: async () => {

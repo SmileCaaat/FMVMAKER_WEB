@@ -8,6 +8,7 @@ import {
   type PackAssetAnalysis,
 } from './assetReferences';
 import { collectAllAssetFiles, type ProjectDirHandle } from './fileSystem';
+import { loadPackRuntimeConfig } from './packRuntimeConfig';
 
 export type { PackAssetAnalysis };
 export { analyzePackAssets };
@@ -71,10 +72,17 @@ function sanitizeFilename(name: string): string {
 }
 
 function buildPackRuntimeConfigJson(): string | null {
-  const envId = import.meta.env.VITE_CLOUDBASE_ENV_ID?.trim();
-  const accessKey = import.meta.env.VITE_CLOUDBASE_ACCESS_KEY?.trim();
-  const region = import.meta.env.VITE_CLOUDBASE_REGION?.trim() || 'ap-shanghai';
-  const audiencePublicUrl = import.meta.env.VITE_AUDIENCE_PUBLIC_URL?.trim();
+  // 容器化部署时构建期不烘焙 .env（避免密钥变成 dist 里的 JS 字面量），
+  // 配置只在容器启动时注入成 #fmv-pack-config。
+  // 所以这里必须回落到运行时配置，否则容器里导出的离线包会丢掉 CloudBase 配置：
+  // 大屏能放映，但扫码投票、弹幕、统计全部失效，而且现场极难排查。
+  const rt = loadPackRuntimeConfig();
+  const envId = import.meta.env.VITE_CLOUDBASE_ENV_ID?.trim() || rt?.cloudbase?.envId?.trim();
+  const accessKey = import.meta.env.VITE_CLOUDBASE_ACCESS_KEY?.trim() || rt?.cloudbase?.accessKey?.trim();
+  const region =
+    import.meta.env.VITE_CLOUDBASE_REGION?.trim() || rt?.cloudbase?.region?.trim() || 'ap-shanghai';
+  const audiencePublicUrl =
+    import.meta.env.VITE_AUDIENCE_PUBLIC_URL?.trim() || rt?.audiencePublicUrl?.trim();
   if (!envId && !accessKey && !audiencePublicUrl) return null;
   const config = {
     ...(envId && accessKey ? { cloudbase: { envId, region, accessKey } } : {}),

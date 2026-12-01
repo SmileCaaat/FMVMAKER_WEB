@@ -2203,25 +2203,25 @@ textarea {
   min-width: 120px;
   min-height: 80px;
   box-sizing: border-box;
-  background: rgba(234, 179, 8, 0.08);
-  border: 2px dashed rgba(234, 179, 8, 0.55);
+  background: rgba(245, 243, 255, 0.94);
+  border: 2px dashed #7c3aed;
   border-radius: 12px;
   padding: 10px 12px;
-  color: #fde68a;
+  color: #5b21b6;
   pointer-events: none;
 }
 
 .comment-node.selected {
-  border-color: #eab308;
-  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
+  border-color: #6d28d9;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.30), 0 1px 6px rgba(76, 29, 149, 0.12);
 }
 
 .comment-node-badge {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(234, 179, 8, 0.2);
-  color: #fde68a;
+  background: #ede9fe;
+  color: #5b21b6;
   font-size: 11px;
   font-weight: 600;
   margin-bottom: 8px;
@@ -2229,6 +2229,7 @@ textarea {
 
 .comment-node-text {
   font-size: 13px;
+  font-weight: 500;
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -2240,10 +2241,10 @@ textarea {
   box-sizing: border-box;
   margin: 0;
   padding: 4px 6px;
-  border: 1px solid #eab308;
+  border: 1px solid #7c3aed;
   border-radius: 4px;
   background: rgba(15, 23, 42, 0.85);
-  color: #fef9c3;
+  color: #4c1d95;
   font: inherit;
   font-size: 13px;
   line-height: 1.5;
@@ -2253,14 +2254,14 @@ textarea {
 }
 
 .comment-resizer-line {
-  border-color: #eab308 !important;
+  border-color: #6d28d9 !important;
 }
 
 .comment-resizer-handle {
   width: 8px !important;
   height: 8px !important;
-  border-color: #eab308 !important;
-  background: #fef08a !important;
+  border-color: #6d28d9 !important;
+  background: #7c3aed !important;
 }
 
 .cloudbase-smoke-test {
@@ -3731,4 +3732,303 @@ textarea {
   margin-left: 0.35rem;
   font-size: 0.7rem;
   opacity: 0.65;
+}
+
+/* 赤心画布 · Socket 独立浮层 */
+.socket-launcher {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 9000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #7c3aed;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6d28d9, #4c1d95);
+  color: #f5f3ff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(76, 29, 149, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.socket-launcher:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(109, 40, 217, 0.55);
+}
+.socket-launcher-mark {
+  font-size: 16px;
+  line-height: 1;
+}
+.socket-launcher-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.socket-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 9100;
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #7c3aed;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.socket-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, #4c1d95, #2e1065);
+  color: #f5f3ff;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.socket-header:active {
+  cursor: grabbing;
+}
+.socket-grip {
+  font-size: 16px;
+  opacity: 0.7;
+}
+.socket-header-hint {
+  flex: 1;
+  font-size: 11px;
+  opacity: 0.65;
+  text-align: right;
+}
+.socket-close {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 18px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.socket-close:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.socket-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.socket-tabs button {
+  flex: 1;
+  padding: 9px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.socket-tabs button:hover {
+  color: var(--text);
+}
+.socket-tabs button.active {
+  border-bottom-color: #a78bfa;
+  color: #ddd6fe;
+  font-weight: 600;
+}
+
+.socket-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px 16px;
+}
+.socket-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.socket-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+.socket-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.socket-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.socket-course-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.socket-course-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.socket-course-item:hover {
+  border-color: #a78bfa;
+  background: #2b2350;
+}
+.socket-course-item span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.socket-section h4 {
+  margin: 12px 0 2px;
+  font-size: 12px;
+  color: #c4b5fd;
+  font-weight: 600;
+}
+.socket-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface2);
+  font-size: 12px;
+}
+.socket-online {
+  color: #4ade80;
+  font-weight: 600;
+}
+.socket-offline {
+  color: var(--muted);
+}
+.socket-status-extra {
+  width: 100%;
+  font-size: 11px;
+  color: var(--muted);
+}
+.socket-client-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.socket-code,
+.socket-result {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #0b1020;
+  color: #c4b5fd;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.socket-tool-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.socket-tool-cat {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.socket-tool-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.socket-chip {
+  padding: 3px 8px;
+  border: 1px solid #4c1d95;
+  border-radius: 999px;
+  background: #241a44;
+  color: #ddd6fe;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  cursor: pointer;
+}
+.socket-chip:hover {
+  border-color: #a78bfa;
+}
+.socket-chip.active {
+  background: #6d28d9;
+  color: #fff;
+}
+.socket-console {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.socket-console-row {
+  display: flex;
+  gap: 6px;
+}
+.socket-console-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 12px;
+}
+.socket-args {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #0b1020;
+  color: #e2e8f0;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+.socket-args:focus {
+  border-color: #a78bfa;
+}
+.socket-result {
+  max-height: 180px;
+  overflow-y: auto;
+  color: #a7f3d0;
 }

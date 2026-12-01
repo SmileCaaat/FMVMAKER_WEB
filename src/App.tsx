@@ -5,6 +5,7 @@ import LiveAudienceView from './components/live/LiveAudienceView';
 import PlayerPreview from './components/PlayerPreview';
 import PropertyPanel from './components/PropertyPanel';
 import './styles/global.css';
+import './styles/theme-redwhite.css';
 
 const urlParams = new URLSearchParams(window.location.search);
 const cloudbaseTest = import.meta.env.DEV && urlParams.has('cloudbase-test');

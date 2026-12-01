@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>赤心画布 · 离线放映</title>
+    <link rel="stylesheet" href="./player.css" />
+  </head>
+  <body>
+    <!--
+      这份外壳必须与 src/lib/projectPackager.ts 的 buildIndexHtml 骨架保持一致，
+      否则 player.js 里的 TeacherControlPanel 会因为拿不到 #teacher-panel 的子节点
+      而抛异常，整页落到「加载失败」。
+      改项目打包骨架时，请同步这里。
+    -->
+    <div id="app">
+      <div class="player-stage">
+        <div class="player-media-stack">
+          <div id="media-layer-a" class="player-media-layer">
+            <video class="player-layer-video" playsinline hidden></video>
+            <img class="player-layer-image player-page-image" alt="" hidden />
+          </div>
+          <div id="media-layer-b" class="player-media-layer">
+            <video class="player-layer-video" playsinline hidden></video>
+            <img class="player-layer-image player-page-image" alt="" hidden />
+          </div>
+        </div>
+        <div id="transition-overlay" class="transition-fade-overlay"></div>
+        <div class="player-overlay-viewport">
+          <div id="overlay-frame" class="player-overlay-frame">
+            <div id="overlay" class="overlay-layer"></div>
+          </div>
+        </div>
+        <div id="failed-panel" class="failed-panel terminal-panel" hidden></div>
+        <div id="end-panel" class="end-panel terminal-panel" hidden></div>
+      </div>
+      <div id="status" class="player-status">加载中…</div>
+      <div id="pack-live-root" class="pack-live-root"></div>
+      <button type="button" id="teacher-panel-fab" class="teacher-panel-fab" hidden>教师</button>
+      <aside id="teacher-panel" class="teacher-panel" hidden aria-label="教师控制">
+        <div class="teacher-panel-header">
+          <strong>教师控制</strong>
+          <button type="button" class="teacher-panel-btn teacher-panel-btn--ghost" data-action="hide">隐藏</button>
+        </div>
+        <p class="teacher-panel-pos" data-field="flow-pos">主流程：—</p>
+        <div class="teacher-panel-actions">
+          <button type="button" class="teacher-panel-btn" data-action="prev">后退</button>
+          <button type="button" class="teacher-panel-btn" data-action="next">前进</button>
+          <button type="button" class="teacher-panel-btn" data-action="replay">重播</button>
+        </div>
+        <div class="teacher-panel-jump">
+          <select data-field="jump" aria-label="跳转到节点"></select>
+          <button type="button" class="teacher-panel-btn" data-action="jump">跳转</button>
+        </div>
+        <section class="teacher-panel-live-section" aria-label="现场互动">
+          <p class="teacher-panel-section-title">现场互动</p>
+          <div id="teacher-panel-live-mount"></div>
+        </section>
+      </aside>
+    </div>
+    <script>window.process=window.process||{env:{NODE_ENV:'production',IS_MP_BUILD:''}};</script>
+    <script>
+      (function () {
+        function boot(jsonText) {
+          var data = document.createElement('script');
+          data.type = 'application/json';
+          data.id = 'fmv-project-data';
+          data.textContent = jsonText;
+          document.body.appendChild(data);
+
+          var runtime = document.createElement('script');
+          runtime.src = './player.js';
+          document.body.appendChild(runtime);
+        }
+
+        fetch('./project.fmvmaker.json', { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.text();
+          })
+          .then(boot)
+          .catch(function (err) {
+            var status = document.getElementById('status');
+            if (status) {
+              status.textContent =
+                '未读到课程数据（' + err.message + '）。请确认挂载目录里有 project.fmvmaker.json 与 Assets/。';
+            }
+          });
+      })();
+    </script>
+  </body>
+</html>

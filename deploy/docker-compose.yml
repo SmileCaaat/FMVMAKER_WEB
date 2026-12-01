@@ -1,0 +1,64 @@
+# 赤心画布 · 一套镜像三入口
+#
+#   docker compose up -d
+#   浏览器打开 http://<本机IP>:8080       编排端（顶栏可进课堂模式）
+#   http://<本机IP>:8080/player/          离线放映
+#   http://<本机IP>:8080/?audience=1&room=xxxx  学生扫码页
+#
+# 配置放在同目录的 .env（compose 自动读取），不要写进 docker-compose.yml。
+
+name: chixin-canvas
+
+services:
+  mcp:
+    image: chixin-mcp:2.0.0
+    container_name: chixin-mcp
+    volumes:
+      - /home/skysi/chixin-courses:/courses:rw
+    restart: unless-stopped
+
+  course-api:
+    image: chixin-course-api:1.0.0
+    container_name: chixin-course-api
+    volumes:
+      - /home/skysi/chixin-courses:/courses:ro
+    restart: unless-stopped
+
+  app:
+    image: ${CHIXIN_IMAGE:-chixin-canvas:1.0.0}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: chixin-canvas
+
+    ports:
+      - "${CHIXIN_PORT:-8080}:80"
+
+    environment:
+      TZ: Asia/Shanghai
+      # 以下四项留空也能跑：编排、课堂放映、离线放映都不依赖它们。
+      # 留空时只有「现场投票 / 弹幕 / 统计 / 二维码房间」不可用。
+      FMV_CLOUDBASE_ENV_ID: ${FMV_CLOUDBASE_ENV_ID:-}
+      FMV_CLOUDBASE_REGION: ${FMV_CLOUDBASE_REGION:-ap-shanghai}
+      FMV_CLOUDBASE_ACCESS_KEY: ${FMV_CLOUDBASE_ACCESS_KEY:-}
+      # 二维码里要写进学生手机的那个地址，必须是学生能访问到的局域网 IP + 端口
+      FMV_AUDIENCE_PUBLIC_URL: ${FMV_AUDIENCE_PUBLIC_URL:-}
+
+    volumes:
+      # 课程只有一份，就放在宿主机上。换课程不必重建镜像。
+      - ${COURSE_DIR:-./course}:/data/course:ro
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,66 @@
+# 赤心画布 · HTTPS 部署（独立文件，不是 override）
+#
+#   docker compose -f docker-compose.tls.yml up -d
+#   浏览器打开 https://<本机IP>:8443
+#
+# 为什么单独一份而不是 override：
+#   compose 的 ports 是追加合并，-p 8080:80 与 8443:443 会同时生效，
+#   而 TLS 配置里 80 端口会 302 到 443，宿主机上 443 又没映射 → 死循环。
+#   干脆各写一份，谁用谁 up。
+#
+# 前置：deploy/certs/server.crt 与 server.key 必须存在
+
+name: chixin-canvas
+
+services:
+  mcp:
+    image: chixin-mcp:2.0.0
+    container_name: chixin-mcp
+    volumes:
+      - /home/skysi/chixin-courses:/courses:rw
+    restart: unless-stopped
+
+  course-api:
+    image: chixin-course-api:1.0.0
+    container_name: chixin-course-api
+    volumes:
+      - /home/skysi/chixin-courses:/courses:ro
+    restart: unless-stopped
+
+  app:
+    image: ${CHIXIN_IMAGE:-chixin-canvas:1.0.0}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: chixin-canvas-tls
+
+    ports:
+      - "${CHIXIN_TLS_PORT:-8443}:443"
+
+    environment:
+      TZ: Asia/Shanghai
+      FMV_CLOUDBASE_ENV_ID: ${FMV_CLOUDBASE_ENV_ID:-}
+      FMV_CLOUDBASE_REGION: ${FMV_CLOUDBASE_REGION:-ap-shanghai}
+      FMV_CLOUDBASE_ACCESS_KEY: ${FMV_CLOUDBASE_ACCESS_KEY:-}
+      FMV_AUDIENCE_PUBLIC_URL: ${FMV_AUDIENCE_PUBLIC_URL:-}
+
+    volumes:
+      - ${COURSE_DIR:-./course}:/data/course:ro
+      - ./nginx/default-tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - /home/skysi/chixin-courses:/data/courses:ro
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-qO-", "https://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

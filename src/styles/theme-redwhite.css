@@ -1,0 +1,957 @@
+/* ============================================================
+   赤心画布 · 展馆米金主题（Memorial Cream & Crimson）
+   ------------------------------------------------------------
+   设计依据：辽沈战役革命纪念馆 UI 设计规范 · 2026-11 定稿「朱墙金匾 · 暖白」
+     主色 绛红 #9E1B2A ｜ 辅色 旧金 #C99A3F ｜ 底 暖白 #FAF5EC ｜ 字 茶褐 #4A3226
+   顶栏 = 红墙（绛红渐变 + 3px 金线压沿 + 金字招牌），全篇无黑灰底色。
+   用法：在 src/App.tsx 中，紧跟 global.css 之后引入
+       import './styles/global.css';
+       import './styles/theme-redwhite.css';
+   本文件为**覆盖层**，不修改 global.css 原文 —— 删掉 import 即可完整回滚。
+
+   设计原则（改动前请先读）
+   1. 红只做「印章」，不做「底色」：大面积红会让界面变成宣传栏。
+   2. 金色只做「线」，不做「面」：金线是分隔与点缀，铺开即俗。
+   3. 所有阴影带红调，禁止中性灰 —— 这是"高级"与"土"的分界线。
+   4. 播放器 / 舞台 / 弹幕层保持深色：那是放映厅，不是纸。
+   ============================================================ */
+
+:root {
+  /* ── 品牌红：绛红（比国旗红沉，投影仪上更稳） ────────────── */
+  --rw-red: #9e1b2a;          /* 主色 */
+  --rw-red-bright: #b83544;   /* 提亮：渐变起点 / hover */
+  --rw-red-deep: #7a1220;     /* 深红：按下态 / 深描边 */
+  --rw-red-soft: #f6e7dc;     /* 浅红底：选中行 / 标签底 */
+  --rw-red-line: #e8d2c6;     /* 红调分隔线 */
+
+  /* ── 描金：本主题的骨架色 ───────────────────────────────── */
+  --rw-gold: #cda55b;         /* 描金主线 */
+  --rw-gold-deep: #9c7a33;    /* 深金：文字 / 强调 */
+  --rw-gold-light: #f0d9a6;   /* 浅金：深底上的字 */
+  --rw-gold-line: #ddc79e;    /* 金色发丝线（1px 分隔） */
+  --rw-gold-wash: #faf0d8;    /* 金调浅底 */
+
+  /* ── 纸与卡 ─────────────────────────────────────────────── */
+  --rw-card: #fffdf7;         /* 卡片面：不是纯白，是"纸白" */
+  --rw-white: #ffffff;
+  --rw-paper: #fbf5e6;        /* 页面底：米黄纸 */
+  --rw-paper-2: #f2e6c9;      /* 次级底：画布 / 侧栏（比纸底深一档，让节点卡浮起来） */
+  --rw-paper-3: #f8efdb;      /* 中间层 */
+  --rw-line: #e6d8be;         /* 分割线 */
+  --rw-line-strong: #d8c6a5;  /* 强分割线 / 输入框描边 */
+
+  /* ── 文字：暖墨系，禁用纯黑 ─────────────────────────────── */
+  --rw-ink: #33211c;          /* 主文字 */
+  --rw-ink-2: #6b564a;        /* 次文字 */
+  --rw-ink-3: #9c8878;        /* 弱文字 / 占位符 */
+
+  /* ── 语义色（全部降饱和，融入纸面） ─────────────────────── */
+  --rw-ok: #2f6b4f;
+  --rw-warn: #9c7a33;
+  --rw-danger: #9b1c1c;
+  --rw-info: #3b6b6b;
+
+  /* ── 字体 ───────────────────────────────────────────────── */
+  --rw-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong',
+    'SimSun', Georgia, serif;
+
+  /* ── 光泽：朱漆的一道内高光，不是塑料渐变 ───────────────── */
+  --rw-gloss: linear-gradient(150deg, #b83544 0%, #9e1b2a 52%, #6e0f1c 100%);
+  --rw-gloss-hover: linear-gradient(150deg, #c64251 0%, #ac1f2f 52%, #7a1220 100%);
+  --rw-gloss-soft: linear-gradient(180deg, #fffdf7 0%, #fbf3e2 100%);
+  --rw-gloss-gold: linear-gradient(180deg, #fffdf6 0%, #f9efd8 100%);
+
+  /* 金色发丝高光：漆器顶部那一道 */
+  --rw-inset-gold: inset 0 1px 0 rgba(240, 217, 166, 0.55);
+  --rw-inset-top: inset 0 1px 0 rgba(255, 253, 247, 0.9);
+
+  /* ── 阴影：一律带红调 ───────────────────────────────────── */
+  --rw-shadow-sm: 0 1px 2px rgba(110, 80, 45, 0.07);
+  --rw-shadow-md: 0 2px 8px rgba(110, 80, 45, 0.12), 0 1px 2px rgba(110, 80, 45, 0.06);
+  --rw-shadow-lg: 0 10px 30px rgba(110, 80, 45, 0.16), 0 2px 8px rgba(110, 80, 45, 0.08);
+  --rw-shadow-red: 0 2px 6px rgba(122, 18, 32, 0.3);
+  --rw-focus: 0 0 0 2px rgba(158, 27, 42, 0.2);
+
+  /* ── 纸纹（极淡的纤维颗粒，只在画布与首页出现） ─────────── */
+  --rw-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+
+  /* ── 兼容 legacy 变量（global.css 里 192 行 var() 靠这组生效） ── */
+  --bg: var(--rw-paper);
+  --surface: var(--rw-card);
+  --surface2: var(--rw-paper-3);
+  --border: var(--rw-line-strong);
+  --text: var(--rw-ink);
+  --muted: var(--rw-ink-3);
+  --primary: var(--rw-red);
+  --danger: var(--rw-danger);
+  --radius: 4px;
+}
+
+/* ============================================================
+   1. 基础层
+   ============================================================ */
+
+html,
+body,
+#root {
+  background: var(--rw-paper);
+  color: var(--rw-ink);
+}
+
+html {
+  /* 衬线字体在中文下的渲染更接近"纸"，这里只影响标题，正文仍用无衬线 */
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(158, 27, 42, 0.16);
+  color: var(--rw-ink);
+}
+
+/* 滚动条：细、暖、不抢眼 */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #e2d3b8;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #d2bf9c;
+  background-clip: padding-box;
+}
+
+/* ============================================================
+   2. 标题排版：宋体承接"展馆"气质
+   ============================================================ */
+
+.home-card h1,
+.modal-card h3,
+.property-panel h3,
+.connection-picker-header strong {
+  font-family: var(--rw-serif);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--rw-ink);
+}
+
+.property-panel h3 {
+  font-size: 15px;
+  color: var(--rw-red-deep);
+}
+
+/* ============================================================
+   3. 按钮
+   ============================================================ */
+
+.btn {
+  border: 1px solid var(--rw-line-strong);
+  background: var(--rw-gloss-soft);
+  color: var(--rw-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--rw-shadow-sm), var(--rw-inset-top);
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease,
+    transform 0.08s ease;
+}
+
+.btn:hover {
+  background: linear-gradient(180deg, #fffdf7 0%, #f9edd8 100%);
+  border-color: #cdb692;
+  box-shadow: var(--rw-shadow-md), var(--rw-inset-top);
+}
+
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: var(--rw-shadow-sm);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--rw-focus);
+}
+
+/* 主按钮：朱漆底 + 金色内高光 —— 主题的标志性元素 */
+.btn-primary {
+  background: var(--rw-gloss);
+  border-color: var(--rw-red-deep);
+  color: #fff6e2;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 1px rgba(90, 10, 16, 0.4);
+  box-shadow: var(--rw-shadow-red), var(--rw-inset-gold);
+}
+
+.btn-primary:hover {
+  background: var(--rw-gloss-hover);
+  border-color: #6e0f1c;
+  box-shadow: 0 3px 10px rgba(122, 18, 32, 0.34), var(--rw-inset-gold);
+}
+
+.btn-primary:disabled {
+  background: #efe3cd;
+  border-color: #dccbab;
+  color: #a4917a;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.btn-danger {
+  background: linear-gradient(180deg, #fffdf7 0%, #fbeee6 100%);
+  border-color: #e0bfa9;
+  color: var(--rw-danger);
+  box-shadow: var(--rw-shadow-sm), var(--rw-inset-top);
+}
+
+.btn-danger:hover {
+  background: #f9e6dd;
+  border-color: #d2a68c;
+}
+
+/* ============================================================
+   4. 表单控件
+   ============================================================ */
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea,
+.field input,
+.field select,
+.field textarea,
+.field-inline input {
+  background: var(--rw-white);
+  border: 1px solid var(--rw-line-strong);
+  border-radius: 3px;
+  color: var(--rw-ink);
+  box-shadow: inset 0 1px 2px rgba(110, 80, 45, 0.05);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+input:not([type='checkbox']):not([type='radio']):focus,
+select:focus,
+textarea:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.field-inline input:focus {
+  outline: none;
+  border-color: var(--rw-red);
+  box-shadow: var(--rw-focus);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--rw-ink-3);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--rw-red);
+}
+
+.field-label,
+.inspector-preview-header {
+  color: var(--rw-gold-deep);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.node-id,
+.inspector-preview-meta {
+  color: var(--rw-ink-3);
+}
+
+/* ============================================================
+   5. 编辑骨架：顶栏 / 底栏
+   ============================================================ */
+
+.editor-layout {
+  background: var(--rw-paper);
+  color: var(--rw-ink);
+}
+
+.app-header {
+  /* 红墙底纹：长城水墨图染成绛红单色，只留山脊剪影 */
+  background-color: var(--rw-red-deep);
+  background-image: url('../assets/great_wall_header.jpg');
+  background-size: 100% auto;
+  background-position: center 42%;
+  background-repeat: no-repeat;
+  border-bottom: 3px solid var(--rw-gold);
+  box-shadow: 0 2px 10px rgba(122, 18, 32, 0.28);
+  padding: 10px 16px;
+}
+
+/* 品牌：金字招牌 + 金底红字印章（「朱墙金匾」：顶栏即红墙，金线压沿） */
+.app-header strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--rw-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--rw-gold-light);
+}
+
+.app-header strong::before {
+  content: '赤';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--rw-gold-light);
+  color: var(--rw-red-deep);
+  font-family: var(--rw-serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  box-shadow: inset 0 0 0 1.5px var(--rw-gold-deep), 0 1px 3px rgba(60, 10, 15, 0.35);
+}
+
+/* 红墙上的文字一律用暖白与浅金 */
+.app-header .project-name {
+  color: #f3e4c8;
+}
+
+.app-header .project-path {
+  color: rgba(243, 228, 200, 0.6);
+}
+
+.app-header .project-autosave-hint {
+  color: #f2d38a;
+  background: rgba(242, 211, 138, 0.12);
+  border: 1px solid rgba(242, 211, 138, 0.42);
+  border-radius: 3px;
+}
+
+/* 红墙上的按钮：次要 = 透光幽灵键，主要 = 金底红字 */
+.app-header .btn {
+  background: rgba(251, 243, 228, 0.1);
+  border: 1px solid rgba(251, 243, 228, 0.38);
+  color: #f3e4c8;
+  box-shadow: none;
+}
+
+.app-header .btn:hover {
+  background: rgba(251, 243, 228, 0.2);
+  border-color: rgba(251, 243, 228, 0.62);
+  box-shadow: none;
+}
+
+.app-header .btn-primary {
+  background: var(--rw-gold-light);
+  border-color: var(--rw-gold-light);
+  color: #7a1016;
+  font-weight: 700;
+  text-shadow: none;
+  box-shadow: 0 1px 5px rgba(60, 10, 15, 0.32);
+}
+
+.app-header .btn-primary:hover {
+  background: #f7dd9f;
+  border-color: #f7dd9f;
+  box-shadow: 0 2px 8px rgba(60, 10, 15, 0.4);
+}
+
+/* 状态条：旧米纸条 + 茶褐字（「朱墙金匾」版，红墙下的浅色过渡带） */
+.status-bar {
+  background: #f0e6d2;
+  color: #8a6a42;
+  border-top: 1px solid var(--rw-gold-line);
+  border-bottom: 1px solid var(--rw-gold-line);
+  letter-spacing: 0.03em;
+}
+
+.status-msg {
+  color: #8a6a42;
+}
+
+/* ============================================================
+   6. 内容区与资源浏览器
+   ============================================================ */
+
+.editor-body {
+  background: var(--rw-paper-2);
+}
+
+.asset-browser {
+  background: var(--rw-paper);
+  border-top: 1px solid var(--rw-line);
+}
+
+.asset-browser-toolbar {
+  background: var(--rw-card);
+  border-bottom: 1px solid var(--rw-gold-line);
+}
+
+.asset-browser-resizer:hover {
+  background: rgba(205, 165, 91, 0.22);
+}
+
+.asset-crumb {
+  color: var(--rw-ink-3);
+}
+
+.asset-crumb:hover {
+  color: var(--rw-red);
+}
+
+.asset-browser-body.is-drag-over {
+  outline: 2px dashed var(--rw-gold);
+  outline-offset: -4px;
+}
+
+.asset-tree-panel {
+  border-right: 1px solid var(--rw-line);
+}
+
+.asset-tree-item {
+  color: var(--rw-ink-2);
+  border-radius: 3px;
+}
+
+.asset-tree-item:hover {
+  background: var(--rw-gold-wash);
+  color: var(--rw-ink);
+}
+
+.asset-tree-item.is-active {
+  background: var(--rw-red-soft);
+  color: var(--rw-red-deep);
+  font-weight: 600;
+}
+
+.asset-grid-item {
+  background: var(--rw-card);
+  border: 1px solid var(--rw-line);
+  border-radius: 3px;
+  color: var(--rw-ink-2);
+}
+
+.asset-grid-item:hover {
+  border-color: var(--rw-gold);
+  box-shadow: var(--rw-shadow-sm);
+}
+
+.asset-grid-item.is-selected {
+  border-color: var(--rw-red);
+  background: #fdf3e8;
+  box-shadow: 0 0 0 1px var(--rw-red);
+}
+
+.asset-preview-panel {
+  border-left: 1px solid var(--rw-line);
+}
+
+.asset-preview-path {
+  color: var(--rw-ink-3);
+  border-bottom: 1px solid var(--rw-line);
+}
+
+.asset-preview-media {
+  background: #241614;
+}
+
+.asset-browser-empty,
+.asset-tree-empty,
+.asset-preview-empty {
+  color: var(--rw-ink-3);
+}
+
+/* ============================================================
+   7. 属性面板
+   ============================================================ */
+
+.property-panel {
+  background: #f5eedf;
+  border-left: 2px solid var(--rw-gold);
+  box-shadow: -1px 0 0 rgba(205, 165, 91, 0.28);
+  color: #4a3226;
+}
+
+.property-panel.empty {
+  color: var(--rw-ink-3);
+}
+
+.property-panel h3 {
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--rw-gold-line);
+}
+
+/* 内部小预览台：保持深底（它是"放映窗口"，不是纸） */
+.inspector-preview-stage {
+  background: #241614;
+  border: 1px solid var(--rw-gold-line);
+  border-radius: 3px;
+}
+
+.inspector-preview-header {
+  color: var(--rw-gold-deep);
+}
+
+.inspector-preview-placeholder {
+  color: var(--rw-gold-light);
+}
+
+.inspector-preview-handle {
+  background: var(--rw-gold-light);
+  border: 1px solid var(--rw-red-deep);
+}
+
+/* ============================================================
+   8. 画布与节点
+   ============================================================ */
+
+.react-flow__background {
+  /* 让下层 .flow-editor 的长城水印透出来；点阵由 React Flow 自己的 SVG 负责 */
+  background-color: transparent !important;
+  background-image: var(--rw-grain);
+}
+
+.react-flow__background-pattern.dots {
+  fill: #d8bd91 !important;
+}
+
+.react-flow__background-pattern.lines {
+  stroke: #e2d0ac !important;
+}
+
+.react-flow__edge-path {
+  stroke: #c3a87c;
+  stroke-width: 1.5;
+}
+
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--rw-red);
+  stroke-width: 1.8;
+}
+
+.react-flow__edge-text {
+  fill: var(--rw-ink-3);
+}
+
+.react-flow__connection-path {
+  stroke: var(--rw-red);
+  stroke-width: 1.8;
+}
+
+.react-flow__node {
+  filter: drop-shadow(0 1px 4px rgba(110, 80, 45, 0.16));
+}
+
+.react-flow__handle {
+  background: var(--rw-card);
+  border: 2px solid var(--rw-red);
+}
+
+.react-flow__handle:hover {
+  background: var(--rw-red);
+}
+
+.handle-flow {
+  background: var(--rw-gold) !important;
+}
+
+.handle-block {
+  background: var(--rw-red) !important;
+}
+
+.react-flow__selection {
+  background: rgba(158, 27, 42, 0.07);
+  border: 1px solid var(--rw-red);
+}
+
+.react-flow__minimap {
+  background: var(--rw-card) !important;
+  border: 1px solid var(--rw-line);
+  border-radius: 3px;
+  box-shadow: var(--rw-shadow-md);
+}
+
+.react-flow__minimap-mask {
+  fill: rgba(205, 165, 91, 0.14);
+}
+
+.react-flow__controls {
+  box-shadow: var(--rw-shadow-md);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--rw-line);
+}
+
+.react-flow__controls-button {
+  background: var(--rw-card);
+  border-bottom: 1px solid var(--rw-line);
+  fill: var(--rw-ink-2);
+}
+
+.react-flow__controls-button:hover {
+  background: var(--rw-gold-wash);
+  fill: var(--rw-red);
+}
+
+.react-flow__attribution {
+  background: rgba(255, 253, 247, 0.7);
+  color: var(--rw-ink-3);
+}
+
+/* 节点卡片：纸白卡 + 类型色描边（描边色由 nodeColors.ts 提供） */
+.fmv-node {
+  background: var(--rw-card);
+  border-radius: 3px;
+  color: var(--rw-ink);
+  box-shadow: var(--rw-shadow-sm);
+}
+
+.fmv-node.selected {
+  box-shadow: 0 0 0 1px var(--rw-red), 0 0 0 4px rgba(158, 27, 42, 0.16),
+    0 2px 8px rgba(110, 80, 45, 0.14);
+}
+
+.fmv-node-badge {
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+  font-size: 9.5px;
+}
+
+.fmv-node-label {
+  color: var(--rw-ink);
+}
+
+.fmv-node-label-input {
+  background: var(--rw-white);
+  border: 1px solid var(--rw-red);
+  border-radius: 2px;
+  color: var(--rw-ink);
+  box-shadow: var(--rw-focus);
+}
+
+.node-preview {
+  background: #241614;
+  border-radius: 2px;
+}
+
+.node-preview-empty {
+  color: var(--rw-ink-3);
+  border: 1px dashed var(--rw-line-strong);
+  background: var(--rw-paper-3);
+}
+
+.node-preview-path {
+  color: var(--rw-ink-3);
+}
+
+.context-blocks-section {
+  border-top: 1px solid var(--rw-gold-line);
+}
+
+.context-blocks-header {
+  color: var(--rw-gold-deep);
+}
+
+.context-blocks-empty {
+  color: var(--rw-ink-3);
+}
+
+.context-block-chip {
+  border: 1px solid var(--rw-line);
+  background: var(--rw-paper-3);
+  border-radius: 2px;
+}
+
+.context-block-chip.active {
+  box-shadow: 0 0 0 1px var(--rw-red);
+  background: #fdf3e8;
+}
+
+.chip-remove {
+  color: var(--rw-ink-3);
+}
+
+.chip-remove:hover {
+  background: var(--rw-red-soft);
+  color: var(--rw-danger);
+}
+
+.context-add-btn {
+  border: 1px dashed var(--rw-line-strong);
+  border-radius: 3px;
+  color: var(--rw-ink-2);
+  background: transparent;
+}
+
+.context-add-btn:hover {
+  background: var(--rw-gold-wash);
+  border-color: var(--rw-gold);
+  color: var(--rw-red-deep);
+}
+
+/* ============================================================
+   9. 右键菜单 / 连接选择器 / 弹窗
+   ============================================================ */
+
+.editor-context-menu {
+  background: var(--rw-card);
+  border: 1px solid var(--rw-line);
+  border-top: 2px solid var(--rw-red);
+  border-radius: 3px;
+  box-shadow: var(--rw-shadow-lg);
+  color: var(--rw-ink);
+}
+
+.editor-context-item:hover:not(:disabled) {
+  background: var(--rw-red-soft);
+  color: var(--rw-red-deep);
+}
+
+.editor-context-item.danger:not(:disabled):hover {
+  background: #f9e6dd;
+  color: var(--rw-danger);
+}
+
+.editor-context-shortcut {
+  color: var(--rw-ink-3);
+}
+
+.editor-context-separator {
+  background: var(--rw-line);
+}
+
+.connection-picker-backdrop {
+  background: rgba(52, 25, 20, 0.18);
+}
+
+.connection-picker {
+  background: var(--rw-card);
+  border: 1px solid var(--rw-line);
+  border-top: 2px solid var(--rw-red);
+  border-radius: 3px;
+  box-shadow: var(--rw-shadow-lg);
+}
+
+.connection-picker-item {
+  background: var(--rw-paper-3);
+  border: 1px solid var(--rw-line);
+  border-radius: 2px;
+  color: var(--rw-ink-2);
+}
+
+.connection-picker-item:hover {
+  border-color: var(--rw-gold);
+  background: var(--rw-gold-wash);
+  color: var(--rw-ink);
+}
+
+.picker-node-type {
+  color: var(--rw-red);
+}
+
+.connection-picker-create {
+  border-top: 1px solid var(--rw-gold-line);
+}
+
+.modal-backdrop {
+  background: rgba(52, 25, 20, 0.5);
+}
+
+.modal-card {
+  background: var(--rw-card);
+  border: 1px solid var(--rw-line);
+  border-top: 2px solid var(--rw-red);
+  border-radius: 3px;
+  box-shadow: var(--rw-shadow-lg);
+  color: var(--rw-ink);
+}
+
+.pack-asset-list {
+  background: var(--rw-paper-3);
+  border: 1px solid var(--rw-line);
+  border-radius: 3px;
+}
+
+.pack-asset-list--missing {
+  border-color: rgba(156, 122, 51, 0.55);
+}
+
+/* 画布：长城水墨极淡水印，压在纸色里，不抢节点 */
+.flow-editor {
+  height: 100%;
+  background-color: #faf5ec;
+  background-image: url('../assets/great_wall_canvas.jpg');
+  background-size: 100% auto;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+/* ============================================================
+   10. 首页（长城水墨铺底）
+   ============================================================ */
+
+.home {
+  background-color: var(--rw-paper);
+  background-image: url('../assets/great_wall_bg.jpg'), var(--rw-grain);
+  background-size: cover, auto;
+  background-position: center bottom, left top;
+  background-repeat: no-repeat, repeat;
+}
+
+.home-card {
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.94) 0%, rgba(255, 253, 247, 0.8) 100%),
+    url('../assets/great_wall_canvas.jpg') center bottom / cover no-repeat;
+  border: 1px solid var(--rw-line);
+  border-top: 3px solid var(--rw-red);
+  border-radius: 3px;
+  box-shadow: var(--rw-shadow-lg);
+  color: var(--rw-ink);
+}
+
+.home-card h1 {
+  color: var(--rw-ink);
+}
+
+.subtitle,
+.feature-list {
+  color: var(--rw-ink-2);
+}
+
+.hint {
+  color: var(--rw-ink-3);
+}
+
+/* ============================================================
+   11. 现场面板 / 教师控制台（浅色化，与编辑器统一）
+   ============================================================ */
+
+.live-host-panel {
+  background: var(--rw-card);
+  border: 1px solid var(--rw-line);
+  border-top: 2px solid var(--rw-red);
+  border-radius: 3px;
+  box-shadow: var(--rw-shadow-lg);
+  color: var(--rw-ink);
+}
+
+.live-host-panel-fab {
+  background: var(--rw-card);
+  border: 1px solid var(--rw-gold-line);
+  color: var(--rw-red-deep);
+  box-shadow: -2px 0 8px rgba(110, 80, 45, 0.18);
+}
+
+.live-host-panel-fab:hover {
+  background: var(--rw-gold-wash);
+}
+
+.live-host-qr-lightbox {
+  background: rgba(52, 25, 20, 0.72);
+}
+
+.live-host-qr-lightbox-card {
+  background: var(--rw-card);
+  border: 1px solid var(--rw-gold-line);
+  box-shadow: var(--rw-shadow-lg);
+  color: var(--rw-ink);
+}
+
+.live-host-env-example,
+.cloudbase-smoke-test pre {
+  background: #f6ecd6;
+  color: var(--rw-ink-2);
+}
+
+.cloudbase-smoke-test {
+  background: var(--rw-paper);
+  color: var(--rw-ink);
+}
+
+.player--classroom .teacher-panel {
+  background: var(--rw-card);
+  color: var(--rw-ink);
+  border: 1px solid var(--rw-line);
+  box-shadow: var(--rw-shadow-lg);
+}
+
+.player--classroom .teacher-panel-fab {
+  background: rgba(255, 253, 247, 0.94);
+  border: 1px solid var(--rw-gold-line);
+  color: var(--rw-red-deep);
+}
+
+.player--classroom .teacher-panel-fab:hover {
+  background: var(--rw-gold-wash);
+}
+
+.teacher-panel-jump select {
+  background: var(--rw-white);
+  color: var(--rw-ink);
+}
+
+.teacher-panel-shortcut-hint {
+  color: var(--rw-ink-3);
+}
+
+/* ============================================================
+   12. 放映层：保持深色（放映厅不是纸，这里刻意不翻白）
+   ============================================================ */
+
+.player-preview-shell,
+.player-preview-body {
+  background: #1a0f10;
+}
+
+.player-status--classroom {
+  background: rgba(26, 15, 16, 0.8);
+  color: var(--rw-gold-light);
+}
+
+/* 统计节点：沿用其内置 chinaRed 主题，只把浅底与按钮接到本主题 */
+.live-analytics-stage.theme-chinaRed {
+  background: var(--rw-paper) !important;
+  color: var(--rw-ink) !important;
+}
+
+.live-analytics-stage.theme-chinaRed .live-analytics-continue {
+  background: var(--rw-gloss) !important;
+  border-color: var(--rw-red-deep) !important;
+  color: #fff6e2 !important;
+  box-shadow: var(--rw-shadow-red), var(--rw-inset-gold) !important;
+}
+
+.choice-live-vote-badge {
+  color: var(--rw-gold-light);
+}
+
+/* ============================================================
+   13. 统一过渡
+   ============================================================ */
+
+button,
+.btn,
+input,
+select,
+textarea,
+.react-flow__node,
+.editor-context-menu {
+  transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 兜底：任何仍残留深色 var(--bg) 的编辑容器拉回纸底
+   （播放器外壳 .player-preview-shell 不在此列 —— 它是放映厅，要保持深色） */
+.editor-layout,
+.editor-body {
+  background-color: var(--rw-paper);
+  color: var(--rw-ink);
+}

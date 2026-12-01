@@ -534,7 +534,7 @@ export const DEFAULT_HOTSPOT_PATH: HotspotPoint[] = [
   { x: 0.08, y: 0.92 },
 ];
 
-export function createEmptyProject(name = 'FmvMaker Web Project'): FmvProject {
+export function createEmptyProject(name = '赤心画布项目'): FmvProject {
   const startId = 'node_start';
   return {
     version: '0.1.0',

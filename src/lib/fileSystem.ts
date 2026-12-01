@@ -263,6 +263,11 @@ export async function createObjectUrl(
   root: ProjectDirHandle,
   relativePath: string,
 ): Promise<string | null> {
+  // 服务器端课程：媒体走 HTTP 静态服务（支持 Range 流式播放），不下载到内存
+  const remoteBase = (root as ProjectDirHandle & { baseUrl?: string }).baseUrl;
+  if (remoteBase) {
+    return `${remoteBase}/${relativePath.split('/').map(encodeURIComponent).join('/')}`;
+  }
   const file = await getFileFromProject(root, relativePath);
   if (!file) return null;
   return URL.createObjectURL(file);

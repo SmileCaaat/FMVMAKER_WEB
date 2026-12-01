@@ -1,0 +1,24 @@
+# 构建上下文里绝不允许出现的东西。
+# 尤其 .env*：Vite 会「自动加载」.env.local 并把 VITE_* 内联成 JS 字面量，
+# 一旦进了构建上下文，密钥不是多一个文件，而是直接变成 dist/assets/index-*.js 里的明文字符串。
+node_modules
+dist
+.git
+.gitignore
+.gitattributes
+.env
+.env.*
+*.local
+!.env.example
+deploy/out
+deploy/certs
+deploy/course
+*.tar
+*.tar.gz
+*.log
+.cache
+.slidep
+_ppttest
+_tmp
+assets
+docs

@@ -1,6 +1,6 @@
-# FmvMaker Web 项目文档
+# 赤心画布 项目文档
 
-纯网页端互动影视（FMV）编排与预览工具的技术与使用说明。
+思政互动叙事创作与课堂互动平台的技术与使用说明。底层引擎代号 FmvMaker Engine。
 
 概念灵感源自 [FireDragonGameStudio/FmvMaker](https://github.com/FireDragonGameStudio/FmvMaker)（Unity 版）；Web 版为独立实现。
 

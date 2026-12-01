@@ -6,7 +6,7 @@ function CommentNodeComponent({ id, data, selected }: NodeProps) {
   return (
     <>
       <NodeResizer
-        color="#eab308"
+        color="#6d28d9"
         isVisible={selected}
         minWidth={120}
         minHeight={80}
