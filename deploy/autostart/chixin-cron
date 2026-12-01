@@ -1,0 +1,4 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+@reboot /bin/bash -c 'for i in $(seq 1 30); do /home/skysi/chixin-watchdog.sh --start >> /tmp/chixin-autostart.log 2>&1 && break; sleep 4; done'
+*/10 * * * * /home/skysi/chixin-watchdog.sh >> /tmp/chixin-autostart.log 2>&1

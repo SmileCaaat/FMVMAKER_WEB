@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=赤心画布连接信息
+Comment=查看当前 IP、访问链接与 SSH 命令；IP 变化时自动修复证书
+Exec=/bin/bash "/home/skysi/桌面/chixin-ip-info.sh"
+Terminal=true
+Categories=Utility;
+Icon=network-workgroup
