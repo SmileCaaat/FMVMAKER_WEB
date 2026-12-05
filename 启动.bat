@@ -46,7 +46,7 @@ if errorlevel 1 goto node_too_old
 echo Node.js:
 node -v
 echo npm:
-npm -v
+call npm -v
 echo.
 
 REM ============================================
