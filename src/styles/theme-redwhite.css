@@ -955,3 +955,85 @@ textarea,
   background-color: var(--rw-paper);
   color: var(--rw-ink);
 }
+
+/* ============================================================
+   14. Socket 工具台（浅色化，与编辑器统一）
+   ------------------------------------------------------------
+   原样式按深色底设计（紫头 + 浅紫标签），在纸面主题下
+   标签页、小节标题会"消失"。这里只翻色彩，不动 MCP 控制台
+   的深色终端块（.socket-code / .socket-args 保持深底浅字）。
+   ============================================================ */
+
+.socket-launcher {
+  border-color: var(--rw-red-deep);
+  background: var(--rw-gloss);
+  color: var(--rw-gold-light);
+  box-shadow: var(--rw-shadow-red), var(--rw-inset-gold);
+}
+.socket-launcher:hover {
+  background: var(--rw-gloss-hover);
+  box-shadow: var(--rw-shadow-md), var(--rw-inset-gold);
+}
+.socket-launcher-badge {
+  background: var(--rw-gold);
+  color: var(--rw-red-deep);
+}
+
+.socket-panel {
+  border-color: var(--rw-gold-line);
+  background: var(--rw-card);
+  box-shadow: var(--rw-shadow-lg);
+}
+
+.socket-header {
+  background: var(--rw-gloss);
+  color: var(--rw-gold-light);
+  border-bottom: 1px solid var(--rw-gold-line);
+}
+.socket-header-hint {
+  color: var(--rw-gold-light);
+}
+
+.socket-tabs {
+  background: var(--rw-paper-3);
+}
+.socket-tabs button {
+  color: var(--rw-ink-3);
+}
+.socket-tabs button:hover {
+  color: var(--rw-red);
+}
+.socket-tabs button.active {
+  border-bottom-color: var(--rw-red);
+  background: var(--rw-card);
+  color: var(--rw-red);
+}
+
+.socket-course-item {
+  background: var(--rw-card);
+  border-color: var(--rw-line);
+}
+.socket-course-item:hover {
+  border-color: var(--rw-red);
+  background: var(--rw-red-soft);
+}
+
+.socket-section h4 {
+  color: var(--rw-red);
+}
+
+.socket-hint code {
+  background: var(--rw-red-soft);
+  color: var(--rw-red-deep);
+}
+
+.socket-error {
+  color: var(--rw-danger);
+}
+
+.socket-status {
+  background: var(--rw-paper-3);
+}
+.socket-online {
+  color: var(--rw-ok);
+}

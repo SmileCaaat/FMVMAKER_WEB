@@ -33,3 +33,13 @@ deploy/course/Assets/
 *.njsproj
 *.sln
 *.sw?
+
+# 本地环境备份 / 个人工作记录
+.env.local.bak
+.workbuddy/
+
+# 课程资源：未被 project.fmvmaker.json 引用的大体积视频与网盘同步残留（本地保留，不入库）
+Project/weidazhuanzheclean/Assets/video/湘江战役AI.mp4
+Project/weidazhuanzheclean/Assets/video/会议影像_1.mp4
+Project/weidazhuanzheclean/Assets/video/遵义会议议题改.mp4
+*.baiduyun.uploading.cfg

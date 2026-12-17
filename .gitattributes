@@ -6,3 +6,4 @@ public/pack-launcher/*.sh text eol=lf
 public/pack-launcher/*.command text eol=lf
 *.desktop text eol=lf
 deploy/autostart/chixin-cron text eol=lf
+Project/weidazhuanzheclean/Assets/video/湘江战役轮播.mp4 filter=lfs diff=lfs merge=lfs -text

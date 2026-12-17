@@ -3883,6 +3883,15 @@ textarea {
   color: var(--muted);
   font-size: 13px;
 }
+.socket-error {
+  color: #fca5a5;
+}
+.socket-hint code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+}
 .socket-course-list {
   display: flex;
   flex-direction: column;

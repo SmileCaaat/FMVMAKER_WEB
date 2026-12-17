@@ -131,6 +131,7 @@ export default function FlowEditor() {
   const clipboard = useProjectStore((s) => s.clipboard);
   const pastLength = useProjectStore((s) => s.past.length);
   const futureLength = useProjectStore((s) => s.future.length);
+  const viewportEpoch = useProjectStore((s) => s.viewportEpoch);
 
   const [connectionPicker, setConnectionPicker] = useState<ConnectionPickerState | null>(null);
   const [contextMenu, setContextMenu] = useState<EditorContextMenuState | null>(null);
@@ -322,6 +323,15 @@ export default function FlowEditor() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [connectionPicker]);
+
+  // 整盘载入项目后把视图挪到节点上：否则打开课程会停在画布原点，看到的是空白
+  useEffect(() => {
+    if (!viewportEpoch) return;
+    const timer = window.setTimeout(() => {
+      rfInstance.current?.fitView({ padding: 0.18, duration: 300 });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [viewportEpoch]);
 
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedNodeId) ?? null,

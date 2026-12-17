@@ -128,6 +128,8 @@ interface ProjectState {
   projectPath: string;
   assets: AssetIndex;
   statusMessage: string;
+  /** 每次整盘载入项目（打开项目 / 本地课程 / 服务器课程）自增，画布据此重新适应视图 */
+  viewportEpoch: number;
   past: GraphSnapshot[];
   future: GraphSnapshot[];
   clipboard: ClipboardPayload | null;
@@ -155,6 +157,7 @@ interface ProjectState {
   createProject: (projectName: string) => Promise<void>;
   openProjectFromDisk: () => Promise<void>;
   openServerCourse: (courseName: string) => Promise<void>;
+  openLocalCourse: (courseName: string) => Promise<void>;
   refreshAssets: () => Promise<void>;
   deleteUnreferencedAssets: () => Promise<void>;
   setNodes: (nodes: Node[]) => void;
@@ -373,6 +376,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   projectPath: '',
   assets: { videos: [], images: [], texts: [], audio: [] },
   statusMessage: '未保存的项目 · 可通过「新建项目」选择本地目录并创建 Assets 文件夹',
+  viewportEpoch: 0,
   past: [],
   future: [],
   clipboard: null,
@@ -740,6 +744,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       renamingNodeId: null,
       assets,
       statusMessage: message,
+      viewportEpoch: get().viewportEpoch + 1,
       ...clearHistoryState(),
     });
   },
@@ -794,6 +799,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const { openServerCourse } = await import('../lib/remoteProject');
     const { handle, project, assets } = await openServerCourse(courseName);
     get().loadProjectState(handle, project, assets, `已打开服务器课程：${project.projectName}`);
+  },
+
+  openLocalCourse: async (courseName: string) => {
+    const { openLocalCourse } = await import('../lib/localProject');
+    const { handle, project, assets } = await openLocalCourse(courseName);
+    get().loadProjectState(handle, project, assets, `已打开本地课程：${project.projectName}`);
   },
 
   deleteUnreferencedAssets: async () => {

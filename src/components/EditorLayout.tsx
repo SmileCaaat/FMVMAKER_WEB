@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { useEditorAutoSave } from '../hooks/useEditorAutoSave';
 import type { PackAssetAnalysis } from '../lib/assetReferences';
 import { isFileSystemAccessSupported } from '../lib/fileSystem';
+import { listLocalCourses } from '../lib/localProject';
 import { listServerCourses } from '../lib/remoteProject';
 import { useProjectStore } from '../store/useProjectStore';
 import FlowEditor from './FlowEditor';
@@ -53,6 +54,7 @@ export default function EditorLayout() {
   const createProject = useProjectStore((s) => s.createProject);
   const openProjectFromDisk = useProjectStore((s) => s.openProjectFromDisk);
   const openServerCourse = useProjectStore((s) => s.openServerCourse);
+  const openLocalCourse = useProjectStore((s) => s.openLocalCourse);
   const refreshAssets = useProjectStore((s) => s.refreshAssets);
   const resetToUntitled = useProjectStore((s) => s.resetToUntitled);
   const startPreview = useProjectStore((s) => s.startPreview);
@@ -68,10 +70,12 @@ export default function EditorLayout() {
 
   // Socket 浮层
   const [socketOpen, setSocketOpen] = useState(false);
-  const [socketTab, setSocketTab] = useState<'courses' | 'mcp'>('courses');
+  const [socketTab, setSocketTab] = useState<'local' | 'courses' | 'mcp'>('local');
   const [socketPos, setSocketPos] = useState<{ x: number; y: number } | null>(null);
   const dragRef = useRef<{ startX: number; startY: number; x: number; y: number } | null>(null);
   const [serverCourses, setServerCourses] = useState<Array<{ name: string; projectName: string; nodes: number }>>([]);
+  const [localCourses, setLocalCourses] = useState<Array<{ name: string; projectName: string; nodes: number }>>([]);
+  const [localCourseError, setLocalCourseError] = useState('');
   const [mcpStatus, setMcpStatus] = useState<McpStatus | null>(null);
   const [mcpTools, setMcpTools] = useState<McpToolInfo[]>([]);
   const [mcpToolName, setMcpToolName] = useState('');
@@ -139,6 +143,16 @@ export default function EditorLayout() {
     }
   };
 
+  const loadLocalCourses = async () => {
+    try {
+      setLocalCourses(await listLocalCourses());
+      setLocalCourseError('');
+    } catch (e) {
+      setLocalCourses([]);
+      setLocalCourseError((e as Error).message);
+    }
+  };
+
   const selectMcpTool = (name: string, source?: McpToolInfo[]) => {
     const tool = (source || mcpTools).find((t) => t.name === name);
     setMcpToolName(name);
@@ -161,10 +175,11 @@ export default function EditorLayout() {
     }
   };
 
-  const openSocket = (tab: 'courses' | 'mcp') => {
+  const openSocket = (tab: 'local' | 'courses' | 'mcp') => {
     setSocketTab(tab);
     setSocketOpen(true);
     if (tab === 'courses') void loadServerCourses();
+    else if (tab === 'local') void loadLocalCourses();
     else void loadMcpStatus();
   };
 
@@ -174,6 +189,15 @@ export default function EditorLayout() {
       await openServerCourse(name);
     } catch (e) {
       setStatus(`打开课程失败: ${(e as Error).message}`);
+    }
+  };
+
+  const handleSelectLocalCourse = async (name: string) => {
+    setSocketOpen(false);
+    try {
+      await openLocalCourse(name);
+    } catch (e) {
+      setStatus(`打开本地课程失败: ${(e as Error).message}`);
     }
   };
 
@@ -228,6 +252,7 @@ export default function EditorLayout() {
           )}
         </div>
         <div className="header-actions">
+          <button type="button" className="btn btn-sm" onClick={() => openSocket('local')}>本地课程</button>
           <button type="button" className="btn btn-sm" onClick={() => openSocket('courses')}>服务器课程</button>
           <button type="button" className="btn btn-sm" onClick={handleNewProject}>新建项目</button>
           <button type="button" className="btn btn-sm" onClick={handleOpenProject}>打开项目</button>
@@ -311,12 +336,35 @@ export default function EditorLayout() {
           </div>
 
           <div className="socket-tabs">
-            <button type="button" className={socketTab === 'courses' ? 'active' : ''} onClick={() => setSocketTab('courses')}>服务器课程</button>
+            <button type="button" className={socketTab === 'local' ? 'active' : ''} onClick={() => { setSocketTab('local'); void loadLocalCourses(); }}>本地课程</button>
+            <button type="button" className={socketTab === 'courses' ? 'active' : ''} onClick={() => { setSocketTab('courses'); void loadServerCourses(); }}>服务器课程</button>
             <button type="button" className={socketTab === 'mcp' ? 'active' : ''} onClick={() => { setSocketTab('mcp'); void loadMcpStatus(); }}>MCP · {mcpTools.length || '-'} 工具</button>
           </div>
 
           <div className="socket-body">
-            {socketTab === 'courses' ? (
+            {socketTab === 'local' ? (
+              <div className="socket-section">
+                <div className="socket-section-title">
+                  <span>Project 目录</span>
+                  <button type="button" className="btn btn-sm" onClick={() => void loadLocalCourses()}>刷新</button>
+                </div>
+                <p className="socket-hint">
+                  读取仓库 <code>Project</code> 目录下的课程，打开后可直接编辑并保存回本地。
+                </p>
+                {localCourseError && <p className="socket-hint socket-error">读取失败：{localCourseError}</p>}
+                <div className="socket-course-list">
+                  {!localCourseError && localCourses.length === 0 && (
+                    <p className="socket-empty">暂无课程（Project 目录下需有 project.fmvmaker.json）</p>
+                  )}
+                  {localCourses.map((c) => (
+                    <button key={c.name} type="button" className="socket-course-item" onClick={() => void handleSelectLocalCourse(c.name)}>
+                      <strong>{c.projectName}</strong>
+                      <span>{c.nodes} 节点 · {c.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : socketTab === 'courses' ? (
               <div className="socket-section">
                 <div className="socket-section-title">
                   <span>aibox 课程</span>
