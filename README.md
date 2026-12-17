@@ -7,6 +7,8 @@
 **不依赖 Unity / WebGL / 服务端** — 视频与配置均留在本机。
 
 > **仓库状态**：`git clone` 后需自备 `.env.local`（CloudBase 现场互动配置，**不入库**），`npm install && npm run dev` 即可。详见 [个人仓库与多机同步](./docs/个人仓库与多机同步.md)。
+>
+> **⚠️ Git LFS**：课程示例 `Project/weidazhuanzheclean` 的 `Assets/video/湘江战役轮播.mp4`（181.8MB）由 **Git LFS** 托管。**克隆前请先安装 [Git LFS](https://git-lfs.com/) 并执行 `git lfs install`**，否则拿到的只是 130 字节的指针文件，该视频无法播放。已克隆但漏装的，在仓库目录补执行 `git lfs install && git lfs pull` 即可。
 
 > **灵感来源**：本项目的概念与工作流灵感源自 [FireDragonGameStudio/FmvMaker](https://github.com/FireDragonGameStudio/FmvMaker)（Unity 版 FMV 编排工具）。Web 版并非该仓库的分支或官方移植，而是在浏览器 + 本地文件夹场景下的独立实现；节点类型、微动循环、选项分支等设计与其保持概念对齐。
 
@@ -52,6 +54,7 @@
 ### 方式二：命令行
 
 ```bash
+git lfs install          # 必做：仓库含 LFS 托管的视频，见上方说明
 git clone https://github.com/SmileCaaat/FMVMAKER_WEB.git
 cd FMVMAKER_WEB
 npm install
@@ -78,6 +81,7 @@ MyFmvProject/
 
 | 操作 | 说明 |
 |------|------|
+| 本地课程 | 顶栏「本地课程」（顺序在「服务器课程」之前）· 直接列出仓库 `Project/` 下带 `project.fmvmaker.json` 的课程并打开（本地 `npm run dev` / `vite preview` 下可用） |
 | 启动预览 | 关联本地目录后，顶栏「启动预览」 |
 | 打包分发 | 顶栏「打包项目」→ 下载 ZIP，**解压后双击 `index.html`** 即可播放 |
 | 重命名节点 | 选中节点 → **F2** |
