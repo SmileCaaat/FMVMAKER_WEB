@@ -3035,6 +3035,8 @@ textarea {
   margin-top: -1rem;
 }
 
+.live-audience-main:not(.is-voting) .live-audience-card--danmaku { order: -1; }
+.live-audience-danmaku-row + .live-audience-quick-label { margin-top: 1rem; }
 .live-audience-card {
   padding: 1.1rem 1.15rem 1.2rem;
   background: var(--cn-card);

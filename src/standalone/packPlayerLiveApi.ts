@@ -4,6 +4,7 @@ import type { FmvProject, FmvProjectNode } from '../types/project';
 export type PackLiveSession = ReturnType<typeof useLiveSessionHost>;
 
 export class PackPlayerLiveApi {
+  imageVisit = 0;
   private listeners = new Set<() => void>();
   private liveSession: PackLiveSession | null = null;
 
@@ -16,6 +17,7 @@ export class PackPlayerLiveApi {
       isBranchUiVisible: () => boolean;
       getStageElement: () => HTMLElement | null;
       playNode: (nodeId: string) => Promise<void>;
+      togglePause: () => void;
       advanceFromAnalytics: () => Promise<void>;
       refreshOverlays: () => void;
       refreshLiveVoteBadges: () => void;
@@ -38,8 +40,9 @@ export class PackPlayerLiveApi {
   }
 
   setLiveSession(live: PackLiveSession | null) {
+    // This is a ref for the DOM listeners. Notifying its React owner here
+    // would schedule another render each time the hook returns a new object.
     this.liveSession = live;
-    this.emit();
   }
 
   getLiveSession() {
@@ -53,5 +56,6 @@ export class PackPlayerLiveApi {
   isBranchUiVisible = () => this.handlers.isBranchUiVisible();
   getStageElement = () => this.handlers.getStageElement();
   playNode = (nodeId: string) => this.handlers.playNode(nodeId);
+  togglePause = () => this.handlers.togglePause();
   advanceFromAnalytics = () => this.handlers.advanceFromAnalytics();
 }

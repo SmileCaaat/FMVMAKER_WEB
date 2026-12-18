@@ -4,12 +4,8 @@ import {
   isMediaPageNode,
   resolveAdjacentPlayableInFlow,
 } from '../../lib/runtimeEngine';
-import type { FmvProject, FmvProjectNode } from '../../types/project';
-
-function nodeLabel(node: FmvProjectNode): string {
-  const title = (node.data as { title?: string }).title?.trim();
-  return title ? `${title} (${node.id})` : `${node.type} (${node.id})`;
-}
+import type { FmvProject } from '../../types/project';
+import { getLesson, teacherPageLabel } from '../../types/lesson';
 
 export interface TeacherControlPanelProps {
   project: FmvProject;
@@ -40,6 +36,7 @@ export default function TeacherControlPanel({
   const prevId = resolveAdjacentPlayableInFlow(project, currentNodeId, 'prev');
   const nextId = resolveAdjacentPlayableInFlow(project, currentNodeId, 'next');
   const chain = useMemo(() => buildPlayableFlowChain(project), [project]);
+  const isLessonProject = playableNodes.some(n => getLesson(n));
   const idx = currentNodeId ? chain.indexOf(currentNodeId) : -1;
   const pos = idx >= 0 ? `${idx + 1} / ${chain.length}` : '—';
   const [jumpTarget, setJumpTarget] = useState('');
@@ -105,7 +102,7 @@ export default function TeacherControlPanel({
           <option value="">跳转到节点…</option>
           {playableNodes.map((n) => (
             <option key={n.id} value={n.id}>
-              {nodeLabel(n)}
+              {teacherPageLabel(n, chain.indexOf(n.id), isLessonProject)}
             </option>
           ))}
         </select>
@@ -113,7 +110,7 @@ export default function TeacherControlPanel({
           type="button"
           className="teacher-panel-btn"
           disabled={!effectiveJump}
-          onClick={() => effectiveJump && onJump(effectiveJump)}
+          onClick={() => { if (effectiveJump) onJump(effectiveJump); setJumpTarget(''); }}
         >
           跳转
         </button>

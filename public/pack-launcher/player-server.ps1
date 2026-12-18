@@ -1,5 +1,5 @@
 # FmvMaker pack player - local static server (no Node required)
-param([int]$PreferredPort = 8080)
+param([int]$PreferredPort = 8080, [switch]$NoBrowser)
 
 $Root = $PSScriptRoot
 
@@ -94,13 +94,14 @@ Write-Host "  Browser: $url"
 Write-Host '  Close this window to stop.'
 Write-Host '  ========================================'
 Write-Host ''
-Start-Process $url
+if (-not $NoBrowser) { Start-Process $url }
 
-$rootFull = [IO.Path]::GetFullPath($Root)
+$rootFull = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
 
 try {
   while ($listener.IsListening) {
     $ctx = $listener.GetContext()
+    $fs = $null
     try {
       $rel = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart('/')
       if ([string]::IsNullOrEmpty($rel)) { $rel = 'index.html' }
@@ -111,7 +112,7 @@ try {
         $ctx.Response.Close()
         continue
       }
-      if (-not (Test-Path $file -PathType Leaf)) {
+      if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
         $ctx.Response.StatusCode = 404
         $ctx.Response.Close()
         continue
@@ -120,13 +121,45 @@ try {
       $ctx.Response.StatusCode = 200
       $ctx.Response.ContentType = Get-Mime $ext
       $fs = [IO.File]::OpenRead($file)
-      $ctx.Response.ContentLength64 = $fs.Length
-      $fs.CopyTo($ctx.Response.OutputStream)
-      $fs.Dispose()
+      $ctx.Response.Headers.Add('Accept-Ranges', 'bytes')
+      $first = 0L
+      $last = $fs.Length - 1
+      $range = $ctx.Request.Headers['Range']
+      if ($range -match '^bytes=(\d*)-(\d*)$' -and ($Matches[1] -or $Matches[2])) {
+        if ($Matches[1]) {
+          $first = [long]$Matches[1]
+          if ($Matches[2]) { $last = [Math]::Min($last, [long]$Matches[2]) }
+        } else {
+          $first = [Math]::Max(0L, $fs.Length - [long]$Matches[2])
+        }
+        if ($first -gt $last) {
+          $ctx.Response.StatusCode = 416
+          $ctx.Response.Headers.Add('Content-Range', "bytes */$($fs.Length)")
+          continue
+        }
+        $ctx.Response.StatusCode = 206
+        $ctx.Response.Headers.Add('Content-Range', "bytes $first-$last/$($fs.Length)")
+        $fs.Position = $first
+      }
+      $remaining = $last - $first + 1
+      $ctx.Response.ContentLength64 = $remaining
+      if ($ctx.Request.HttpMethod -eq 'HEAD') { continue }
+      if ($last -eq ($fs.Length - 1)) {
+        $fs.CopyTo($ctx.Response.OutputStream)
+      } else {
+        $buffer = New-Object byte[] 131072
+        while ($remaining -gt 0) {
+          $read = $fs.Read($buffer, 0, [int][Math]::Min($remaining, [long]$buffer.Length))
+          if ($read -eq 0) { break }
+          $ctx.Response.OutputStream.Write($buffer, 0, $read)
+          $remaining -= $read
+        }
+      }
     } catch {
       try { $ctx.Response.StatusCode = 500 } catch { }
     } finally {
-      $ctx.Response.Close()
+      if ($fs) { $fs.Dispose() }
+      try { $ctx.Response.Close() } catch { }
     }
   }
 } finally {

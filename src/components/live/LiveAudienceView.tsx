@@ -28,11 +28,15 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
   const [connected, setConnected] = useState(false);
   const [danmakuText, setDanmakuText] = useState('');
   const [myChoiceId, setMyChoiceId] = useState<string | null>(null);
+  const [sending,setSending]=useState(false);
+  const sendingRef=useRef(false);
   const [sendingPreset, setSendingPreset] = useState<string | null>(null);
   const [danmakuCooldownHint, setDanmakuCooldownHint] = useState<string | null>(null);
   const danmakuSendCountRef = useRef(0);
   const danmakuLastSentAtRef = useRef<number | null>(null);
 
+  const closed = room?.status === 'closed';
+  const canSend = connected && !!room && !closed;
   const quickPhrases = useMemo(
     () => normalizeDanmakuQuickPhrases(room?.danmakuQuickPhrases),
     [room?.danmakuQuickPhrases],
@@ -71,7 +75,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
     danmakuSendCountRef.current = 0;
     danmakuLastSentAtRef.current = null;
     setDanmakuCooldownHint(null);
-  }, [roomId]);
+  }, [roomId,room?.createdAt]);
 
   useEffect(() => {
     if (!danmakuCooldownHint) return;
@@ -81,7 +85,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
         danmakuLastSentAtRef.current,
       );
       setDanmakuCooldownHint(hint);
-      if (hint) setStatus(hint);
+      setStatus(hint ?? '可以继续发言');
     };
     const id = window.setInterval(tick, 400);
     return () => window.clearInterval(id);
@@ -113,7 +117,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
   const sendDanmakuText = useCallback(
     async (text: string): Promise<boolean> => {
       const trimmed = text.trim();
-      if (!trimmed) return false;
+      if (!trimmed || !canSend || sendingRef.current) return false;
 
       if (
         !audienceDanmakuSendAllowed(
@@ -133,25 +137,32 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
       }
 
       try {
-        await sendLiveDanmaku(roomId, trimmed);
+        sendingRef.current=true;
+        setSending(true);
+        await sendLiveDanmaku(roomId, trimmed, room?.createdAt);
         danmakuSendCountRef.current += 1;
         danmakuLastSentAtRef.current = Date.now();
-        setDanmakuCooldownHint(null);
+        setDanmakuCooldownHint(audienceDanmakuCooldownHint(
+          danmakuSendCountRef.current,danmakuLastSentAtRef.current,
+        ));
         setStatus('弹幕已发送');
         return true;
       } catch (e) {
         setStatus(e instanceof Error ? e.message : String(e));
         return false;
+      } finally {
+        sendingRef.current=false;
+        setSending(false);
       }
     },
-    [roomId],
+    [roomId,room?.createdAt,canSend],
   );
 
   const sendDanmaku = useCallback(async () => {
     const text = danmakuText.trim();
     if (!text) return;
     const sent = await sendDanmakuText(text);
-    if (sent) setDanmakuText('');
+    if (sent) setDanmakuText(value=>value.trim()===text?'':value);
   }, [danmakuText, sendDanmakuText]);
 
   const sendPreset = useCallback(
@@ -192,12 +203,12 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
             role="status"
           >
             <span className="live-audience-status-dot" aria-hidden />
-            {status}
+            {closed?'本次互动已结束':status}
           </div>
         </div>
       </header>
 
-      <main className="live-audience-main">
+      <main className={`live-audience-main${voting?' is-voting':''}`}>
         <section className="live-audience-card live-audience-card--vote" aria-labelledby="live-vote-heading">
           <div className="live-audience-card-head">
             <span className="live-audience-card-icon" aria-hidden>
@@ -205,7 +216,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
             </span>
             <div>
               <h2 id="live-vote-heading">投票</h2>
-              <p className="live-audience-card-sub">选择你支持的剧情走向</p>
+              <p className="live-audience-card-sub">请选择一项并说明理由</p>
             </div>
           </div>
 
@@ -215,15 +226,15 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
                 <span />
                 <span />
               </div>
-              <p className="live-audience-waiting-text">等待主持端出题</p>
-              <p className="live-audience-hint">出现选项后即可投票，不限时可改选</p>
+              <p className="live-audience-waiting-text">{closed ? '本次互动已结束' : '等待老师发起投票'}</p>
+              <p className="live-audience-hint">{closed ? '感谢参与' : '等候时也能随时发弹幕'}</p>
             </div>
           )}
 
           {voting && (
             <>
               <p className="live-audience-hint live-audience-hint--inline">
-                结果由主持决定走向，点击下方选项即可投票
+                点击下方选项投票，收票前可以改选
               </p>
               <ul className="live-audience-choices">
                 {room!.choices.map((c) => {
@@ -261,8 +272,31 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
             </span>
             <div>
               <h2 id="live-danmaku-heading">弹幕</h2>
-              <p className="live-audience-card-sub">发送文字，同步到大屏</p>
+              <p className="live-audience-card-sub">{closed?'本次互动已结束':'全程开放，发言会显示在课堂大屏上'}</p>
             </div>
+          </div>
+
+          <div className="live-audience-danmaku-row">
+            <input
+              className="live-audience-input"
+              disabled={closed}
+              value={danmakuText}
+              onChange={(e) => setDanmakuText(e.target.value)}
+              placeholder="自定义弹幕…（50 字内）"
+              maxLength={50}
+              aria-label="弹幕内容"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.repeat) void sendDanmaku();
+              }}
+            />
+            <button
+              type="button"
+              className="live-audience-send"
+              onClick={() => void sendDanmaku()}
+              disabled={!canSend || sending || !danmakuText.trim() || danmakuCooldownHint !== null}
+            >
+              {sending ? '发送中' : danmakuCooldownHint ? '请稍候' : '发送'}
+            </button>
           </div>
 
           <p className="live-audience-quick-label">课堂常用语 · 点一下即发送</p>
@@ -277,34 +311,12 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
                 key={phrase}
                 type="button"
                 className="live-audience-quick-chip"
-                disabled={sendingPreset !== null || danmakuCooldownHint !== null}
+                disabled={!canSend || sending || danmakuCooldownHint !== null}
                 onClick={() => void sendPreset(phrase)}
               >
                 {sendingPreset === phrase ? '发送中…' : phrase}
               </button>
             ))}
-          </div>
-
-          <div className="live-audience-danmaku-row">
-            <input
-              className="live-audience-input"
-              value={danmakuText}
-              onChange={(e) => setDanmakuText(e.target.value)}
-              placeholder="自定义弹幕…（50 字内）"
-              maxLength={50}
-              aria-label="弹幕内容"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void sendDanmaku();
-              }}
-            />
-            <button
-              type="button"
-              className="live-audience-send"
-              onClick={() => void sendDanmaku()}
-              disabled={!danmakuText.trim() || danmakuCooldownHint !== null}
-            >
-              {danmakuCooldownHint ? '请稍候' : '发送'}
-            </button>
           </div>
         </section>
       </main>

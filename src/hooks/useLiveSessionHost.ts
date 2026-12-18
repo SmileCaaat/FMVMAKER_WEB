@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useClassroomRecords } from './useClassroomRecords';
 import { computeLiveSessionMetrics, type LiveVoteRoundSnapshot } from '../lib/liveAnalytics';
 import {
   clearLiveQuestion,
@@ -53,11 +54,13 @@ export interface LiveSessionHostOptions {
 }
 
 export function useLiveSessionHost(projectName: string, options: LiveSessionHostOptions) {
+  const manual = useClassroomRecords();
   const danmakuQuickPhrases = options.danmakuQuickPhrases;
   const liveRoomMode = options.liveRoomMode ?? 'random';
   const fixedLiveRoomId = options.fixedLiveRoomId ?? '';
   const [active, setActive] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [sessionStart,setSessionStart]=useState(0);
   const [joinUrl, setJoinUrl] = useState<string | null>(null);
   const [localJoinUrl, setLocalJoinUrl] = useState<string | null>(null);
   const [votes, setVotes] = useState<LiveVoteDoc[]>([]);
@@ -101,10 +104,12 @@ export function useLiveSessionHost(projectName: string, options: LiveSessionHost
     }
     try {
       setError(null);
+      const started=Date.now();
       const id =
         liveRoomMode === 'fixed' && fixedLiveRoomId
-          ? await openLiveRoom(fixedLiveRoomId, projectName, danmakuQuickPhrases)
-          : await createLiveRoom(projectName, danmakuQuickPhrases);
+          ? await openLiveRoom(fixedLiveRoomId, projectName, danmakuQuickPhrases, started)
+          : await createLiveRoom(projectName, danmakuQuickPhrases, started);
+      setSessionStart(started);
       setRoomId(id);
       setJoinUrl(buildAudienceJoinUrl(id));
       setLocalJoinUrl(buildAudienceJoinUrlLocal(id));
@@ -155,9 +160,9 @@ export function useLiveSessionHost(projectName: string, options: LiveSessionHost
           return unique.length > 0 ? [...prev, ...unique] : prev;
         });
       }
-    });
+    },sessionStart);
     return () => sub.close();
-  }, [active, roomId]);
+  }, [active, roomId, sessionStart]);
 
   useEffect(() => {
     if (!active || !roomId) return;
@@ -271,5 +276,7 @@ export function useLiveSessionHost(projectName: string, options: LiveSessionHost
     beginAudienceVote,
     finishAudienceVote,
     voteCountsByChoice,
+    manual: manual.controls,
+    ...manual.session,
   };
 }

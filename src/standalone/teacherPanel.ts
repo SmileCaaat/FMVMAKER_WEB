@@ -3,17 +3,13 @@ import {
   isMediaPageNode,
   resolveAdjacentPlayableInFlow,
 } from '../lib/runtimeEngine';
-import type { FmvProject, FmvProjectNode } from '../types/project';
+import type { FmvProject } from '../types/project';
+import { getLesson, teacherPageLabel } from '../types/lesson';
 
 export interface TeacherPanelHost {
   getCurrentNodeId(): string | null;
   playNode(nodeId: string): Promise<void>;
   replayCurrent(): Promise<void>;
-}
-
-function nodeLabel(node: FmvProjectNode): string {
-  const title = (node.data as { title?: string }).title?.trim();
-  return title ? `${title} (${node.id})` : `${node.type} (${node.id})`;
 }
 
 export class TeacherControlPanel {
@@ -37,20 +33,22 @@ export class TeacherControlPanel {
     this.jumpSelect = this.panel.querySelector('[data-field="jump"]') as HTMLSelectElement;
     this.jumpBtn = this.panel.querySelector('[data-action="jump"]') as HTMLButtonElement;
 
-    this.populateJumpSelect();
+    const isLessonProject = project.nodes.some(n => getLesson(n));
+    this.populateJumpSelect(isLessonProject);
     this.bindActions();
     this.syncNavState();
-    this.panel.hidden = false;
-    this.fab.hidden = true;
+    this.panel.hidden = isLessonProject;
+    this.fab.hidden = !isLessonProject;
   }
 
-  private populateJumpSelect() {
+  private populateJumpSelect(isLessonProject: boolean) {
+    const chain = buildPlayableFlowChain(this.project);
     const playable = this.project.nodes.filter((n) => isMediaPageNode(n));
     this.jumpSelect.innerHTML = '<option value="">跳转到节点…</option>';
     for (const n of playable) {
       const opt = document.createElement('option');
       opt.value = n.id;
-      opt.textContent = nodeLabel(n);
+      opt.textContent = teacherPageLabel(n, chain.indexOf(n.id), isLessonProject);
       this.jumpSelect.appendChild(opt);
     }
   }

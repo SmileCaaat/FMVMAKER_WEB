@@ -49,10 +49,17 @@ import {
 } from '../lib/contextNodeConversion';
 import type { AppMode, AssetIndex, AudioEmbeddedBlock, ButtonStyle, ButtonStylePreset, ContextBlockType, ContextEmbeddedBlock, FmvProject, FmvNodeType, GameVariableDefinition, TransitionMode, VideoContextNodeData, ImageContextNodeData } from '../types/project';
 import { DEFAULT_HOTSPOT_RECT, DEFAULT_HOTSPOT_STYLE } from '../types/project';
-import { createEmptyProject, createNodeId } from '../types/project';
+import { createEmptyProject, createNodeId, PROJECT_FILE } from '../types/project';
 
 const MAX_HISTORY = 80;
 const MAX_LAYOUT_HISTORY = 80;
+
+// Flow conversion normalizes defaults and edge order. Compare each representation
+// with its own baseline, so an idle editor cannot overwrite an MCP edit on disk.
+const savedCopies = new WeakMap<import('../lib/fileSystem').ProjectDirHandle, {editor:string; disk:string}>();
+function rememberSave(handle: import('../lib/fileSystem').ProjectDirHandle, project:FmvProject, editor=project) {
+  savedCopies.set(handle, {disk:JSON.stringify(project), editor:JSON.stringify(editor)});
+}
 
 export type PreviewShell = 'dev' | 'classroom';
 
@@ -747,6 +754,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       viewportEpoch: get().viewportEpoch + 1,
       ...clearHistoryState(),
     });
+    rememberSave(handle, project, get().getProjectJson());
   },
 
   resetToUntitled: (projectName = '未命名项目') => {
@@ -1304,6 +1312,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
     if (dirHandle) {
       const { ok, assets } = await saveProjectToDirectory(dirHandle, project);
+      if (ok) rememberSave(dirHandle, project);
       set({
         assets,
         projectName: project.projectName,
@@ -1315,6 +1324,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
     const handle = await pickProjectDirectory();
     const { ok, assets } = await saveProjectToDirectory(handle, project);
+    if (ok) rememberSave(handle, project);
     set({
       dirHandle: handle,
       projectPath: handle.name,
@@ -1333,8 +1343,24 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (layoutEditSession?.dirty) return false;
 
     const project = getProjectJson();
+    const baseline = savedCopies.get(dirHandle);
+    if (!baseline || baseline.editor === JSON.stringify(project)) return false;
+    try {
+      const file = await (await dirHandle.getFileHandle(PROJECT_FILE)).getFile();
+      if (JSON.stringify(JSON.parse(await file.text())) !== baseline.disk) {
+        set({statusMessage:'课程已在别处修改，暂停自动保存。请先导出当前 JSON，核对改动后再手动保存。'});
+        return false;
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'NotFoundError')) {
+        set({statusMessage:'无法核对课程版本，本次未自动保存。'});
+        return false;
+      }
+    }
+    if (get().dirHandle !== dirHandle || savedCopies.get(dirHandle) !== baseline) return false;
     const { ok, assets } = await saveProjectToDirectory(dirHandle, project);
     if (ok) {
+      rememberSave(dirHandle, project);
       const time = new Date().toLocaleTimeString('zh-CN', {
         hour: '2-digit',
         minute: '2-digit',

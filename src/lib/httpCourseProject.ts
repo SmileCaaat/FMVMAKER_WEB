@@ -70,8 +70,13 @@ function makeFileHandle(
     baseUrl,
     remotePath,
     getFile: async () => {
+      if (remotePath === PROJECT_FILE) {
+        const r = await apiGet(courseApi(source, courseName, 'file', `path=${encodeURIComponent(remotePath)}`)) as { data:string };
+        return new File([r.data], fileName, { type:'application/json' });
+      }
       // 对媒体文件：不下载内容，返回带 url 的占位 File，createObjectUrl 会优先用 baseUrl
       const res = await fetch(`${baseUrl}/${encodeURI(remotePath)}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`读取失败 ${res.status} · ${remotePath}`);
       const buf = await res.arrayBuffer();
       return new File([buf], fileName);
     },

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<style>text{font-family:"Noto Serif SC","SimSun",serif;font-weight:800;fill:#452515}.tag{font-family:"Microsoft YaHei",sans-serif;font-weight:600}.pin{stroke:#fff2d3;stroke-width:9;stroke-linejoin:round;paint-order:stroke;}</style>
+
+    <defs><marker id="head" markerWidth="4" markerHeight="4" refX="2.7" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4 1 2Z" fill="#af2417"/></marker></defs>
+    <path d="M1184,617 C950 560 902 710 1030 778 S1280 816 1338 728" fill="none" stroke="#af2417" stroke-linecap="round" stroke-width="12" marker-end="url(#head)" pathLength="1" stroke-dasharray="1">
+      <animate attributeName="stroke-dashoffset" from="1" to="0" dur="1.2s" fill="freeze"/>
+    </path><g transform="translate(973 726)"><circle r="32" fill="#a31d0d" stroke="#ffefd1" stroke-width="4"/><text text-anchor="middle" style="fill:white" font-size="39" y="14">C</text></g></svg>

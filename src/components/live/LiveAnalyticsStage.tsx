@@ -13,8 +13,10 @@ import type { FmvProject, LiveAnalyticsNodeData } from '../../types/project';
 import LiveSessionMetricsBar from './LiveSessionMetricsBar';
 import VoteChartView from './VoteChartView';
 import WordCloudView from './WordCloudView';
+import ClassroomReview from '../lesson/ClassroomReview';
 
 interface LiveAnalyticsStageProps {
+  manual?: boolean;
   project: FmvProject;
   nodeData: LiveAnalyticsNodeData;
   danmaku: LiveDanmakuDoc[];
@@ -25,6 +27,7 @@ interface LiveAnalyticsStageProps {
 }
 
 export default function LiveAnalyticsStage({
+  manual,
   project,
   nodeData,
   danmaku,
@@ -63,6 +66,12 @@ export default function LiveAnalyticsStage({
       };
     });
   }, [blocks, project.nodes, voteRounds]);
+
+  if (nodeData.classroomRecap) {
+    return <ClassroomReview recap={nodeData.classroomRecap} sections={chartSections}
+      words={wordItems} messages={danmaku.length} manual={manual}
+      metrics={liveActive ? sessionMetrics : undefined} onContinue={onContinue} />;
+  }
 
   return (
     <div className={`live-analytics-stage theme-${theme}`}>

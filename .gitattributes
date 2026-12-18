@@ -1,4 +1,6 @@
 *.sh text eol=lf
+public/lesson-maps/* -text
+src/vendor/mapstage/* -text
 更新.sh text eol=lf
 scripts/sync-repo.sh text eol=lf
 *.command text eol=lf
@@ -7,3 +9,4 @@ public/pack-launcher/*.command text eol=lf
 *.desktop text eol=lf
 deploy/autostart/chixin-cron text eol=lf
 Project/weidazhuanzheclean/Assets/video/湘江战役轮播.mp4 filter=lfs diff=lfs merge=lfs -text
+Project/weidazhuanzhe-smart/Assets/video/湘江战役轮播.mp4 filter=lfs diff=lfs merge=lfs -text

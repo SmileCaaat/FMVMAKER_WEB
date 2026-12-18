@@ -4,6 +4,8 @@ import HotspotStyleEditor from './HotspotStyleEditor';
 import HotspotShapeEditor from './HotspotShapeEditor';
 import ButtonStyleEditor from './ButtonStyleEditor';
 import InspectorStagePreview from './InspectorStagePreview';
+import LessonFields from './lesson/LessonFields';
+import type { Lesson } from '../types/lesson';
 import { ProjectVariablesEditor, VariableConditionsEditor, VariableEffectsEditor } from './VariableFieldsEditor';
 import { NodeTransitionFieldsEditor, ProjectTransitionEditor } from './TransitionFieldsEditor';
 import { useAssetPreviewUrl } from '../hooks/useAssetPreviewUrl';
@@ -619,6 +621,7 @@ function KenBurnsFields({
 
 function ImageForm({ node, update }: { node: Node; update: (d: Record<string, unknown>) => void }) {
   const d = node.data as {
+    lesson?: Lesson;
     title?: string;
     image?: string;
     fit?: string;
@@ -653,14 +656,16 @@ function ImageForm({ node, update }: { node: Node; update: (d: Record<string, un
           onChange={(e) => update({ backgroundColor: e.target.value })}
         />
       </Field>
-      <Field label="advanceMode">
+      {d.lesson ? (
+        <LessonFields key={node.id} lesson={d.lesson} image={d.image} change={lesson => update({ lesson })} />
+      ) : <Field label="advanceMode">
         <select value={d.advanceMode ?? 'click'} onChange={(e) => update({ advanceMode: e.target.value })}>
           <option value="click">click — 点击继续</option>
           <option value="auto">auto — 自动跳转</option>
           <option value="clickOrAuto">clickOrAuto — 可点击或等待</option>
         </select>
-      </Field>
-      {showAutoSeconds && (
+      </Field>}
+      {!d.lesson && showAutoSeconds && (
         <Field label="autoAdvanceSeconds">
           <input
             type="number"
@@ -674,9 +679,9 @@ function ImageForm({ node, update }: { node: Node; update: (d: Record<string, un
       <Field label="nextNodeId">
         <NodeIdSelect value={d.nextNodeId ?? ''} onChange={(v) => update({ nextNodeId: v })} excludeId={node.id} />
       </Field>
-      <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />
+      {!d.lesson && <KenBurnsFields kenBurns={d.kenBurns} onChange={(kenBurns) => update({ kenBurns })} />}
       <VariableEffectsEditor effects={d.variableEffects} onChange={(variableEffects) => update({ variableEffects })} />
-      <p className="hint">全屏静态图片页，适用于 CG、标题页、过场图</p>
+      <p className="hint">{d.lesson ? '用画面按钮或方向键逐步讲解，点击空白处会停留。' : '全屏静态图片页，适用于 CG、标题页、过场图'}</p>
       <NodeTransitionFieldsEditor data={d} onChange={(patch) => update(patch)} />
     </>
   );
@@ -879,6 +884,7 @@ function MediaToggleBlockForm({ node, update }: { node: Node; update: (d: Record
     clickSoundVolume?: number;
     mediaType?: 'image' | 'video';
     mediaPath?: string;
+    exclusiveGroup?: string;
     mediaRect?: { x: number; y: number; width: number; height: number };
     mediaOpacity?: number;
     mediaLoop?: boolean;
@@ -909,6 +915,9 @@ function MediaToggleBlockForm({ node, update }: { node: Node; update: (d: Record
         <RectEditor rect={buttonRect} onChange={(buttonRect) => update({ buttonRect })} />
       </Field>
       <ButtonStyleEditor style={style} presetId={d.buttonStylePresetId} onChange={(patch) => update(patch)} />
+      <Field label="互斥组（同组只显示一个图层）">
+        <input value={d.exclusiveGroup ?? ''} placeholder="留空可叠加" onChange={(e) => update({ exclusiveGroup: e.target.value })} />
+      </Field>
       <Field label="媒体类型">
         <select value={d.mediaType ?? 'image'} onChange={(e) => update({ mediaType: e.target.value })}>
           <option value="image">图片</option>

@@ -17,6 +17,19 @@ export function getMediaToggleData(block: FmvProjectNode): MediaToggleBlockNodeD
   return block.data as MediaToggleBlockNodeData;
 }
 
+export function toggleMediaLayer(active: Set<string>, block: FmvProjectNode, layers: FmvProjectNode[]) {
+  const next = new Set(active);
+  if (next.delete(block.id)) return next;
+  const group = getMediaToggleData(block).exclusiveGroup?.trim();
+  if (group) {
+    for (const other of layers) {
+      if (getMediaToggleData(other).exclusiveGroup?.trim() === group) next.delete(other.id);
+    }
+  }
+  next.add(block.id);
+  return next;
+}
+
 export function getMediaToggleButtonRect(block: FmvProjectNode): RectPercent {
   return getMediaToggleData(block).buttonRect ?? DEFAULT_BUTTON_RECT;
 }

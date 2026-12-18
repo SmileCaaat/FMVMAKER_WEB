@@ -14,6 +14,8 @@
 
 [中文文档](./docs/README.md) · [使用指南](./docs/使用指南.md) · [JSON 规范](./docs/JSON规范.md)
 
+[《伟大的转折》智慧课堂版使用说明](./Project/智慧课堂版使用说明.md) · 全程弹幕、两轮课堂投票与四渡赤水地图推演。工程位于 `Project/weidazhuanzhe-smart`，与原版共用同一份 Git LFS 视频对象。
+
 ---
 
 ## 特性

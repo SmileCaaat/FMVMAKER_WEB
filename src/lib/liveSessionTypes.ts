@@ -26,6 +26,8 @@ export interface LiveVoteDoc {
 }
 
 export interface LiveDanmakuDoc {
+  /** Room creation time from the host, independent of the audience device clock. */
+  sessionStart?: number;
   /** CloudBase 文档 ID，用于弹幕去重与稳定 key */
   _id?: string;
   roomId: string;

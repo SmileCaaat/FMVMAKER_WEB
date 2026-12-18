@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
   danmakuAnimationSeconds,
@@ -7,169 +7,113 @@ import {
   danmakuMaxVisible,
   type RequiredLiveSessionSettings,
 } from '../../lib/liveSessionConfig';
-import {
-  danmakuAliasKey,
-  danmakuDocKey,
-  type LiveDanmakuDoc,
-} from '../../lib/liveSessionTypes';
+import { danmakuDocKey, type LiveDanmakuDoc } from '../../lib/liveSessionTypes';
 
 interface DanmakuOverlayProps {
-  /** 仅追加的新弹幕（由 useLiveSessionHost 去重后推送） */
+  /** The host supplies a deduplicated, append-only stream for the current session. */
   feed: LiveDanmakuDoc[];
   settings: RequiredLiveSessionSettings;
+  classroom?: boolean;
 }
 
-interface ActiveDanmaku {
-  key: string;
-  text: string;
-  color: string;
-  lane: number;
-}
-
-const DANMAKU_COLORS = ['#fef08a', '#86efac', '#93c5fd', '#f9a8d4', '#fdba74', '#c4b5fd'];
-const LANE_COUNT = 8;
-const SPAWN_INTERVAL_MS = 280;
+const COLORS = ['#fef08a', '#86efac', '#93c5fd', '#f9a8d4', '#fdba74', '#c4b5fd'];
+const DEFAULT_LANES = [6,17,28,39,50,61,72,83];
+const CLASSROOM_LANES = [.7,7.25,13.8,67.4,73.95,80.5];
 const MAX_PENDING = 48;
 
-function danmakuColor(userId: string): string {
+function colorFor(userId: string) {
   let h = 0;
-  for (let i = 0; i < userId.length; i++) h = (h + userId.charCodeAt(i)) % DANMAKU_COLORS.length;
-  return DANMAKU_COLORS[h] ?? '#fff';
+  for (const ch of userId) h = (h + ch.charCodeAt(0)) % COLORS.length;
+  return COLORS[h];
 }
 
-export default function DanmakuOverlay({ feed, settings }: DanmakuOverlayProps) {
-  const [active, setActive] = useState<ActiveDanmaku[]>([]);
-  const feedCursorRef = useRef(0);
-  const laneRef = useRef(0);
-  const pendingRef = useRef<LiveDanmakuDoc[]>([]);
-  const spawnTimerRef = useRef<number | null>(null);
-  const removeTimersRef = useRef<Map<string, number>>(new Map());
-  const activeCountRef = useRef(0);
-  const spawnedKeysRef = useRef(new Set<string>());
+interface FlyingMessage { doc: LiveDanmakuDoc; lane: number; key: string }
 
-  const maxVisible = danmakuMaxVisible(settings.danmakuDensity);
-  const durationSec = danmakuAnimationSeconds(settings.danmakuSpeed);
+function Message({item,seconds,colored,remove}:{
+  item:FlyingMessage; seconds:number; colored:boolean; remove:(key:string)=>void;
+}) {
+  const ref=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const el=ref.current;
+    const width=el?.parentElement?.clientWidth;
+    if (!el || !width) return;
+    // Use the same horizontal speed for all lengths. A long reply must not
+    // catch up with a short one already travelling in the same lane.
+    el.style.animationDuration=seconds*(1+el.offsetWidth/width)/1.2+'s';
+  },[seconds]);
+  return <div className="danmaku-item" data-lane={item.lane} ref={ref}
+    onAnimationEnd={()=>remove(item.key)}
+    style={{top:item.lane+'%',color:colored ? colorFor(item.doc.userId || ''):'#fff'}}>
+    {item.doc.text}
+  </div>;
+}
 
-  activeCountRef.current = active.length;
+/** Mount once per live session. Navigating to another page must never discard
+ * a queued comment, restart its animation or replay the room history. */
+export default function DanmakuOverlay({feed,settings,classroom}:DanmakuOverlayProps) {
+  const lanes=classroom ? CLASSROOM_LANES : DEFAULT_LANES;
+  const [active,setActive]=useState<FlyingMessage[]>([]);
+  const overlay=useRef<HTMLDivElement>(null);
+  const cursor=useRef(0);
+  const nextLane=useRef(0);
+  const nextLaunch=useRef(0);
+  const maximum=danmakuMaxVisible(settings.danmakuDensity);
+  const seconds=danmakuAnimationSeconds(settings.danmakuSpeed);
+  const remove=(key:string)=>setActive(prev=>prev.filter(a=>a.key!==key));
 
-  const clearSpawnTimer = () => {
-    if (spawnTimerRef.current !== null) {
-      window.clearTimeout(spawnTimerRef.current);
-      spawnTimerRef.current = null;
-    }
-  };
-
-  const clearRemoveTimers = () => {
-    removeTimersRef.current.forEach((t) => window.clearTimeout(t));
-    removeTimersRef.current.clear();
-  };
-
-  const scheduleRemove = (key: string) => {
-    const existing = removeTimersRef.current.get(key);
-    if (existing) window.clearTimeout(existing);
-    const timer = window.setTimeout(() => {
-      removeTimersRef.current.delete(key);
-      setActive((prev) => prev.filter((a) => a.key !== key));
-    }, durationSec * 1000 + 150);
-    removeTimersRef.current.set(key, timer);
-  };
-
-  const spawnOne = (doc: LiveDanmakuDoc) => {
-    const key = danmakuDocKey(doc);
-    const alias = danmakuAliasKey(doc);
-    if (spawnedKeysRef.current.has(key) || spawnedKeysRef.current.has(alias)) return;
-    spawnedKeysRef.current.add(key);
-    spawnedKeysRef.current.add(alias);
-
-    const lane = laneRef.current % LANE_COUNT;
-    laneRef.current += 1;
-    const entry: ActiveDanmaku = {
-      key,
-      text: doc.text,
-      color: settings.danmakuColored ? danmakuColor(doc.userId ?? '') : '#ffffff',
-      lane,
-    };
-    setActive((prev) => [...prev, entry]);
-    scheduleRemove(key);
-  };
-
-  const pumpQueue = () => {
-    if (spawnTimerRef.current !== null) return;
-
-    const tick = () => {
-      if (pendingRef.current.length === 0) {
-        spawnTimerRef.current = null;
-        return;
-      }
-      if (activeCountRef.current >= maxVisible) {
-        spawnTimerRef.current = window.setTimeout(tick, 200);
-        return;
-      }
-      spawnOne(pendingRef.current.shift()!);
-      spawnTimerRef.current = window.setTimeout(tick, SPAWN_INTERVAL_MS);
-    };
-
-    spawnTimerRef.current = window.setTimeout(tick, 0);
-  };
-
-  useEffect(() => {
-    if (!settings.showDanmaku) return;
-
-    if (feed.length === 0) {
-      feedCursorRef.current = 0;
-      spawnedKeysRef.current.clear();
-      pendingRef.current = [];
-      setActive([]);
-      clearRemoveTimers();
-      clearSpawnTimer();
+  useEffect(()=>{
+    if (!settings.showDanmaku || !feed.length) {
+      cursor.current=feed.length;
+      setActive(prev=>prev.length ? [] : prev);
       return;
     }
-
-    if (feedCursorRef.current >= feed.length) return;
-
-    const batch = feed.slice(feedCursorRef.current);
-    feedCursorRef.current = feed.length;
-    pendingRef.current.push(...batch);
-    if (pendingRef.current.length > MAX_PENDING) {
-      pendingRef.current = pendingRef.current.slice(-MAX_PENDING);
+    // The response wall and statistics retain the full history. Following a
+    // burst, the moving layer prioritizes messages that are still timely.
+    cursor.current=Math.max(cursor.current,feed.length-MAX_PENDING);
+    let timer:number|undefined;
+    function launch() {
+      const host=overlay.current;
+      if (!host || cursor.current>=feed.length) return;
+      const wait=nextLaunch.current-performance.now();
+      if (wait>0) {timer=window.setTimeout(launch,Math.ceil(wait));return;}
+      const bounds=host.getBoundingClientRect();
+      const occupied=new Set<number>();
+      for (const child of Array.from(host.children)) {
+        if (child instanceof HTMLElement && child.getBoundingClientRect().right>bounds.right-32) {
+          occupied.add(Number(child.dataset.lane));
+        }
+      }
+      let lane:number|undefined;
+      if (host.childElementCount<maximum && bounds.width>0) {
+        for(let j=0;j<lanes.length;j++){
+          const i=(nextLane.current+j)%lanes.length;
+          if (!occupied.has(lanes[i])) {
+            lane=lanes[i];
+            nextLane.current=(i+1)%lanes.length;
+            break;
+          }
+        }
+      }
+      if (lane===undefined) {timer=window.setTimeout(launch,120);return;}
+      const doc=feed[cursor.current++];
+      const item={doc,lane,key:danmakuDocKey(doc)};
+      setActive(prev=>[...prev,item]);
+      nextLaunch.current=performance.now()+230;
+      if(cursor.current<feed.length) timer=window.setTimeout(launch,230);
     }
-    pumpQueue();
-  }, [feed, settings.showDanmaku, settings.danmakuColored, maxVisible, durationSec]);
-
-  useEffect(
-    () => () => {
-      clearRemoveTimers();
-      clearSpawnTimer();
-    },
-    [],
-  );
+    // Defer the first dequeue so development StrictMode can re-run safely.
+    if (cursor.current<feed.length) timer=window.setTimeout(launch,0);
+    return ()=>window.clearTimeout(timer);
+  },[feed,settings.showDanmaku,maximum,lanes]);
 
   if (!settings.showDanmaku) return null;
-
-  return (
-    <div
-      className="danmaku-overlay"
-      style={
-        {
-          '--danmaku-duration': `${durationSec}s`,
-          '--danmaku-font-size': danmakuFontSizeCss(settings.danmakuFontSize),
-          '--danmaku-font-weight': danmakuFontWeightCss(settings.danmakuFontWeight),
-        } as CSSProperties
-      }
-      aria-hidden
-    >
-      {active.map((d) => (
-        <div
-          key={d.key}
-          className="danmaku-item"
-          style={{
-            top: `${6 + d.lane * 11}%`,
-            color: d.color,
-          }}
-        >
-          {d.text}
-        </div>
-      ))}
-    </div>
-  );
+  return <div className="danmaku-overlay" ref={overlay} aria-hidden
+    style={{
+      '--danmaku-duration': seconds+'s',
+      '--danmaku-font-size': danmakuFontSizeCss(settings.danmakuFontSize),
+      '--danmaku-font-weight': danmakuFontWeightCss(settings.danmakuFontWeight),
+    } as CSSProperties}>
+    {active.map(item=><Message key={item.key} item={item} seconds={seconds}
+      colored={settings.danmakuColored} remove={remove}/>)}
+  </div>;
 }

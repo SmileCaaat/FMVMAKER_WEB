@@ -1,7 +1,11 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveSessionHost } from '../hooks/useLiveSessionHost';
-import { getNodeById } from '../lib/runtimeEngine';
+import { usePageVote } from '../hooks/usePageVote';
+import { resolveAdjacentPlayableInFlow, resolveNextAfterVideo } from '../lib/runtimeEngine';
+import { usePlayerPreviewKeyboard } from '../hooks/usePlayerPreviewKeyboard';
+import { getLesson } from '../types/lesson';
+import LessonStage, { ResponseDock } from '../components/lesson/LessonStage';
 import { isPackLiveConfigured, loadPackRuntimeConfig } from '../lib/packRuntimeConfig';
 import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
 import DanmakuOverlay from '../components/live/DanmakuOverlay';
@@ -21,11 +25,11 @@ function getTeacherLiveMount(): HTMLElement | null {
 export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const [starting, setStarting] = useState(false);
-  const publishedVoteKeyRef = useRef<string | null>(null);
 
   useEffect(() => api.subscribe(() => bump()), [api]);
 
   const project = api.getProject();
+  const isLessonProject = project.nodes.some(n => getLesson(n));
   const liveSettings = mergeLiveSessionSettings(project.liveSession);
   const live = useLiveSessionHost(project.projectName || '未命名项目', {
     danmakuQuickPhrases: liveSettings.danmakuQuickPhrases,
@@ -40,24 +44,21 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
 
   const currentNodeId = api.getCurrentNodeId();
   const currentNode = api.getCurrentNode();
+  const lesson = getLesson(currentNode);
+  const pageWall = currentNode && 'responseWall' in currentNode.data && currentNode.data.responseWall;
+  const move = (direction: 'prev' | 'next') => {
+    const id = resolveAdjacentPlayableInFlow(project, currentNodeId, direction);
+    if (id) void api.playNode(id);
+  };
+  usePlayerPreviewKeyboard(isLessonProject && !!currentNode, {
+    canNext: true, canPrev: true,
+    onPrev: () => move('prev'), onNext: () => move('next'), onTogglePause: api.togglePause,
+  });
   const stageEl = api.getStageElement();
   const branchUiVisible = api.isBranchUiVisible();
   const visibleBlocks = api.getVisibleVoteBlocks();
 
-  useEffect(() => {
-    if (!live.active || !branchUiVisible || !currentNodeId || visibleBlocks.length === 0) {
-      if (!branchUiVisible) publishedVoteKeyRef.current = null;
-      return;
-    }
-    const key = `${currentNodeId}:${visibleBlocks.map((b) => b.id).join(',')}`;
-    if (publishedVoteKeyRef.current === key) return;
-    publishedVoteKeyRef.current = key;
-    const hostNode = getNodeById(project, currentNodeId);
-    const hostTitle = (hostNode?.data as { title?: string }).title?.trim() || currentNodeId;
-    void live.beginAudienceVote(currentNodeId, hostTitle, visibleBlocks).then((ok) => {
-      if (!ok) publishedVoteKeyRef.current = null;
-    });
-  }, [live.active, live.beginAudienceVote, branchUiVisible, currentNodeId, visibleBlocks, project, live]);
+  usePageVote(live,currentNode,branchUiVisible,visibleBlocks,isLessonProject);
 
   useEffect(() => {
     if (!live.active || !branchUiVisible) return;
@@ -85,6 +86,7 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
 
   const liveSection = mountEl ? (
     <TeacherPanelLiveSection
+      manual={isLessonProject ? live.manual : undefined}
       liveReady={live.ready}
       liveActive={live.active}
       liveError={live.error}
@@ -115,16 +117,29 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   return (
     <>
       {liveSection && mountEl && createPortal(liveSection, mountEl)}
+      {pageWall && stageEl && createPortal(
+        <ResponseDock key={currentNode.id} feed={live.danmakuFeed} online={!!live.roomId} />, stageEl,
+      )}
+      {lesson && currentNode && stageEl && createPortal(
+        <LessonStage key={api.imageVisit} lesson={lesson} feed={live.danmakuFeed} rounds={live.voteRounds}
+          online={!!live.roomId}
+          onContinue={() => {
+            const next = resolveNextAfterVideo(project, currentNode);
+            if (next) void api.playNode(next);
+          }} />, stageEl,
+      )}
       {live.active &&
         stageEl &&
         createPortal(
-          <DanmakuOverlay feed={live.danmakuFeed} settings={liveSettings} />,
+          <DanmakuOverlay key={live.roomId || 'local'} classroom={isLessonProject}
+            feed={live.danmakuFeed} settings={liveSettings} />,
           stageEl,
         )}
       {currentNode?.type === 'LiveAnalytics' &&
         stageEl &&
         createPortal(
           <LiveAnalyticsStage
+            manual={live.manual.enabled}
             project={project}
             nodeData={currentNode.data as LiveAnalyticsNodeData}
             danmaku={live.danmaku}

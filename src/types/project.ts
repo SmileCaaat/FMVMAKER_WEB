@@ -101,6 +101,7 @@ export interface ButtonStylePreset {
 }
 
 export interface BaseNodeData {
+  responseWall?: boolean;
   title?: string;
   label?: string;
   /** Embedded audio blocks playable when this node is active */
@@ -177,6 +178,8 @@ export interface VideoNodeData extends BaseNodeData, NodeTransitionOverride {
 
 /** Full-screen static image page on the main flow (not an overlay block). */
 export interface ImageNodeData extends BaseNodeData, NodeTransitionOverride {
+  /** Interactive, presenter-paced overlay on a 16:9 image. */
+  lesson?: import('./lesson').Lesson;
   image?: string;
   fit?: ImageFit;
   backgroundColor?: string;
@@ -325,6 +328,8 @@ export interface HotspotBlockNodeData extends BaseNodeData {
 
 /** 非跳转按钮：点击在当前页切换播放图片/视频，再次点击关闭 */
 export interface MediaToggleBlockNodeData extends BaseNodeData {
+  /** Opening a member closes other layers in this group on the same page. */
+  exclusiveGroup?: string;
   label?: string;
   buttonRect?: RectPercent;
   buttonStyle?: ButtonStyle;
@@ -406,6 +411,7 @@ export interface LiveVoteStatBlockConfig {
 }
 
 export interface LiveAnalyticsNodeData extends BaseNodeData, NodeTransitionOverride {
+  classroomRecap?: import('./lesson').ClassroomRecap;
   title?: string;
   /** 页面主题（默认中国红·浅底） */
   themePreset?: LiveAnalyticsThemePreset;

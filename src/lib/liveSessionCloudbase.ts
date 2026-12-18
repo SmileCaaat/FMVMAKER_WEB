@@ -28,9 +28,10 @@ function firstDoc<T>(data: unknown): T | null {
 export async function createLiveRoom(
   projectName: string,
   danmakuQuickPhrases?: string[],
+  sessionStart=Date.now(),
 ): Promise<string> {
   const roomId = generateLiveRoomId();
-  await upsertLiveRoom(roomId, projectName, danmakuQuickPhrases);
+  await upsertLiveRoom(roomId, projectName, danmakuQuickPhrases, sessionStart);
   return roomId;
 }
 
@@ -39,8 +40,9 @@ export async function openLiveRoom(
   roomId: string,
   projectName: string,
   danmakuQuickPhrases?: string[],
+  sessionStart=Date.now(),
 ): Promise<string> {
-  await upsertLiveRoom(roomId, projectName, danmakuQuickPhrases);
+  await upsertLiveRoom(roomId, projectName, danmakuQuickPhrases, sessionStart);
   return roomId;
 }
 
@@ -48,6 +50,7 @@ async function upsertLiveRoom(
   roomId: string,
   projectName: string,
   danmakuQuickPhrases?: string[],
+  sessionStart=Date.now(),
 ): Promise<void> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
@@ -60,7 +63,7 @@ async function upsertLiveRoom(
     voteDeadline: 0,
     projectName,
     danmakuQuickPhrases: phrases,
-    createdAt: Date.now(),
+    createdAt: sessionStart,
   };
   await db.collection('live_rooms').doc(roomId).set(doc);
 }
@@ -138,13 +141,14 @@ export async function recordAudiencePresence(roomId: string): Promise<void> {
   await db.collection('live_presence').doc(docId).set(doc);
 }
 
-export async function sendLiveDanmaku(roomId: string, text: string): Promise<void> {
+export async function sendLiveDanmaku(roomId: string, text: string, sessionStart?:number): Promise<void> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
   const userId = getOrCreateAudienceUserId();
   const doc: LiveDanmakuDoc = {
     roomId,
     userId,
+    ...(sessionStart ? {sessionStart} : {}),
     text: text.trim().slice(0, 50),
     createdAt: Date.now(),
   };
@@ -162,7 +166,7 @@ async function fetchLiveRoom(roomId: string): Promise<LiveRoomDoc | null> {
 async function fetchLiveVotes(roomId: string, questionId: string): Promise<LiveVoteDoc[]> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
-  const res = await db.collection('live_votes').where({ roomId }).get();
+  const res = await db.collection('live_votes').where({ roomId }).limit(1000).get();
   const list = (res.data ?? []) as LiveVoteDoc[];
   return list.filter((v) => v.questionId === questionId);
 }
@@ -208,7 +212,7 @@ export function watchLiveSessionAnalytics(
   const refresh = () => {
     if (closed) return;
     void Promise.all([fetchRoomPresenceUserIds(roomId), fetchAllRoomVotes(roomId)])
-      .then(([presenceUserIds, allVotes]) => onUpdate({ presenceUserIds, allVotes }))
+      .then(([presenceUserIds, allVotes]) => { if (!closed) onUpdate({ presenceUserIds, allVotes }); })
       .catch((e) => console.error('watchLiveSessionAnalytics', e));
   };
 
@@ -232,7 +236,7 @@ export function watchLiveRoom(
 
   const poll = () => {
     void fetchLiveRoom(roomId)
-      .then(onRoom)
+      .then(doc=>{ if (!closed) onRoom(doc); })
       .catch((e) => console.error('fetchLiveRoom', e));
   };
 
@@ -282,7 +286,7 @@ export function watchLiveVotes(
   const refresh = () => {
     if (closed) return;
     void fetchLiveVotes(roomId, questionId)
-      .then(onVotes)
+      .then(votes=>{ if (!closed) onVotes(votes); })
       .catch((e) => console.error('fetchLiveVotes', e));
   };
 
@@ -322,26 +326,24 @@ export function watchLiveVotes(
 export function watchLiveDanmaku(
   roomId: string,
   onUpdate: (update: LiveDanmakuUpdate) => void,
+  sessionStart=0,
 ): { close: () => void } {
   let closed = false;
   let watcher: { close: () => void } | null = null;
   let refreshTimer: number | null = null;
   const knownIds = new Set<string>();
+  const received: LiveDanmakuDoc[] = [];
   let bootstrapped = false;
 
   const ingest = (rawList: (LiveDanmakuDoc & { id?: string })[]) => {
     if (closed) return;
     const list = rawList
       .map(normalizeDanmakuDoc)
+      .filter(doc=>!sessionStart || (doc.sessionStart ? doc.sessionStart===sessionStart : doc.createdAt>=sessionStart))
       .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
 
-    if (!bootstrapped) {
-      for (const doc of list) registerDanmakuKnown(doc, knownIds);
-      bootstrapped = true;
-      onUpdate({ all: list, appended: [] });
-      return;
-    }
-
+    const initial=!bootstrapped;
+    bootstrapped=true;
     const appended: LiveDanmakuDoc[] = [];
     for (const doc of list) {
       if (isDanmakuKnown(doc, knownIds)) continue;
@@ -349,8 +351,9 @@ export function watchLiveDanmaku(
       appended.push(doc);
     }
 
-    if (appended.length > 0) {
-      onUpdate({ all: list, appended });
+    if (initial || appended.length > 0) {
+      received.push(...appended);
+      onUpdate({ all: received.slice(), appended: initial && !sessionStart ? [] : appended });
     }
   };
 
@@ -382,7 +385,8 @@ export function watchLiveDanmaku(
         .where({ roomId })
         .watch({
           onChange(snapshot) {
-            if (!bootstrapped) {
+            if (closed) return;
+            if (!bootstrapped && !sessionStart) {
               scheduleRefresh();
               return;
             }
@@ -394,14 +398,12 @@ export function watchLiveDanmaku(
                 ...raw,
                 _id: raw._id ?? raw.id ?? change.docId,
               });
-              if (isDanmakuKnown(doc, knownIds)) continue;
-              registerDanmakuKnown(doc, knownIds);
               appended.push(doc);
             }
             if (appended.length > 0) {
-              void fetchLiveDanmaku(roomId)
-                .then((all) => onUpdate({ all, appended }))
-                .catch((e) => console.error('fetchLiveDanmaku', e));
+              // Render the delivered documents directly instead of waiting for
+              // a second network round trip. Polling fills gaps and deduplicates.
+              ingest(appended);
             } else {
               scheduleRefresh();
             }

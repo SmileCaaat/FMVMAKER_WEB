@@ -1,0 +1,28 @@
+地图与插画说明
+
+地图为课程示意图，地名、路线转折、渡点、态势线和镜头时间均经过教学概括，不适用于导航、测量或复原具体作战部署。三条假设路线、各次渡河前的两项选择是课堂推演。讲解页另列史实及出处。情境插画由 AI 创作，不用作档案照片或史料。
+
+四渡赤水由 MapStage Story 运行时进行叙事校验、取景、投影、路线推进和标注状态计算，课堂播放器在本机绘制地图与交互图层。随附的运行时遵循 MIT 许可，见 MapStage-LICENSE.txt。
+https://github.com/hopechen067/MapStage/tree/de55c81d1aa3f2ada429a1c3d5eb920a74e4c36a
+
+地形数据采用 AWS 上的 Mapzen Terrain Tiles，SRTM / GMTED2010 数据由 USGS 提供。
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+水系来自 OpenFreeMap，© OpenMapTiles，© OpenStreetMap contributors。
+https://openfreemap.org/quick_start/
+https://openmaptiles.org/
+https://www.openstreetmap.org/copyright
+使用数据集 20261214_190122_pt 的第 9 级矢量瓦片，对水系提取、拼接并简化。衍生水系数据库依据 ODbL 1.0 提供，许可见 https://opendatacommons.org/licenses/odbl/1-0/ 。
+本包已包含可机器读取的衍生水系数据。在 project.fmvmaker.json 的 nodes 数组中找到 data.lesson.kind 为 campaign 的记录，data.lesson.rivers 即完整的本图水系，按河名分组，点位依次为经度和纬度。
+
+四渡赤水的延伸阅读
+
+中央纪委网站《四渡赤水出奇兵》
+https://m.ccdi.gov.cn/content/99/2d/12373.html
+
+云南省委宣传部《中央红军“巧渡金沙江”巧在哪》
+https://www.ynxc.gov.cn/html/2026/whxdfocus_0915/3037473.html
+
+《中国共产党历史知识问答》第 37 页
+https://hdsswj.hd.gov.cn/keditor/attached/file/20160722/20160722175833_48031.pdf#page=37

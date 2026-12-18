@@ -16,6 +16,7 @@ import {
   shouldShowFailedRetry,
 } from '../lib/failedPageRuntime';
 import { isFlowContextType, isImagePageNodeType } from '../lib/contextNodeTypes';
+import { getLesson, showClassroomStatus } from '../types/lesson';
 import {
   getImageAdvanceMode,
   getImageAutoAdvanceMs,
@@ -31,6 +32,7 @@ import {
   getMediaToggleMediaRect,
   getMediaToggleOpacity,
   blockParticipatesInVote,
+  toggleMediaLayer,
 } from '../lib/mediaToggleRuntime';
 import { cssObjectFit } from '../lib/imagePageRuntime';
 import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStageMedia';
@@ -50,6 +52,7 @@ import {
   isLoopingMain,
   resolveBranchUiVisible,
   resolveEntryNodeId,
+  resolvePreviewStartNodeId,
   resolveNextAfterVideo,
   shouldShowChoicesOnEnd,
   type PlayerPhase,
@@ -58,6 +61,7 @@ import {
 import {
   filterAudioBlocks,
   getNodeAudioBlocks,
+  pauseActiveAudios,
   playAudioBlocksAligned,
   resumeActiveAudios,
   stopActiveAudios,
@@ -130,8 +134,9 @@ class StandalonePlayer {
   private variables = new Map<string, number>();
   private activeAudios: ActiveAudioHandle[] = [];
   private imageAdvanceLock = false;
+  private changingPage = false;
   private imageAdvanceTimer: number | null = null;
-  private stageClickHandler: (() => void) | null = null;
+  private stageClickHandler: ((event: MouseEvent) => void) | null = null;
   private teacherPanel: TeacherControlPanel | null = null;
   private readonly liveApi: PackPlayerLiveApi;
   private analyticsAdvanceTimer: number | null = null;
@@ -140,6 +145,7 @@ class StandalonePlayer {
   constructor(project: FmvProject) {
     this.project = project;
     this.stageEl = document.querySelector('.player-stage') as HTMLElement;
+    this.stageEl.classList.toggle('lesson-project', project.nodes.some(n => getLesson(n)));
     this.overlayFrameEl = document.getElementById('overlay-frame') as HTMLElement;
     this.overlayEl = document.getElementById('overlay') as HTMLElement;
     this.failedPanelEl = document.getElementById('failed-panel') as HTMLElement;
@@ -149,14 +155,25 @@ class StandalonePlayer {
     this.liveApi = new PackPlayerLiveApi({
       getProject: () => this.project,
       getCurrentNodeId: () => this.currentNodeId,
-      getCurrentNode: () => getNodeById(this.project, this.currentNodeId),
+      getCurrentNode: () => this.changingPage ? null : getNodeById(this.project, this.currentNodeId),
       getVisibleVoteBlocks: () => this.getVisibleVoteBlocks(),
       isBranchUiVisible: () => {
         const node = getNodeById(this.project, this.currentNodeId);
-        return node ? this.isBranchUiVisible(node) : false;
+        return node && !this.changingPage ? this.isBranchUiVisible(node) : false;
       },
       getStageElement: () => this.stageEl,
       playNode: (id) => this.playNode(id),
+      togglePause: () => {
+        const video = this.mediaController.getFrontVideo();
+        if (!video || video.ended) return;
+        if (video.paused) {
+          void this.mediaController.tryResumeWithSound();
+          void resumeActiveAudios(this.activeAudios);
+        } else {
+          video.pause();
+          pauseActiveAudios(this.activeAudios);
+        }
+      },
       advanceFromAnalytics: () => this.advanceFromAnalytics(),
       refreshOverlays: () => this.refreshCurrentOverlays(),
       refreshLiveVoteBadges: () => this.refreshLiveVoteBadges(),
@@ -193,11 +210,13 @@ class StandalonePlayer {
   }
 
   start() {
-    const entry = resolveEntryNodeId(this.project);
+    const from = new URLSearchParams(window.location.search).get('from');
+    const entry = (from && resolvePreviewStartNodeId(this.project, from)) || resolveEntryNodeId(this.project);
     void this.playNode(entry);
   }
 
   private setStatus(text: string) {
+    this.statusEl.hidden = this.stageEl.classList.contains('lesson-project') && !showClassroomStatus(text);
     this.statusEl.textContent = text;
   }
 
@@ -627,12 +646,16 @@ class StandalonePlayer {
       btn.style.width = `${rect.width * 100}%`;
       btn.style.height = `${rect.height * 100}%`;
       btn.style.overflow = 'visible';
+      btn.style.zIndex = '5';
       applyChoiceButtonDom(btn, style, scaleOverlayFontSize(style.fontSize ?? 16, this.overlayFrameHeight), choiceIndex);
-      btn.classList.add('choice-btn-live-vote');
-      btn.dataset.blockId = block.id;
+      const voting = blockParticipatesInVote(block);
+      if (voting) {
+        btn.classList.add('choice-btn-live-vote');
+        btn.dataset.blockId = block.id;
+      }
       const live = this.liveApi.getLiveSession();
       const liveSettings = mergeLiveSessionSettings(this.project.liveSession);
-      if (live?.active && live.votingOpen && liveSettings.showVoteBadges) {
+      if (voting && live?.active && live.votingOpen && liveSettings.showVoteBadges) {
         const badge = document.createElement('span');
         badge.className = 'choice-live-vote-badge';
         badge.textContent = String(live.voteCountsByChoice.get(block.id) ?? 0);
@@ -819,8 +842,7 @@ class StandalonePlayer {
         if (opening) {
           applyVariableEffects(getBlockVariableEffects(block), this.variables);
         }
-        if (opening) this.activeMediaToggleIds.add(block.id);
-        else this.activeMediaToggleIds.delete(block.id);
+        this.activeMediaToggleIds = toggleMediaLayer(this.activeMediaToggleIds, block, blocks);
         this.refreshCurrentOverlays();
         this.liveApi.emit();
       };
@@ -846,13 +868,17 @@ class StandalonePlayer {
   private setupImageAdvance(node: FmvProjectNode) {
     this.clearImageAdvance();
     this.imageAdvanceLock = false;
+    if (getLesson(node)) return;
     if (node.type === 'ImageContext' && contextHasInteractiveBlocks(buildContextNode(this.project, node))) {
       return;
     }
     const mode = getImageAdvanceMode(node);
     if (imageAdvanceOnClick(mode)) {
       this.stageEl.classList.add('player-stage-clickable');
-      this.stageClickHandler = () => void this.advanceFromImage();
+      this.stageClickHandler = event => {
+        if (event.target instanceof Element && event.target.closest('.lesson-dock')) return;
+        void this.advanceFromImage();
+      };
       this.stageEl.addEventListener('click', this.stageClickHandler);
     }
     if (imageAdvanceOnAuto(mode)) {
@@ -911,6 +937,20 @@ class StandalonePlayer {
   }
 
   private async playNode(nodeId: string | null) {
+    if (!this.stageEl.classList.contains('lesson-project')) return this.enterNode(nodeId);
+    if (this.changingPage) return;
+    this.changingPage = true;
+    this.clearOverlay();
+    this.liveApi.emit();
+    try {
+      await this.enterNode(nodeId);
+    } finally {
+      this.changingPage = false;
+      this.liveApi.emit();
+    }
+  }
+
+  private async enterNode(nodeId: string | null) {
     if (!nodeId) {
       this.setStatus('无法找到入口节点');
       return;
@@ -981,6 +1021,7 @@ class StandalonePlayer {
       await this.syncNodeAudio(node, imageTiming);
       this.renderOverlays(node, imageTiming);
       this.setupImageAdvance(node);
+      this.liveApi.imageVisit++;
       this.teacherPanel?.syncNavState();
       this.liveApi.emit();
       return;
@@ -1009,6 +1050,7 @@ class StandalonePlayer {
   }
 
   private async handleEnded() {
+    if (this.changingPage) return;
     const node = getNodeById(this.project, this.currentNodeId);
     if (!node) return;
 
@@ -1038,6 +1080,7 @@ class StandalonePlayer {
       await this.applyStageForNode(node, node, 'idle', 'internal');
       await this.syncNodeAudio(node, idleTiming);
       this.renderOverlays(node, idleTiming);
+      this.liveApi.emit();
       return;
     }
 
@@ -1046,6 +1089,7 @@ class StandalonePlayer {
       const endTiming = buildShowTimingContext(node, this.phase, true, this.project);
       this.renderOverlays(node, endTiming);
       await this.syncNodeAudio(node, endTiming);
+      this.liveApi.emit();
       return;
     }
 
@@ -1085,7 +1129,7 @@ class StandalonePlayer {
     }
     this.endChoicesRevealed = false;
     const live = this.liveApi.getLiveSession();
-    if (live?.active && live.votingOpen) {
+    if (!this.stageEl.classList.contains('lesson-project') && live?.active && live.votingOpen) {
       await live.finishAudienceVote();
     }
     if (dest) await this.playNode(dest);

@@ -21,19 +21,20 @@ export function usePlayerPreviewKeyboard(enabled: boolean, handlers: PlayerPrevi
     if (!enabled) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isEditingText(event.target)) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isEditingText(event.target)) return;
+      if (event.key === ' ' && event.target instanceof HTMLButtonElement && event.target.closest('.lesson-stage')) return;
 
-      if (event.key === 'ArrowLeft') {
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
         if (!handlersRef.current.canPrev) return;
         event.preventDefault();
-        handlersRef.current.onPrev();
+        if (!event.repeat) handlersRef.current.onPrev();
         return;
       }
 
-      if (event.key === 'ArrowRight') {
+      if (event.key === 'ArrowRight' || event.key === 'PageDown') {
         if (!handlersRef.current.canNext) return;
         event.preventDefault();
-        handlersRef.current.onNext();
+        if (!event.repeat) handlersRef.current.onNext();
         return;
       }
 
@@ -45,7 +46,7 @@ export function usePlayerPreviewKeyboard(enabled: boolean, handlers: PlayerPrevi
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enabled]);
+  }, [enabled,handlersRef]);
 }
 
 function useRefHandlers<T extends object>(handlers: T) {

@@ -8,6 +8,8 @@ const PROCESS_POLYFILL =
 
 export default defineConfig({
   mode: 'production',
+  // Per-installation settings are added to the exported HTML, never to the shared player.
+  envPrefix: 'PACK_BUILD_',
   plugins: [react()],
   publicDir: false,
   define: {

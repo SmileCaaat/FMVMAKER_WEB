@@ -9,6 +9,7 @@ import {
 } from './assetReferences';
 import { collectAllAssetFiles, type ProjectDirHandle } from './fileSystem';
 import { loadPackRuntimeConfig } from './packRuntimeConfig';
+import { getLesson } from '../types/lesson';
 
 export type { PackAssetAnalysis };
 export { analyzePackAssets };
@@ -67,6 +68,8 @@ function escapeHtml(text: string): string {
 }
 
 function sanitizeFilename(name: string): string {
+  // The Windows filename rules exclude ASCII control characters.
+  // eslint-disable-next-line no-control-regex
   const cleaned = name.trim().replace(/[<>:"/\\|?*\x00-\x1F]/g, '_');
   return cleaned || 'FmvProject';
 }
@@ -221,15 +224,15 @@ export async function packProjectToZip(
   dirHandle: ProjectDirHandle,
   options: PackProjectOptions = {},
 ): Promise<PackProjectResult> {
-  for (const name of TEMPLATE_FILES) {
-    await loadTemplateFile(name);
-  }
-  for (const name of LAUNCHER_SCRIPT_FILES) {
-    await loadLauncherFile(name);
-  }
-
   const zip = new JSZip();
   const projectJson = JSON.stringify(project, null, 2);
+  if (project.nodes.some(node=>getLesson(node)?.kind==='campaign')) {
+    for (const name of ['MapStage-LICENSE.txt','MAPS.txt']) {
+      const file=await fetch('/lesson-maps/'+name);
+      if (!file.ok || file.headers.get('content-type')?.includes('text/html')) throw new Error('地图授权文件缺失 '+name);
+      zip.file('lesson-maps/'+name,await file.text());
+    }
+  }
 
   zip.file('index.html', buildIndexHtml(project));
   zip.file(PROJECT_FILE, projectJson);
@@ -261,7 +264,7 @@ export async function packProjectToZip(
     : allAssetFiles;
 
   for (const [path, file] of assetFiles) {
-    zip.file(path, file);
+    zip.file(path, file, /\.(mp4|webm|mov|mp3|m4a|webp|png|jpe?g)$/i.test(path) ? {compression:'STORE'} : undefined);
   }
 
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });

@@ -78,9 +78,12 @@ import { buildStageMediaForNode, getStageBackgroundColor } from '../lib/nodeStag
 import { EMPTY_STAGE_MEDIA, hasVisibleStageMedia } from '../lib/stageMediaRuntime';
 import { buildTransitionPlan, resolveTransition } from '../lib/transitionRuntime';
 import { IMAGE_CONTEXT_BLOCK_TYPES, VIDEO_CONTEXT_BLOCK_TYPES } from '../lib/contextBlocks';
-import { blockParticipatesInVote } from '../lib/mediaToggleRuntime';
+import { blockParticipatesInVote, toggleMediaLayer } from '../lib/mediaToggleRuntime';
+import { getLesson, showClassroomStatus } from '../types/lesson';
+import LessonStage, { ResponseDock } from './lesson/LessonStage';
 import MediaToggleLayers from './preview/MediaToggleLayers';
 import { usePausableTimeout } from '../hooks/usePausableTimeout';
+import { usePageVote } from '../hooks/usePageVote';
 import { usePlayerPreviewKeyboard } from '../hooks/usePlayerPreviewKeyboard';
 import { usePreviewLayoutKeyboard } from '../hooks/usePreviewLayoutKeyboard';
 import { useLiveSessionHost } from '../hooks/useLiveSessionHost';
@@ -155,24 +158,12 @@ export default function PlayerPreview() {
     fixedLiveRoomId: liveSettings.fixedLiveRoomId,
   });
   const [liveHostPanelVisible, setLiveHostPanelVisible] = useState(true);
-  const [teacherPanelVisible, setTeacherPanelVisible] = useState(true);
+  const isLessonProject = useMemo(() => project.nodes.some(node => getLesson(node)), [project.nodes]);
+  const [teacherPanelVisible, setTeacherPanelVisible] = useState(!isLessonProject);
   const [classroomStarting, setClassroomStarting] = useState(false);
   const [playbackPaused, setPlaybackPaused] = useState(false);
-  const publishedVoteKeyRef = useRef<string | null>(null);
-  const prevLiveActiveRef = useRef(false);
-
   useEffect(() => {
     if (!live.active) setLiveHostPanelVisible(true);
-  }, [live.active]);
-
-  useEffect(() => {
-    if (live.active && !prevLiveActiveRef.current) {
-      publishedVoteKeyRef.current = null;
-    }
-    if (!live.active) {
-      publishedVoteKeyRef.current = null;
-    }
-    prevLiveActiveRef.current = live.active;
   }, [live.active]);
 
   const getEmbeddedBlocks = useCallback(
@@ -219,6 +210,9 @@ export default function PlayerPreview() {
   const urlCache = useRef<string[]>([]);
   const activeAudios = useRef<ActiveAudioHandle[]>([]);
   const imageAdvanceLock = useRef(false);
+  const changingPage = useRef(false);
+  const [transitioning, setTransitioning] = useState(false);
+  const [lessonVisit, setLessonVisit] = useState(0);
 
   const playableNodes = useMemo(
     () => project.nodes.filter((n) => isMediaPageNode(n)),
@@ -357,7 +351,7 @@ export default function PlayerPreview() {
   });
 
   const branchUiVisible = useMemo(() => {
-    if (layoutEditMode) return false;
+    if (layoutEditMode || transitioning) return false;
     if (!currentNode || !isFlowContextType(currentNode.type)) return false;
     const ctx = buildContextNode(project, currentNode, getEmbeddedBlocks(currentNode.id));
     return resolveBranchUiVisible(
@@ -366,7 +360,7 @@ export default function PlayerPreview() {
       endChoicesRevealed,
       contextHasInteractiveBlocks(ctx),
     );
-  }, [project, currentNode, phase, endChoicesRevealed, getEmbeddedBlocks, layoutEditMode]);
+  }, [project, currentNode, phase, endChoicesRevealed, getEmbeddedBlocks, layoutEditMode, transitioning]);
 
   const imagePageInteractive = useMemo(() => {
     if (!currentNode || !isFlowContextType(currentNode.type)) return false;
@@ -378,7 +372,10 @@ export default function PlayerPreview() {
     return hasVisibleStageMedia(stageMediaRef.current?.getSnapshot());
   }, [mediaRevision, currentNodeId]);
 
+  const lesson = getLesson(currentNode);
+  const pageWall = currentNode && 'responseWall' in currentNode.data && currentNode.data.responseWall;
   const imageClickAdvance =
+    !lesson &&
     !layoutEditMode &&
     currentNode &&
     isImagePageNodeType(currentNode.type) &&
@@ -397,7 +394,7 @@ export default function PlayerPreview() {
     currentNode?.type === 'LiveAnalytics' &&
     ((currentNode.data as LiveAnalyticsNodeData).advanceMode ?? 'click') === 'click';
 
-  const stageClickAdvance = imageClickAdvance || videoClickAdvance || analyticsClickAdvance;
+  const stageClickAdvance = !transitioning && (imageClickAdvance || videoClickAdvance || analyticsClickAdvance);
 
   const revokeUrls = useCallback(() => {
     stopActiveAudios(activeAudios.current);
@@ -521,7 +518,7 @@ export default function PlayerPreview() {
     applyPlaybackPaused(!playbackPaused);
   }, [applyPlaybackPaused, playbackPaused]);
 
-  const playNode = useCallback(
+  const enterNode = useCallback(
     async (nodeId: string | null) => {
       if (!nodeId) {
         setStatus('无法找到入口节点');
@@ -583,6 +580,7 @@ export default function PlayerPreview() {
         return;
       }
       if (isImagePageNodeType(node.type)) {
+        if (getLesson(node)) setLessonVisit(v => v + 1);
         setCurrentNodeId(nodeId);
         setPhase('main');
         setEndChoicesRevealed(false);
@@ -604,7 +602,7 @@ export default function PlayerPreview() {
         setVideoPostEnd(false);
         await syncNodeAudio(node, { phase: 'main', showChoices: false });
         const next = resolveNextAfterVideo(project, node);
-        if (next) await playNode(next);
+        if (next) await enterNode(next);
         return;
       }
 
@@ -621,6 +619,21 @@ export default function PlayerPreview() {
     },
     [project, currentNodeId, applyStageForNode, updateOverlays, syncNodeAudio, bumpVariables, getEmbeddedBlocks, cancelLayoutEditSession],
   );
+
+  // A remote image and its vote artwork can take longer to load than the
+  // crossfade. Keep the page's buttons and vote round in sync with the media.
+  const playNode = useCallback(async (id: string | null) => {
+    if (!isLessonProject) return enterNode(id);
+    if (changingPage.current) return;
+    changingPage.current = true;
+    setTransitioning(true);
+    try {
+      await enterNode(id);
+    } finally {
+      changingPage.current = false;
+      setTransitioning(false);
+    }
+  }, [enterNode, isLessonProject]);
 
   const resetPlayerInventory = useCallback(() => {
     setInventory(new Set());
@@ -761,7 +774,7 @@ export default function PlayerPreview() {
 
   const imageAutoAdvanceActive = useMemo(() => {
     const node = getNodeById(project, currentNodeId);
-    if (!node || !isImagePageNodeType(node.type) || !hasCurrentImageMedia) return false;
+    if (!node || getLesson(node) || !isImagePageNodeType(node.type) || !hasCurrentImageMedia) return false;
     if (
       node.type === 'ImageContext' &&
       contextHasInteractiveBlocks(buildContextNode(project, node, getEmbeddedBlocks(node.id)))
@@ -817,7 +830,7 @@ export default function PlayerPreview() {
     currentNodeId,
   );
 
-  usePlayerPreviewKeyboard(!layoutEditMode, {
+  usePlayerPreviewKeyboard(!layoutEditMode && !transitioning, {
     onPrev: () => previewPrevNodeId && void playNode(previewPrevNodeId),
     onNext: () => previewNextNodeId && void playNode(previewNextNodeId),
     onTogglePause: togglePlaybackPause,
@@ -834,6 +847,8 @@ export default function PlayerPreview() {
 
     void (async () => {
       try {
+        // Don't start a second asynchronous transition on StrictMode remount.
+        await Promise.resolve();
         if (cancelled) return;
         if (!startId) {
           setStatus('无法找到入口节点：请从 Start 连到第一个播放节点');
@@ -875,6 +890,7 @@ export default function PlayerPreview() {
   }, []);
 
   const handleEnded = useCallback(async () => {
+    if (changingPage.current) return;
     const node = getNodeById(project, currentNodeIdRef.current);
     if (!node) return;
     const currentPhase = phaseRef.current;
@@ -947,14 +963,9 @@ export default function PlayerPreview() {
         applyVariableEffects(getBlockVariableEffects(block), variablesRef.current);
         bumpVariables();
       }
-      setActiveMediaToggles((prev) => {
-        const next = new Set(prev);
-        if (next.has(block.id)) next.delete(block.id);
-        else next.add(block.id);
-        return next;
-      });
+      setActiveMediaToggles((prev) => toggleMediaLayer(prev, block, visibleMediaToggleBlocks));
     },
-    [dirHandle, project, activeMediaToggles, bumpVariables],
+    [dirHandle, project, activeMediaToggles, bumpVariables, visibleMediaToggleBlocks],
   );
 
   useEffect(() => {
@@ -1010,12 +1021,12 @@ export default function PlayerPreview() {
         });
       }
       setEndChoicesRevealed(false);
-      if (live.active && live.votingOpen) {
+      if (!isLessonProject && live.active && live.votingOpen) {
         void live.finishAudienceVote();
       }
       if (dest) await playNode(dest);
     },
-    [project, dirHandle, inventory, ownedItems, playNode, bumpVariables, live.active, live.votingOpen, live.finishAudienceVote, handleMediaToggle],
+    [project, dirHandle, inventory, ownedItems, playNode, bumpVariables, live.active, live.votingOpen, live.finishAudienceVote, isLessonProject, handleMediaToggle],
   );
 
   const visibleBlocks = useMemo(() => {
@@ -1048,20 +1059,7 @@ export default function PlayerPreview() {
     [visibleBlocks],
   );
 
-  useEffect(() => {
-    if (!live.active || !branchUiVisible || !currentNodeId || voteBlocks.length === 0) {
-      if (!branchUiVisible) publishedVoteKeyRef.current = null;
-      return;
-    }
-    const key = `${currentNodeId}:${voteBlocks.map((b) => b.id).join(',')}`;
-    if (publishedVoteKeyRef.current === key) return;
-    publishedVoteKeyRef.current = key;
-    const hostNode = getNodeById(project, currentNodeId);
-    const hostTitle = (hostNode?.data as { title?: string }).title?.trim() || currentNodeId;
-    void live.beginAudienceVote(currentNodeId, hostTitle, voteBlocks).then((ok) => {
-      if (!ok) publishedVoteKeyRef.current = null;
-    });
-  }, [live.active, live.beginAudienceVote, branchUiVisible, currentNodeId, voteBlocks, project]);
+  usePageVote(live,currentNode,branchUiVisible,voteBlocks,isLessonProject);
 
   const stageBackgroundPopOut = useMemo(() => {
     void mediaRevision;
@@ -1157,7 +1155,7 @@ export default function PlayerPreview() {
   }, [live]);
 
   return (
-    <div className={`player${isClassroom ? ' player--classroom' : ''}`}>
+    <div className={`player${isClassroom ? ' player--classroom' : ''}${isLessonProject ? ' lesson-project' : ''}`}>
       {!dirHandle && (
         <div className="player-warning-banner">
           未关联本地目录，无法加载 Assets 中的视频/图片。请返回编辑器，使用「新建项目 / 打开项目 / 保存项目」后再预览。
@@ -1189,6 +1187,7 @@ export default function PlayerPreview() {
             <section className="teacher-panel-live-section" aria-label="现场互动">
               <p className="teacher-panel-section-title">现场互动</p>
               <TeacherPanelLiveSection
+                manual={isLessonProject ? live.manual : undefined}
                 liveReady={live.ready}
                 liveActive={live.active}
                 liveError={live.error}
@@ -1403,8 +1402,17 @@ export default function PlayerPreview() {
         tabIndex={stageClickAdvance ? 0 : undefined}
       >
         <PlayerStageMedia ref={stageMediaRef} onVideoEnded={() => void handleEnded()} />
-        {currentNode?.type === 'LiveAnalytics' && (
+        {!transitioning && !layoutEditMode && pageWall && (
+          <ResponseDock key={currentNode.id} feed={live.danmakuFeed} online={!!live.roomId} />
+        )}
+        {lesson && !layoutEditMode && !transitioning && (
+          <LessonStage key={lessonVisit} lesson={lesson} feed={live.danmakuFeed} rounds={live.voteRounds}
+            online={!!live.roomId} resolveAsset={resolveMediaUrl}
+            onContinue={() => void advanceFromImage()} />
+        )}
+        {currentNode?.type === 'LiveAnalytics' && !transitioning && (
           <LiveAnalyticsStage
+            manual={live.manual.enabled}
             project={project}
             nodeData={currentNode.data as LiveAnalyticsNodeData}
             danmaku={live.danmaku}
@@ -1484,7 +1492,7 @@ export default function PlayerPreview() {
                 onPatchBlock={handleLayoutPatch}
               />
             ) : (
-            <div className="overlay-layer">
+            <div className="overlay-layer" style={transitioning ? { visibility: 'hidden' } : undefined}>
           {overlayImages.map((img) => {
             const d = img.data as {
               x?: number;
@@ -1628,6 +1636,7 @@ export default function PlayerPreview() {
                     width: `${rect.width * 100}%`,
                     height: `${rect.height * 100}%`,
                     overflow: 'visible',
+                    zIndex: 5,
                     ...buildChoiceButtonStyle(style, scaleOverlayFontSize(style.fontSize ?? 16, overlayFrameHeight)),
                     animationDelay: getChoiceButtonEnterDelay(choiceIndex),
                   }}
@@ -1643,9 +1652,11 @@ export default function PlayerPreview() {
             )}
           </div>
         </div>
-        {live.active && <DanmakuOverlay feed={live.danmakuFeed} settings={liveSettings} />}
+        {live.active &&
+          <DanmakuOverlay key={live.roomId || 'local'} classroom={isLessonProject}
+            feed={live.danmakuFeed} settings={liveSettings} />}
       </div>
-      {isClassroom && (
+      {isClassroom && (!isLessonProject || showClassroomStatus(status)) && (
         <div id="status" className="player-status player-status--classroom">
           {status}
           {live.active && live.votingOpen && (
