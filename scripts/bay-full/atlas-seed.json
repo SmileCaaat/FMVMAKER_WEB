@@ -1,0 +1,761 @@
+{
+  "version": "0.1.0",
+  "projectName": "粤港澳大湾区 · 我的湾区路线",
+  "entryNodeId": "bay-09",
+  "nodes": [
+    {
+      "id": "node_start",
+      "type": "Start",
+      "position": {
+        "x": -184,
+        "y": 16
+      },
+      "data": {
+        "title": "开始",
+        "entryNodeId": "bay-09"
+      }
+    },
+    {
+      "id": "bay-09",
+      "type": "Image",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "title": "10–12 湾区熔炉与战略支点",
+        "image": "Assets/image/珠江口.png",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "flowBoard",
+          "stills": ["Assets/image/湾区地形.jpg", "Assets/image/熔炉汇流.jpg", "Assets/image/熔炉受阻.jpg"],
+          "discussion": {
+            "hub": "湾区熔炉",
+            "question": "堵点？",
+            "obstacles": ["制度", "标准", "通关", "货币"],
+            "questions": [
+              ["两地的金融机构怎样分工，谁来监管？", "企业在一地做的信用评估，另一地认可吗？", "企业的跨境贸易凭证，银行能否及时核验？", "涉及多种货币，汇率变动的风险由谁承担？"],
+              ["两地共同研发，成果的知识产权怎么分？", "一地的检测报告，另一地能否直接采用？", "研究样品和仪器来回过关，要办哪些手续？", "不同地区的研究经费怎么拨付和结算？"],
+              ["不同地区的工厂协作，出了质量问题谁负责？", "两地的零件按不同标准生产，能装在一起吗？", "零部件多次过关，怎样避免耽误交货？", "原材料和成品用不同货币计价，成本怎么算？"],
+              ["两地合办文化活动，各自需要办哪些手续？", "一地的场地安全评估，另一地能否认可？", "展品或演出设备跨境，怎样赶上开场？", "多地合作的版权费，按哪种货币结算？"]
+            ],
+            "challenge": "那要怎么破局？",
+            "quote": [
+              "大湾区是在",
+              "一个国家、两种制度、三个关税区、三种货币",
+              "的条件下建设的，",
+              "国际上没有先例",
+              "。",
+              "要大胆闯、大胆试",
+              "，开出一条新路来。"
+            ],
+            "speaker": "习近平总书记会见港澳各界庆祝改革开放40周年访问团（2018年11月）"
+          },
+          "title": "我的湾区路线",
+          "chapter": "粤港澳大湾区 · 战略支点",
+          "prompt": "为什么选这条路线？",
+          "scenarios": [
+            [
+              {"action":"金融人才为企业寻找投资伙伴","product":"融资方案","audience":"需要资金的创业团队","inputs":["技术评估","生产方案"]},
+              {"action":"广深研究人员一起攻关","product":"联合研发成果","audience":"寻找新技术的企业","inputs":["样机试制","科研经费"]},
+              {"action":"工程师与工厂共同打样","product":"产品原型","audience":"准备试产的品牌商","inputs":["设计图纸","打样资金"]},
+              {"action":"珠澳青年共同编排一台演出","product":"联合演出项目","audience":"当地剧院和观众","inputs":["舞台技术","演出资金"],"questions":["珠澳两地的演出团队，如何共同签约？","两地的舞台安全标准不一样，按哪套验收？","服装、乐器和灯光设备能否按时过关？","票房收入要分给两地团队，用哪种货币结算？"]}
+            ],
+            [
+              {"action":"投资机构对接创业企业","product":"项目投资方案","audience":"有融资需求的企业","inputs":["技术团队","生产需求"]},
+              {"action":"创投资金支持科研团队试产","product":"可上市的科技产品","audience":"首批采购商","inputs":["试产产线","融资服务"]},
+              {"action":"企业用资金改造生产线","product":"升级后的产品","audience":"寻找供应商的品牌商","inputs":["自动化技术","融资服务"]},
+              {"action":"基金支持两地创作者联合拍摄","product":"合拍纪录片","audience":"当地影展和观众","inputs":["拍摄技术","发行渠道"]}
+            ],
+            [
+              {"action":"技术团队与银行开发结算工具","product":"跨境支付服务","audience":"跨境经营的商户","inputs":["数字技术","企业需求"]},
+              {"action":"广深实验室与企业联合验证","product":"技术解决方案","audience":"需要技术升级的企业","inputs":["试制验证","市场评估"]},
+              {"action":"研发团队把专利带上试产线","product":"量产样品","audience":"有采购意向的客户","inputs":["专利技术","试产投入"]},
+              {"action":"技术团队与博物馆合作复原文物","product":"数字展览","audience":"博物馆与参观者","inputs":["数字建模","展览经费"]}
+            ],
+            [
+              {"action":"企业借助银行服务完成交易","product":"跨境订单","audience":"当地经销商","inputs":["交易数据","供货能力"]},
+              {"action":"企业和实验室一起改良产品","product":"新一代产品","audience":"有新需求的消费者","inputs":["试制样品","研发资金"]},
+              {"action":"不同工厂分工组装和质检","product":"整机成品","audience":"当地采购商","inputs":["检测技术","采购资金"]},
+              {"action":"两地设计师把文化元素融入日用品","product":"湾区文创商品","audience":"当地游客与消费者","inputs":["材料研发","销售渠道"]}
+            ],
+            [
+              {"action":"分析师整理经授权的交易数据","product":"经营分析报告","audience":"开展业务的企业","inputs":["分析工具","企业数据"]},
+              {"action":"两地科研团队联合分析数据","product":"研究报告","audience":"高校和研究机构","inputs":["试验样本","研究经费"]},
+              {"action":"工程师分析设备运行数据","product":"工艺改进方案","audience":"需要提效的工厂","inputs":["分析模型","改造经费"]},
+              {"action":"珠澳团队整理获授权的文化资料","product":"数字文化档案","audience":"学校和文化机构","inputs":["数字技术","版权服务"]}
+            ]
+          ],
+          "columns": [
+            {
+              "label": "我是谁",
+              "items": [
+                "人才",
+                "资金",
+                "技术",
+                "商品",
+                "数据"
+              ]
+            },
+            {
+              "label": "从哪里进入",
+              "items": [
+                "香港\n国际金融市场",
+                "广州 / 深圳\n科技创新平台",
+                "珠三角\n制造中心",
+                "珠海 / 澳门\n文化交流窗口"
+              ]
+            },
+            {
+              "label": "流向哪里",
+              "items": [
+                "内地市场",
+                "东盟 / 亚太",
+                "“一带一路”\n沿线",
+                "欧洲市场"
+              ]
+            }
+          ],
+          "art": "Assets/image/珠江口.png",
+          "example": [
+            0,
+            3,
+            2
+          ],
+          "exampleNote": "我是人才，想从珠海、澳门的文化交流窗口出发，面向“一带一路”沿线。",
+          "next": "湾区早收清单"
+        },
+        "nextNodeId": "bay-21"
+      }
+    },
+    {
+      "id": "bay-21",
+      "type": "Image",
+      "position": {
+        "x": 268,
+        "y": 0
+      },
+      "data": {
+        "title": "22 硬联通 · 跨海大桥",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 21,
+          "sourcePage": 22,
+          "short": "跨海大桥",
+          "title": "港珠澳大桥",
+          "prompt": "一座桥连起三地，怎样看出跨境往来已成日常？",
+          "photo": "Assets/image/港珠澳大桥.png",
+          "caption": "港珠澳大桥",
+          "credit": "广东省委港澳办，2026 年 1 月",
+          "cases": [
+            {
+              "label": "客流",
+              "heading": "一年有多少人次过关？",
+              "figure": "3,000",
+              "unit": "万人次",
+              "context": "2025 年出入境客流首次突破",
+              "detail": "港珠澳大桥珠海公路口岸于 2018 年 10 月对外开放。到 2025 年，年客流首次跨过这道门槛。",
+              "route": "bridge"
+            },
+            {
+              "label": "车流",
+              "heading": "车辆往来有多频繁？",
+              "figure": "600",
+              "unit": "万辆次",
+              "context": "2025 年出入境车流首次突破",
+              "detail": "同一口岸，同一年，车流也创下新纪录。同一辆车多次往返，会计入多个车次。",
+              "route": "bridge"
+            },
+            {
+              "label": "三地",
+              "heading": "谁在桥的另一端？",
+              "figure": "3",
+              "unit": "地",
+              "context": "香港、珠海、澳门",
+              "detail": "大桥东接香港，西连珠海和澳门。从珠海出发去香港，原本要绕行的海面变成了通道。",
+              "route": "bridge"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "广深港高铁"
+        },
+        "nextNodeId": "bay-22"
+      }
+    },
+    {
+      "id": "bay-22",
+      "type": "Image",
+      "position": {
+        "x": 536,
+        "y": 0
+      },
+      "data": {
+        "title": "23 硬联通 · 广深港高铁",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 22,
+          "sourcePage": 23,
+          "short": "广深港高铁",
+          "title": "广深港高铁",
+          "prompt": "从香港西九龙出发，哪一段还要算上进站和过关的时间？",
+          "photo": "Assets/image/高铁站点.jpg",
+          "caption": "广深港高铁部分车站示意，车票信息以铁路发布为准",
+          "credit": "深圳市口岸办、国家铁路局，2026 年",
+          "cases": [
+            {
+              "label": "广州南",
+              "heading": "西九龙到广州南",
+              "figure": "47",
+              "unit": "分钟",
+              "context": "香港西九龙 → 广州南，最快",
+              "detail": "列车从香港驶入深圳，沿铁路线北上广州。这是最快车程，还要为通关和市内接驳留时间。",
+              "route": "railGz"
+            },
+            {
+              "label": "深圳北",
+              "heading": "西九龙到深圳北",
+              "figure": "17",
+              "unit": "分钟",
+              "context": "香港西九龙 → 深圳北，最快",
+              "detail": "相同的出发站，换一个目的地，通勤时间就不同。你还需要哪段接驳才能到校？",
+              "route": "railSz"
+            },
+            {
+              "label": "福田",
+              "heading": "西九龙到福田",
+              "figure": "14",
+              "unit": "分钟",
+              "context": "香港西九龙 → 福田，最快",
+              "detail": "把这段高铁车程放进一小时的出行计划，余下的时间够不够走完整段路？",
+              "route": "railFt"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "深中通道"
+        },
+        "nextNodeId": "bay-23"
+      }
+    },
+    {
+      "id": "bay-23",
+      "type": "Image",
+      "position": {
+        "x": 804,
+        "y": 0
+      },
+      "data": {
+        "title": "24 硬联通 · 深中通道",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 23,
+          "sourcePage": 24,
+          "short": "深中通道",
+          "title": "深中通道",
+          "prompt": "两岸离得更近了，哪些人会最先改变出行方式？",
+          "photo": "Assets/image/深中通道.png",
+          "caption": "深中通道与港珠澳大桥区位对照，课件资料图",
+          "credit": "深圳市交通运输局、南方日报，2024–2026 年",
+          "cases": [
+            {
+              "label": "车程",
+              "heading": "跨江通行缩短了多久？",
+              "figure": "30",
+              "unit": "分钟",
+              "context": "深圳与中山之间，通车后约",
+              "detail": "过去车程约 2 小时。通道从深圳机场互通通向中山马鞍岛，把珠江口两岸拉近了。",
+              "route": "szZs"
+            },
+            {
+              "label": "首日",
+              "heading": "通车第一天有多忙？",
+              "figure": "12.5",
+              "unit": "万车次",
+              "context": "开通后首个 24 小时，约",
+              "detail": "2024 年 6 月 30 日通车。到次日早上 7 时车流已达 7.6 万车次，满 24 小时约为 12.5 万车次。",
+              "route": "szZs"
+            },
+            {
+              "label": "一年",
+              "heading": "来往会持续吗？",
+              "figure": "3,155",
+              "unit": "万车次",
+              "context": "开通一周年，累计超过",
+              "detail": "截至 2025 年 6 月 30 日，深中通道开通满一年。试着把一年的车流量换算成平均每天的车流量。",
+              "route": "szZs"
+            },
+            {
+              "label": "五一",
+              "heading": "假期为什么还会堵？",
+              "figure": "19.07",
+              "unit": "万车次",
+              "context": "2026 年 5 月 1 日，单日",
+              "detail": "用这个假日的单日车流和首年日均车流比较。出行方便了，需求也会随之变化。",
+              "route": "szZs"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "城际接驳"
+        },
+        "nextNodeId": "bay-24"
+      }
+    },
+    {
+      "id": "bay-24",
+      "type": "Image",
+      "position": {
+        "x": 1072,
+        "y": 0
+      },
+      "data": {
+        "title": "25 硬联通 · 城际接驳",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 24,
+          "sourcePage": 25,
+          "short": "城际接驳",
+          "title": "从新塘南到两座机场",
+          "prompt": "同一个换乘站，怎样把两座机场接进一张网？",
+          "photo": "Assets/image/城际生活圈.png",
+          "caption": "课件中的一小时生活圈愿景示意，图中时间并非本线路时刻表",
+          "credit": "广州市交通运输局、增城区政府，2026 年 8 月",
+          "cases": [
+            {
+              "label": "白云机场",
+              "heading": "向北接上机场",
+              "figure": "39",
+              "unit": "分钟",
+              "context": "新塘南 → 广州白云机场，示例车程",
+              "detail": "2026 年 7 月，竹料至新塘南段开通。这段线路建设时称“新白广城际”，在竹料接上广州东环。",
+              "route": "airNorth"
+            },
+            {
+              "label": "宝安机场",
+              "heading": "向南通往深圳",
+              "figure": "48",
+              "unit": "分钟",
+              "context": "新塘南 → 深圳宝安机场，示例车程",
+              "detail": "从新塘南转向南，经东莞到达深圳机场站。两段车程都从新塘南起算。",
+              "route": "airSouth"
+            },
+            {
+              "label": "看全线",
+              "heading": "原先的断点在哪里？",
+              "figure": "2",
+              "unit": "座机场",
+              "context": "新塘南串联两端",
+              "detail": "新线在新塘南衔接穗莞深城际，让广州、东莞和深圳的旅客有了更多去机场的选择。",
+              "route": "airAll"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "车辆跨境"
+        },
+        "nextNodeId": "bay-25"
+      }
+    },
+    {
+      "id": "bay-25",
+      "type": "Image",
+      "position": {
+        "x": 0,
+        "y": 234
+      },
+      "data": {
+        "title": "26 硬联通 · 车辆跨境",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 25,
+          "sourcePage": 26,
+          "short": "车辆跨境",
+          "title": "车往哪边开？",
+          "prompt": "桥已经通了，为什么还需要三项通行安排？",
+          "photo": "Assets/image/粤车南下.jpg",
+          "caption": "港珠澳大桥珠海公路口岸“粤车南下”专用通道",
+          "credit": "国家发展改革委、交通运输部，2025–2026 年",
+          "cases": [
+            {
+              "label": "港车北上",
+              "heading": "从香港驶入广东",
+              "figure": "102",
+              "unit": "万辆次",
+              "context": "2025 年初至 7 月 1 日，港车北上出入境",
+              "detail": "经港珠澳大桥珠海公路口岸的“港车北上”已突破百万辆次。这一数字只统计这项安排。",
+              "route": "hkNorth"
+            },
+            {
+              "label": "澳车北上",
+              "heading": "从澳门驶入广东",
+              "figure": "澳门",
+              "unit": "→ 珠海",
+              "context": "澳车北上",
+              "detail": "符合条件的澳门单牌车经大桥珠海公路口岸进入广东。和港车北上相比，这段路短在哪里？",
+              "route": "moNorth"
+            },
+            {
+              "label": "粤车南下",
+              "heading": "从广东驶向香港",
+              "figure": "广东",
+              "unit": "→ 香港",
+              "context": "粤车南下",
+              "detail": "2025 年，广东车辆经大桥南下香港的安排开始实施。不同方向的车辆都需要相应的通行手续。",
+              "route": "gdSouth"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "口岸查验"
+        },
+        "nextNodeId": "bay-26"
+      }
+    },
+    {
+      "id": "bay-26",
+      "type": "Image",
+      "position": {
+        "x": 268,
+        "y": 234
+      },
+      "data": {
+        "title": "27 硬联通 · 口岸查验",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 26,
+          "sourcePage": 27,
+          "short": "口岸查验",
+          "title": "过关时，少了哪一步？",
+          "prompt": "不同的查验制度怎样协作，才能让旅客少跑一段路？",
+          "photo": "Assets/image/青茂口岸.jpg",
+          "caption": "青茂口岸合作快捷查验通道",
+          "credit": "珠海市政府、深圳市口岸办，2026 年",
+          "cases": [
+            {
+              "label": "青茂",
+              "heading": "珠海与澳门合作查验",
+              "figure": "一次放行",
+              "context": "青茂口岸 · 合作查验",
+              "detail": "符合条件的旅客走合作快捷通道，两地查验在同一条通道内衔接，减少重复排队。",
+              "route": "qingmao"
+            },
+            {
+              "label": "横琴",
+              "heading": "旅客和车辆如何过关？",
+              "figure": "联合查验",
+              "context": "横琴口岸 · 合作查验、一次放行",
+              "detail": "除了旅客查验，横琴口岸还设有联合一站式车道。步行和驾车的查验流程各有不同。",
+              "route": "hengqin"
+            },
+            {
+              "label": "西九龙",
+              "heading": "为什么叫“一地两检”？",
+              "figure": "一地两检",
+              "context": "香港西九龙站口岸",
+              "detail": "旅客在西九龙站内分别办理香港和内地的出入境手续。两地查验放在了同一座车站里。",
+              "route": "kowloon"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "规则对接"
+        },
+        "nextNodeId": "bay-27"
+      }
+    },
+    {
+      "id": "bay-27",
+      "type": "Image",
+      "position": {
+        "x": 536,
+        "y": 234
+      },
+      "data": {
+        "title": "28 软联通 · 规则对接",
+        "image": "Assets/image/珠江口.png",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "rules",
+          "chapter": "软联通",
+          "page": 27,
+          "sourcePage": 28,
+          "short": "规则对接",
+          "title": "路通了，事情就能办成吗？",
+          "prompt": "选一个难题，找出能帮上忙的制度安排。",
+          "art": "Assets/image/珠江口.png",
+          "credit": "广东省推进粤港澳大湾区规则衔接机制对接典型案例、课程教案",
+          "cases": [
+            {
+              "label": "跨境执业",
+              "heading": "工程师跨境接项目，原来的资格怎么用？",
+              "match": "执业资格互认",
+              "detail": "部分专业通过资格互认、备案等衔接机制，让符合条件的人才跨境执业。不同职业有各自的要求。"
+            },
+            {
+              "label": "产品标准",
+              "heading": "三地企业合作生产食品，按什么标准验收？",
+              "match": "湾区标准",
+              "detail": "三地共同研制可通用的标准，让生产方和采购方有共同的质量依据。"
+            },
+            {
+              "label": "科研经费",
+              "heading": "广东高校和港澳团队合作，科研经费怎么到位？",
+              "match": "科研资金跨境拨付",
+              "detail": "符合规定的财政科研项目，可将资金拨至参与项目的港澳单位，让合作团队有经费开展研究。"
+            },
+            {
+              "label": "药品器械",
+              "heading": "内地医院急需已在港澳上市的药品，怎么办？",
+              "match": "港澳药械通",
+              "detail": "指定医疗机构可按规定申请使用符合条件、临床急需的港澳药械。适用范围和审批条件仍然保留。"
+            },
+            {
+              "label": "异地服务",
+              "heading": "人在澳门，办内地政务一定要跑回去吗？",
+              "match": "政务服务跨境通办",
+              "detail": "纳入清单的政务可通过跨境渠道办理。换成金融服务，还能想到“跨境理财通”这样的安排。"
+            }
+          ],
+          "next": "龙船夜训"
+        },
+        "nextNodeId": "bay-28"
+      }
+    },
+    {
+      "id": "bay-28",
+      "type": "Image",
+      "position": {
+        "x": 804,
+        "y": 234
+      },
+      "data": {
+        "title": "29 心联通 · 龙船夜训",
+        "image": "Assets/image/龙船入弯.png",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "dragon",
+          "chapter": "心联通",
+          "page": 28,
+          "sourcePage": 29,
+          "short": "龙船夜训",
+          "title": "每周五放学，\n他为什么赶回佛山？",
+          "prompt": "从“回得去”到“想回去”，中间多了什么？",
+          "art": "Assets/image/龙船入弯.png",
+          "photo": "Assets/image/叠滘龙船.png",
+          "caption": "佛山南海叠滘龙船，课件报道截图",
+          "credit": "央视新闻、粤港澳大湾区门户网，2024 年",
+          "cases": [
+            {
+              "label": "澳门放学",
+              "heading": "周五，澳门",
+              "context": "澳门 → 佛山南海",
+              "detail": "2024 年，澳门高二学生温永铖每到周五放学就过关回老家。来回要花六个小时，是什么让他每周都愿意走这一趟？"
+            },
+            {
+              "label": "回村夜训",
+              "heading": "夜里，叠滘潭头村",
+              "context": "一条龙船，三个急弯",
+              "detail": "他赶回村里练龙船漂移。入弯、转向、出弯，几十个人得一起发力。训练后，表舅还把他拉回船上，单独教他转弯时怎样用桨。"
+            },
+            {
+              "label": "同船的人",
+              "heading": "他也成了船队的一员",
+              "context": "从爷爷、爸爸到自己",
+              "detail": "爷爷和爸爸都当过龙船队的鼓手。如今，他和儿时的伙伴坐在同一条船上，练的是过弯，也在接续家乡的传统。"
+            }
+          ],
+          "next": "三地志愿者"
+        },
+        "nextNodeId": "bay-29"
+      }
+    },
+    {
+      "id": "bay-29",
+      "type": "Image",
+      "position": {
+        "x": 1072,
+        "y": 234
+      },
+      "data": {
+        "title": "30 心联通 · 三地志愿者",
+        "image": "Assets/image/十五运会.png",
+        "fit": "contain",
+        "backgroundColor": "#fbfaf2",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "games",
+          "chapter": "心联通",
+          "page": 29,
+          "sourcePage": 30,
+          "short": "三地志愿者",
+          "title": "近五万名“小海豚”并肩服务",
+          "prompt": "你见过哪些让湾区人走得更近的事？你愿意做哪一步？",
+          "art": "Assets/image/十五运会.png",
+          "photo": "Assets/image/赛场互动.jpg",
+          "caption": "十五运会吉祥物在赛场互动",
+          "mascots": [
+            "Assets/image/喜洋洋.jpg",
+            "Assets/image/乐融融.jpg"
+          ],
+          "credit": "十五运会组委会、南方+，2025 年 11 月",
+          "cases": [
+            {
+              "label": "广东",
+              "heading": "把观众带到正确的座位",
+              "figure": "30,000",
+              "unit": "人",
+              "context": "广东赛区赛会志愿者",
+              "detail": "遇到第一次来看比赛的外地观众，你会怎样把场馆里的路线说清楚？"
+            },
+            {
+              "label": "香港",
+              "heading": "让不同语言的观众都听得懂",
+              "figure": "16,000",
+              "unit": "余人",
+              "context": "香港志愿者团队",
+              "detail": "一位观众听不懂场馆广播，你可以用哪些方式帮他弄明白接下来的安排？"
+            },
+            {
+              "label": "澳门",
+              "heading": "让跨城观赛少一点慌张",
+              "figure": "3,500",
+              "unit": "余人",
+              "context": "澳门志愿者团队",
+              "detail": "一位观众要过关赶下一场比赛，你会提醒他预留哪些时间，向谁确认路线？"
+            }
+          ],
+          "next": "回看我的路线"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-bay-09",
+      "source": "node_start",
+      "target": "bay-09",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-21",
+      "source": "bay-09",
+      "target": "bay-21",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-22",
+      "source": "bay-21",
+      "target": "bay-22",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-23",
+      "source": "bay-22",
+      "target": "bay-23",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-24",
+      "source": "bay-23",
+      "target": "bay-24",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-25",
+      "source": "bay-24",
+      "target": "bay-25",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-26",
+      "source": "bay-25",
+      "target": "bay-26",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-27",
+      "source": "bay-26",
+      "target": "bay-27",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-28",
+      "source": "bay-27",
+      "target": "bay-28",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-29",
+      "source": "bay-28",
+      "target": "bay-29",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    }
+  ],
+  "inventory": [],
+  "variables": [],
+  "transitionMode": "none",
+  "transitionDurationMs": 0,
+  "liveSession": {
+    "localBoardOnly": true,
+    "showDanmaku": false,
+    "showVoteBadges": false,
+    "showVoteTallyInPanel": false,
+    "liveRoomMode": "random",
+    "danmakuQuickPhrases": [
+      "这条路线怎么走？",
+      "这里有什么堵点？",
+      "我有另一个例子",
+      "可以再看一次吗？"
+    ]
+  }
+}

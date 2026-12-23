@@ -908,7 +908,7 @@ textarea {
   color: var(--muted);
 }
 
-.property-panel h3 {
+.property-panel h3:not(:where(.lesson-mini *)) {
   margin: 0 0 4px;
 }
 

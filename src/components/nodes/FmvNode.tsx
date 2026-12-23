@@ -5,6 +5,8 @@ import type { AudioEmbeddedBlock, FmvNodeType } from '../../types/project';
 import NodeAudioBlocksSection from './NodeAudioBlocksSection';
 import NodeInlineTitle from './NodeInlineTitle';
 import NodeMediaPreview from './NodeMediaPreview';
+import BayNode from './BayNode';
+import type { Lesson } from '../../types/lesson';
 
 function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
   const nodeType = (type as FmvNodeType) ?? 'Video';
@@ -12,6 +14,10 @@ function FmvNodeComponent({ id, data, type, selected }: NodeProps) {
   const videoPath = (data.video as string | undefined)?.trim();
   const imagePath = (data.image as string | undefined)?.trim();
   const audioBlocks = (data.audioBlocks as AudioEmbeddedBlock[] | undefined) ?? [];
+  const lesson = data.lesson as Lesson | undefined;
+  if (nodeType === 'Image' && (lesson?.kind === 'flowBoard' || lesson?.kind === 'bayAtlas' || lesson?.kind==='bayVoyage')) {
+    return <BayNode id={id} lesson={lesson} data={data} audio={audioBlocks} selected={!!selected}/>;
+  }
 
   const isBlock =
     nodeType === 'VideoBlock' ||

@@ -1,0 +1,64 @@
+.lesson-stage.bay-stage.voy-overlay{z-index:18;display:grid;place-items:center;background:#f6f3e9;--serif:"Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;animation:lesson-in .17s both}
+.lesson-stage.voy-overlay.panel-guide,.lesson-stage.voy-overlay.panel-desk{background:#012025c9}
+.voy-overlay .voy-x{position:absolute;z-index:10;right:5.2cqw;top:2.5cqw;background:#163e40;color:white;width:3.1cqw;height:3.1cqw;border-radius:50%}
+.voy-overlay .voy-x:hover:not(:disabled){background:#af502c;color:white}
+.voy-overlay .voy-x svg{width:1.9cqw;height:1.9cqw}
+.voy-caption{display:flex;align-items:center;gap:1cqw;color:#17716d;font:700 1.27cqw/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.16em}
+.voy-caption:before{content:'';width:2.4cqw;height:.17cqw;background:currentColor}
+.voy-menu,.voy-poll{width:89cqw}
+.voy-menu h2,.voy-guide h2,.voy-poll h2{font-size:3.05cqw;margin:.55cqw 0 1.6cqw}
+.voy-row{height:6.45cqw;display:grid;grid-template-columns:15cqw repeat(5,minmax(0,1fr));align-items:stretch;border-top:var(--fine)}
+.voy-row h3{align-self:center;font-size:1.84cqw;letter-spacing:.025em}
+.voy-row button{padding-left:1cqw;align-items:start;flex-direction:column;gap:.22cqw;font-size:1.44cqw}
+.voy-row button small{font:700 1.21cqw/1.2 Georgia,serif;color:#9f5837;letter-spacing:.06em}
+.voy-row button:hover{background:#e4e9e0}
+.voy-row button[aria-current=step]{background:#0c5959;color:white}
+.voy-row button[aria-current=step] small{color:#ffcc86}
+.voy-overlay footer{border-top:var(--fine);padding-top:1.6cqw;display:flex;align-items:center;gap:2cqw}
+.voy-overlay footer span{margin-right:auto;font-size:1.26cqw;color:#536b68}
+.voy-guide{width:66cqw;padding:4cqw;background:var(--paper);box-shadow:0 1cqw 3.2cqw #041a2454}
+.voy-guide p{font-size:1.86cqw;line-height:1.85;margin:1.5cqw 0 2.6cqw}
+.voy-guide footer button:first-child{margin-right:auto}
+.voy-overlay.panel-cinema,.voy-cinema{background:#00121c;color:white}
+.voy-cinema{position:absolute;inset:0}
+.voy-cinema video{width:100%;height:100%;cursor:pointer;object-fit:contain}
+.voy-cinema p{position:absolute;top:44%;left:0;right:0;text-align:center}
+.voy-cinema .voy-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6cqw;height:6cqw;border-radius:50%;background:#001c2ccc;border:.1cqw solid #e3f0d5}
+.voy-cinema .voy-play svg{width:2.8cqw;height:2.8cqw}
+.voy-cinema footer,.voy-cinema .voy-flags{position:absolute;right:0;left:0;bottom:0;display:flex;justify-content:center;gap:1.65cqw;background:#011923f5;border:none;padding:1.12cqw 3.1cqw;transition:opacity .2s}
+.voy-cinema .voy-flags{bottom:auto;top:0;right:11cqw;width:max-content;max-width:88cqw;border-radius:0 0 .7cqw 0;font-size:1.2cqw;gap:1.95cqw}
+.voy-overlay .voy-cinema button,.voy-overlay .voy-cinema footer span{color:#fffefa}
+.voy-overlay .voy-cinema button:hover:not(:disabled),.voy-overlay .voy-cinema button[aria-pressed=true]{color:#ffcc80}
+.voy-overlay .voy-cinema button:focus-visible{outline-color:#ffcc80}
+.voy-cinema[data-visible=false] :is(footer,.voy-flags),.voy-cinema[data-visible=false]+.voy-x{opacity:0;pointer-events:none}
+.voy-cinema input{flex:1;accent-color:#f6c878;cursor:pointer}
+.voy-poll{height:48.2cqw;display:flex;flex-direction:column}
+.voy-poll h2{max-width:80cqw;font-size:2.8cqw}
+.voy-poll nav,.voy-results>div:first-child:not(.voy-bar){display:flex;gap:2.38cqw;align-items:center;padding-bottom:1.18cqw}
+.voy-poll nav{border-bottom:var(--fine)}
+.voy-poll nav b{margin-left:auto;color:var(--sea)}
+.voy-scan,.voy-results,.voy-wait,.voy-responses{display:flex;align-items:center;justify-content:center;gap:4.5cqw;flex:1}
+.voy-scan .flow-join{position:static;width:21cqw;transform:none}
+.voy-scan h3,.voy-responses h3{font-size:2.26cqw}
+.voy-scan p,.voy-responses p{font-size:1.67cqw;line-height:1.78;margin:1.34cqw 0}
+.voy-scan small{font-size:1.23cqw;color:#4a6863}
+.voy-results,.voy-wait{flex-direction:column;gap:1.25cqw}
+.voy-bar{width:78cqw;display:grid;grid-template-columns:19cqw 1fr 7cqw 6cqw;gap:1.65cqw;align-items:center;font-weight:650;font-size:1.65cqw}
+.voy-bar i{height:1.72cqw;background:#dfe6dc}
+.voy-bar em{display:block;height:100%;background:#0c746f;transition:width .32s}
+.voy-bar b,.voy-bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.voy-responses article{flex:1;align-self:stretch;padding:3cqw 2.1cqw;max-width:75cqw;overflow-wrap:anywhere}
+.voy-responses article+article{border-left:var(--fine)}
+.voy-responses b{display:block;color:#a53f28;margin-bottom:1cqw}
+.voy-responses p{line-height:1.66}
+.voy-poll footer span{color:#ab4726}
+.voy-overlay .bay-dialog{color:var(--ink)}
+.voy-overlay input{user-select:text}
+.bay-stage.voy-with-nav{--serif:"Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif}
+.bay-atlas.voy-with-nav .bay-foot{gap:1.55cqw}
+.voy-with-nav .bay-stops{gap:1.35cqw}
+.voy-with-nav .bay-mast .bay-kicker{min-width:23.1cqw}
+.voy-with-nav .bay-mast nav{gap:2.4cqw}
+.voy-with-nav .bay-mast{gap:1.6cqw;font-size:1.22cqw}
+.voy-with-nav .bay-mast button.bay-ask{font-size:1.22cqw}
+.voy-with-nav .flow-foot{gap:1.62cqw;font-size:1.25cqw}

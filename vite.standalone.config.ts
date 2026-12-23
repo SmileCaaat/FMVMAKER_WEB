@@ -18,7 +18,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'public/pack-template',
-    emptyOutDir: true,
+    // The local phone and relief bundles share this output directory.
+    emptyOutDir: false,
     minify: true,
     lib: {
       entry: resolve(__dirname, 'src/standalone/main.ts'),

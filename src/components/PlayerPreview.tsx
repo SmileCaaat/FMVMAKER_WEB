@@ -81,6 +81,7 @@ import { IMAGE_CONTEXT_BLOCK_TYPES, VIDEO_CONTEXT_BLOCK_TYPES } from '../lib/con
 import { blockParticipatesInVote, toggleMediaLayer } from '../lib/mediaToggleRuntime';
 import { getLesson, showClassroomStatus } from '../types/lesson';
 import LessonStage, { ResponseDock } from './lesson/LessonStage';
+import { useBoardHost } from '../hooks/useBoardHost';
 import MediaToggleLayers from './preview/MediaToggleLayers';
 import { usePausableTimeout } from '../hooks/usePausableTimeout';
 import { usePageVote } from '../hooks/usePageVote';
@@ -373,6 +374,7 @@ export default function PlayerPreview() {
   }, [mediaRevision, currentNodeId]);
 
   const lesson = getLesson(currentNode);
+  const boardHost = useBoardHost(currentNodeId ?? undefined,lesson);
   const pageWall = currentNode && 'responseWall' in currentNode.data && currentNode.data.responseWall;
   const imageClickAdvance =
     !lesson &&
@@ -1186,7 +1188,7 @@ export default function PlayerPreview() {
             />
             <section className="teacher-panel-live-section" aria-label="现场互动">
               <p className="teacher-panel-section-title">现场互动</p>
-              <TeacherPanelLiveSection
+              {liveSettings.localBoardOnly ? <p>在湾区路线图点“邀请学生”。老师扫码配对后，可在手机选稿。授课电脑和手机需接入同一可互访网络。</p> : <TeacherPanelLiveSection
                 manual={isLessonProject ? live.manual : undefined}
                 liveReady={live.ready}
                 liveActive={live.active}
@@ -1202,7 +1204,7 @@ export default function PlayerPreview() {
                 voteCountsByChoice={live.voteCountsByChoice}
                 votingOpen={live.votingOpen}
                 settings={liveSettings}
-              />
+              />}
             </section>
           </aside>
         </>
@@ -1256,7 +1258,7 @@ export default function PlayerPreview() {
         <button type="button" className="btn" disabled={!jumpTarget} onClick={() => playNode(jumpTarget)}>
           跳转
         </button>
-        {live.ready && (
+        {!liveSettings.localBoardOnly && live.ready && (
           <>
             <span className="player-toolbar-divider" aria-hidden />
             {!live.active ? (
@@ -1405,8 +1407,10 @@ export default function PlayerPreview() {
         {!transitioning && !layoutEditMode && pageWall && (
           <ResponseDock key={currentNode.id} feed={live.danmakuFeed} online={!!live.roomId} />
         )}
-        {lesson && !layoutEditMode && !transitioning && (
-          <LessonStage key={lessonVisit} lesson={lesson} feed={live.danmakuFeed} rounds={live.voteRounds}
+        {lesson && !layoutEditMode && (!transitioning || (lesson.kind === 'bayAtlas' && lesson.mode === 'transit')) && (
+          <LessonStage key={lesson.kind === 'bayAtlas' && lesson.mode === 'transit' ? 'transit' : lessonVisit}
+            lesson={lesson} feed={live.danmakuFeed} rounds={live.voteRounds}
+            course={project} jump={id => void playNode(id)} boardHost={boardHost}
             online={!!live.roomId} resolveAsset={resolveMediaUrl}
             onContinue={() => void advanceFromImage()} />
         )}

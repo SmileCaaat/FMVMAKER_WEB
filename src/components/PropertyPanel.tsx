@@ -1363,10 +1363,14 @@ export default function PropertyPanel() {
     }
   }
 
+  const lesson = node.data.lesson as Lesson | undefined;
+  const bayTitle = lesson?.kind === 'bayVoyage' ? lesson.voyage.pages + '　' + lesson.voyage.label :
+    lesson?.kind === 'flowBoard' ? '湾区路线与讨论' :
+    lesson?.kind === 'bayAtlas' ? '第 ' + (lesson.sourcePage ?? lesson.page) + ' 页 · ' + lesson.short : undefined;
   return (
     <aside className="property-panel">
-      <h3>{type}</h3>
-      <p className="node-id">{node.id}</p>
+      <h3>{bayTitle ?? type}</h3>
+      <p className="node-id">{bayTitle&&'节点 ID　'}{node.id}</p>
       {type === 'Start' && <StartForm node={node} update={update} />}
       {type === 'End' && <EndForm node={node} update={update} />}
       {type === 'Failed' && <FailedForm node={node} update={update} />}

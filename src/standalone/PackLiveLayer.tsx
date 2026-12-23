@@ -6,6 +6,7 @@ import { resolveAdjacentPlayableInFlow, resolveNextAfterVideo } from '../lib/run
 import { usePlayerPreviewKeyboard } from '../hooks/usePlayerPreviewKeyboard';
 import { getLesson } from '../types/lesson';
 import LessonStage, { ResponseDock } from '../components/lesson/LessonStage';
+import { useBoardHost } from '../hooks/useBoardHost';
 import { isPackLiveConfigured, loadPackRuntimeConfig } from '../lib/packRuntimeConfig';
 import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
 import DanmakuOverlay from '../components/live/DanmakuOverlay';
@@ -44,7 +45,13 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
 
   const currentNodeId = api.getCurrentNodeId();
   const currentNode = api.getCurrentNode();
-  const lesson = getLesson(currentNode);
+  // The player briefly hides its active node while swapping image assets.
+  // Keep the continuous atlas mounted through that gap so its WebGL camera
+  // and the target selected on the overview are both preserved.
+  const displayNode = currentNode ?? project.nodes.find(n => n.id === currentNodeId);
+  const candidate = getLesson(displayNode);
+  const lesson = currentNode || (candidate?.kind === 'bayAtlas' && candidate.mode === 'transit') ? candidate : undefined;
+  const boardHost = useBoardHost(currentNodeId ?? undefined,lesson);
   const pageWall = currentNode && 'responseWall' in currentNode.data && currentNode.data.responseWall;
   const move = (direction: 'prev' | 'next') => {
     const id = resolveAdjacentPlayableInFlow(project, currentNodeId, direction);
@@ -85,6 +92,9 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const isFileOrigin = typeof window !== 'undefined' && window.location.protocol === 'file:';
 
   const liveSection = mountEl ? (
+    liveSettings.localBoardOnly ? <p>{isFileOrigin ?
+      '当前可本机演示。邀请学生用手机参与时，请从“启动互动课堂.bat”打开。' :
+      '在湾区路线图点“邀请学生”。老师扫码配对后，可在手机选稿。授课电脑和手机需接入同一可互访网络。'}</p> :
     <TeacherPanelLiveSection
       manual={isLessonProject ? live.manual : undefined}
       liveReady={live.ready}
@@ -120,11 +130,13 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
       {pageWall && stageEl && createPortal(
         <ResponseDock key={currentNode.id} feed={live.danmakuFeed} online={!!live.roomId} />, stageEl,
       )}
-      {lesson && currentNode && stageEl && createPortal(
-        <LessonStage key={api.imageVisit} lesson={lesson} feed={live.danmakuFeed} rounds={live.voteRounds}
+      {lesson && displayNode && stageEl && createPortal(
+        <LessonStage key={lesson.kind === 'bayAtlas' && lesson.mode === 'transit' ? 'transit' : api.imageVisit}
+          lesson={lesson} feed={live.danmakuFeed} rounds={live.voteRounds}
+          course={project} jump={id => void api.playNode(id)} boardHost={boardHost}
           online={!!live.roomId}
           onContinue={() => {
-            const next = resolveNextAfterVideo(project, currentNode);
+            const next = resolveNextAfterVideo(project, displayNode);
             if (next) void api.playNode(next);
           }} />, stageEl,
       )}

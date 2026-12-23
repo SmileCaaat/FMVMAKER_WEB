@@ -19,6 +19,8 @@ export const DEFAULT_DANMAKU_QUICK_PHRASES: readonly string[] = [
 ];
 
 export interface LiveSessionSettings {
+  /** 仅运行本机点选课堂，打包时不写入云配置。 */
+  localBoardOnly?: boolean;
   /** 弹幕飘过画面的时长：最慢 / 慢 / 中 / 快 */
   danmakuSpeed?: DanmakuSpeedPreset;
   /** 按观众区分颜色；关闭则统一白色 */
@@ -44,6 +46,7 @@ export interface LiveSessionSettings {
 }
 
 export const DEFAULT_LIVE_SESSION_SETTINGS: Required<LiveSessionSettings> = {
+  localBoardOnly: false,
   danmakuSpeed: 'medium',
   danmakuColored: true,
   showDanmaku: true,

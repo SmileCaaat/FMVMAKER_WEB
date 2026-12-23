@@ -4,6 +4,7 @@ import {
   Background,
   Controls,
   MiniMap,
+  MarkerType,
   SelectionMode,
   addEdge,
   applyEdgeChanges,
@@ -43,6 +44,18 @@ import CommentNode from './nodes/CommentNode';
 import FmvNode from './nodes/FmvNode';
 import ImageContextNode from './nodes/ImageContextNode';
 import VideoContextNode from './nodes/VideoContextNode';
+import { voyageSections, type Lesson } from '../types/lesson';
+import './nodes/bayGraph.css';
+
+const bayFit = {
+  minZoom: .15, maxZoom: 1.45,
+  padding: {top:'67px', bottom:'18px', left:'18px', right:'42px'},
+} as const;
+const bayEdges = {
+  type: 'smoothstep',
+  style: { stroke: '#946534', strokeWidth: 2.2 },
+  markerEnd: { type: MarkerType.ArrowClosed, color: '#946534', width: 15, height: 15 },
+};
 
 const nodeTypes: NodeTypes = {
   Start: FmvNode,
@@ -61,7 +74,7 @@ const nodeTypes: NodeTypes = {
   LiveAnalytics: FmvNode,
 };
 
-function FlowMiniMap() {
+function FlowMiniMap({ compact }: { compact?:boolean }) {
   const { setCenter, getZoom } = useReactFlow();
 
   const onMinimapClick = useCallback(
@@ -74,6 +87,8 @@ function FlowMiniMap() {
   return (
     <MiniMap
       pannable
+      position={compact?'bottom-left':'bottom-right'}
+      style={compact?{width:106,height:70}:undefined}
       onClick={onMinimapClick}
       nodeColor={(node) => getNodeColor(node.type as string)}
       nodeStrokeColor="#0f172a"
@@ -132,10 +147,34 @@ export default function FlowEditor() {
   const pastLength = useProjectStore((s) => s.past.length);
   const futureLength = useProjectStore((s) => s.future.length);
   const viewportEpoch = useProjectStore((s) => s.viewportEpoch);
+  const bay = nodes.some(n => {
+    const lesson = n.data.lesson as Lesson | undefined;
+    return lesson?.kind === 'flowBoard' || lesson?.kind === 'bayAtlas' || lesson?.kind==='bayVoyage';
+  });
 
   const [connectionPicker, setConnectionPicker] = useState<ConnectionPickerState | null>(null);
   const [contextMenu, setContextMenu] = useState<EditorContextMenuState | null>(null);
   const rfInstance = useRef<ReactFlowInstance | null>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const followViewport = useRef(true);
+  const storyNodes=useMemo(()=>nodes.filter(n=>(n.data.lesson as Lesson | undefined)?.voyage),[nodes]);
+  const voyage=storyNodes.length>0;
+  const [section,markSection]=useState(-1);
+  const [editing,edit]=useState(false);
+  const focusedIds=useMemo(()=>section<0||!voyage?undefined:
+    new Set(storyNodes.slice(section*5,section*5+5).map(n=>n.id)),[section,storyNodes,voyage]);
+  const displayedNodes=useMemo(()=>focusedIds?.size?nodes.map(n=>focusedIds.has(n.id)?n:
+    {...n,className:(n.className||'')+' voyage-outside'}):nodes,[nodes,focusedIds]);
+  const displayedEdges=useMemo(()=>focusedIds?.size?edges.map(e=>focusedIds.has(e.source)&&focusedIds.has(e.target)?e:
+    {...e,className:(e.className||'')+' voyage-outside'}):edges,[edges,focusedIds]);
+  const focusSection=(index:number)=>{
+    const group=index<0?undefined:storyNodes.slice(index*5,index*5+5);
+    if(group&&nodes.some(n=>n.selected&&!group.includes(n)))selectNode(null);
+    markSection(index);
+    followViewport.current=index<0;
+    void rfInstance.current?.fitView({...bayFit,nodes:group,duration:320,
+      padding:group?{top:'70px',bottom:'48px',left:'22px',right:'22px'}:bayFit.padding});
+  };
   const suppressPaneClickRef = useRef(false);
 
   useFlowEditorKeyboard(true);
@@ -212,7 +251,7 @@ export default function FlowEditor() {
     [],
   );
 
-  const onNodeClick = useCallback((_: React.MouseEvent) => {
+  const onNodeClick = useCallback(() => {
     setConnectionPicker(null);
     setContextMenu(null);
   }, []);
@@ -327,11 +366,28 @@ export default function FlowEditor() {
   // 整盘载入项目后把视图挪到节点上：否则打开课程会停在画布原点，看到的是空白
   useEffect(() => {
     if (!viewportEpoch) return;
+    followViewport.current = true;
+    markSection(-1);edit(false);
     const timer = window.setTimeout(() => {
-      rfInstance.current?.fitView({ padding: 0.18, duration: 300 });
+      rfInstance.current?.fitView(bay ? { ...bayFit, duration: 0 } : { padding: 0.18, duration: 300 });
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [viewportEpoch]);
+  }, [viewportEpoch, bay]);
+
+  // Refit a newly opened lesson if the editor pane is resized, while
+  // respecting a view that the author deliberately zoomed or panned.
+  useEffect(() => {
+    if (!bay || !surface.current) return;
+    let timer = 0;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (followViewport.current) void rfInstance.current?.fitView(bayFit);
+      }, 120);
+    });
+    observer.observe(surface.current);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, [bay]);
 
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -478,10 +534,10 @@ export default function FlowEditor() {
   ]);
 
   return (
-    <div className="flow-editor">
+    <div ref={surface} className={'flow-editor'+(bay?' bay-graph':'')+(voyage?' voyage-graph':'')+(focusedIds?.size?' voyage-focused':'')}>
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
+        nodes={displayedNodes}
+        edges={displayedEdges}
         nodeTypes={nodeTypes}
         onInit={(instance) => {
           rfInstance.current = instance;
@@ -491,12 +547,16 @@ export default function FlowEditor() {
         onConnect={onConnect}
         onConnectEnd={onConnectEnd}
         onNodeClick={onNodeClick}
+        onMoveStart={event => { if (event) {followViewport.current = false; markSection(-2);} }}
         onPaneClick={onPaneClick}
         onNodeContextMenu={onNodeContextMenu}
         onPaneContextMenu={onPaneContextMenu}
         onNodeDragStart={onNodeDragStart}
         onSelectionEnd={onSelectionEnd}
         fitView
+        minZoom={bay ? .15 : .5}
+        fitViewOptions={bay ? bayFit : undefined}
+        defaultEdgeOptions={bay ? bayEdges : undefined}
         deleteKeyCode={null}
         selectionOnDrag
         selectionMode={SelectionMode.Partial}
@@ -509,9 +569,19 @@ export default function FlowEditor() {
         isValidConnection={(c) => isValidConnection(c as Connection, nodes)}
       >
         <Background gap={16} />
-        <Controls />
-        <FlowMiniMap />
+        <Controls orientation={bay?'horizontal':'vertical'} fitViewOptions={bay?bayFit:undefined}
+          onFitView={voyage?()=>{followViewport.current=true;markSection(-1);}:undefined}/>
+        <FlowMiniMap compact={bay} />
         <Panel position="top-left" className="node-toolbar">
+          {voyage&&!editing?<div className="voyage-group-bar" role="group" aria-label="定位课程段落">
+            <button type="button" aria-pressed={section===-1} onClick={()=>focusSection(-1)}>全课</button>
+            {Array.from({length:Math.ceil(storyNodes.length/5)},(_,i)=><button type="button" key={i}
+              title={storyNodes.slice(i*5,i*5+5).map(n=>String(n.data.title)).join(' · ')}
+              onClick={()=>focusSection(i)} aria-pressed={section===i}>
+              <b>{i+1}</b>{voyageSections[i]||'更多活动'}</button>)}
+            <button type="button" onClick={()=>{edit(true);if(section>=0)focusSection(-1);}}>＋ 节点</button>
+          </div>:<>
+          {voyage&&<button type="button" className="btn btn-sm" onClick={()=>edit(false)}>← 段落</button>}
           <div className="node-toolbar-title">添加节点</div>
           {NODE_BUTTONS.map(({ type, label }) => (
             <button
@@ -527,6 +597,7 @@ export default function FlowEditor() {
             左键拖拽框选 · 空格+拖拽平移 · 右下角缩略图点击/拖动平移 · 框选后 C 添加注释 · 多选后 Q 顶部对齐
           </p>
           <p className="hint node-toolbar-hint">也可从节点右侧拖线，松手后选择连接目标</p>
+          </>}
         </Panel>
         {selectedNode && (
           <Panel position="top-right" className="selection-toolbar">

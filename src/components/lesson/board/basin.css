@@ -1,0 +1,101 @@
+/* A single 1440 × 810 camera is shared by the relief, routes and type. */
+.basin-terrain,.basin-terrain img,.stream-layer,.flow-actors,.overview-banks {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.basin-terrain img { opacity: 0; }
+.basin-terrain img.at-light { opacity: .64; }
+.flow-world .bank-2 button { width: 15.25cqw; padding-left: 1.37cqw; font-size: 1.53cqw; }
+.basin-terrain img:first-child { opacity: 1; }
+.basin-ready .geo-tag { visibility: visible; --tag: #bee1e6; }
+.basin-ready .geo-tag.is-on { --tag: var(--amber); }
+.flow-world .basin-ready .geo-tag button { transform: translate(-50%,-50%); box-shadow: none; }
+.basin-ready .geo-tag>i { opacity: .74; }
+.basin-ready .geo-tag::before { box-shadow: none; }
+.basin-ready .geo-tags>button { pointer-events: auto; position: absolute; transform: translate(-50%,-50%); }
+.basin-ready .east-bank {
+  left: 70.5%; top: 54.1%; font-size: 1.39cqw; padding: .2cqw .68cqw;
+  background: #031c2dbd; border-radius: .2cqw;
+}
+.basin-ready .basin-entry {
+  display: grid; left: 53%; top: 33%; text-shadow: 0 .1cqw #061321;
+  gap: .15cqw; padding: .86cqw 1.38cqw; color: #ffe1a3;
+}
+.basin-ready .basin-entry strong { display: flex; align-items: center; letter-spacing: .07em; font-size: 1.96cqw; }
+.basin-ready .basin-entry small { display: block; color: #ffedcd; font-size: 1.32cqw; }
+.basin-ready .basin-entry::after { content: ''; position: absolute; top: 100%; left: 0; width: 100%; height: 6.5cqw; }
+.basin-ready .basin-entry:hover:not(:disabled) { color: white; }
+.basin-ready .basin-orbit,.flow-world .world-orbit-close {
+  position: absolute; bottom: 6.12cqw; right: 3cqw; color: #c6e2eb; font-size: 1.16cqw;
+}
+.flow-world .world-orbit-close { right: 22.55cqw; }
+.flow-world:has(.world-talk,.exchange) :is(.geo-tags,.basin-orbit,.world-orbit-close,.world-replay) { display: none; }
+
+.basin-ready canvas.stream-strokes { position: absolute; pointer-events: none; }
+.stop-gate { position: absolute; width: 1.11cqw; height: 5.28cqw; }
+.stream-packets { position: absolute; inset: 0; transform-origin: 0 0; }
+.stream-packets i {
+  position: absolute; left: -9px; top: -4.5px; width: 18px; height: 9px; border-radius: 6px;
+  background: #fffcdf; border: 1px solid #ffda78; box-shadow: 0 0 0 2px #ffaf4480;
+}
+.stream-packets i.is-peer { background: #ffefd4; width: 14px; height: 7px; top: -3.5px; left: -7px; }
+.stream-packets i.is-queue { background: #ffb27e; border: 2px solid #792c19; width: 17px; height: 12px; top: -6px; left: -8.5px; box-shadow: none; }
+.roadblock { position: absolute; width: 0; height: 0; }
+.roadblock span {
+  position: absolute; transform: translate(-50%,-50%); padding: .22cqw .86cqw;
+  font-size: 1.55cqw; font-weight: 700; letter-spacing: .045em; white-space: nowrap;
+  border-radius: .29cqw; background: #a33523; color: #fff4de; border: .08cqw solid #ff936a;
+}
+.roadblock i { position: absolute; transform-origin: 0 50%; left: 0; top: -.07cqw; height: .14cqw; background: #ff805b; }
+
+/* Show the same places and keep the selected endpoints fixed during the discussion. */
+.flow-actors>div {
+  position: absolute; display: grid; top: 30%; transform: translateY(-50%); gap: .25cqw;
+  text-shadow: 0 .11cqw #011327; line-height: 1.37;
+}
+.flow-actors .actor-origin { left: 1.3cqw; width: 11.1cqw; text-align: right; }
+.flow-actors .actor-market { left: 84.1cqw; width: 15.1cqw; }
+.flow-actors .actor-product { left: 41.6cqw; top: 28.7%; width: 24cqw; text-align: center; }
+.flow-actors small { color: var(--jade); font-size: 1.28cqw; letter-spacing: .13em; font-weight: 600; }
+.flow-actors b { font-size: 2.35cqw; color: #ffdd9d; }
+.flow-actors .actor-market b { font-size: 1.78cqw; white-space: nowrap; }
+.flow-actors span { color: #d0e3e9; white-space: pre-line; font-size: 1.36cqw; }
+.flow-actors .partner {
+  position: absolute; color: #ffdfa8; white-space: nowrap; font-size: 1.49cqw; font-weight: 620;
+  letter-spacing: .04em; transform: translate(-100%,-50%);
+}
+.partner.bank-at-1 { top: 28.7%; left: 36%; }
+.partner.bank-at-2 { top: 40.3%; left: 33%; }
+.partner.bank-at-0 { top: 66.6%; left: 71.2%; }
+.is-jam .actor-market small { color: #ff9979; }
+.is-jam .actor-market b,.is-jam .actor-product b { color: #becbd3; }
+.overview-banks span,.overview-banks b { position: absolute; transform: translateY(-50%); }
+.overview-banks span { font-size: 1.83cqw; font-weight: 700; }
+.overview-banks section:first-child span { right: 87.8%; letter-spacing: .19em; }
+.overview-banks section:nth-child(2) span { left: 84%; font-size: 1.68cqw; }
+.overview-banks b { top: 29%; width: 30%; left: 38%; text-align: center; color: #ffdb99; font-size: 2.27cqw; letter-spacing: .15em; }
+.exchange.basin-explain { cursor: default; background: none; }
+.basin-explain h2 { font-size: 2.81cqw; margin-top: 3.42cqw; }
+.basin-explain p,.world-talk.phase-3 p {
+  position: absolute; bottom: 8.28cqw; left: 15cqw; right: 16.3cqw; text-align: center;
+  font-size: 1.84cqw; font-weight: 600; color: #ebf4f8;
+}
+.basin-explain p b { color: var(--amber); }
+.world-talk.phase-3 { background: none; }
+.world-talk.phase-3 h2 { position: absolute; top: 2.05cqw; font-size: 2.5cqw; font-weight: 650; }
+.world-talk.phase-3 h2 small { font-size: 1.35cqw; color: var(--jade); margin-right: 1.05cqw; }
+.world-talk.phase-3 p { bottom: 2.98cqw; color: #ffdfa3; font-size: 2.02cqw; }
+.world-talk .talk-stops { position: absolute; top: 6.69cqw; display: flex; gap: 1.44cqw; }
+.world-talk .talk-stops button {
+  width: 8.78cqw; padding: .33cqw 0 .52cqw; font-size: 1.74cqw; letter-spacing: .14em;
+  color: #cfdfeb; border-bottom: .16cqw solid #6e8e98a6;
+}
+.world-talk .talk-stops button[aria-pressed=true] { color: #ffae8d; border-color: #ff8d61; background: #e67b431c; }
+.world-talk .talk-stops.is-open button[aria-pressed=true] { color: var(--jade); border-color: var(--jade); background: none; }
+.talk-controls .toggle-flow { color: var(--jade); border-left: 1px solid #7a9da4; padding-left: 2cqw; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .flow-actors.is-revealing .partner { animation: bay-current .32s .48s ease-out backwards; }
+  .flow-actors.is-revealing .actor-product { animation: bay-current .42s 1.5s ease-out backwards; }
+  .flow-actors.is-revealing .actor-market { animation: bay-current .39s 2.53s ease-out backwards; }
+}
+@keyframes bay-current { from { opacity: 0; } to { opacity: 1; } }

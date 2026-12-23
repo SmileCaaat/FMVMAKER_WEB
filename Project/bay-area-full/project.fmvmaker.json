@@ -1,0 +1,2342 @@
+{
+  "version": "0.1.0",
+  "projectName": "久久为功　推动粤港澳大湾区建设",
+  "entryNodeId": "voy-cover",
+  "nodes": [
+    {
+      "id": "node_start",
+      "type": "Start",
+      "position": {
+        "x": -214,
+        "y": 14
+      },
+      "data": {
+        "title": "开始",
+        "entryNodeId": "voy-cover"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-cover",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "title": "01 潮起珠江",
+        "image": "Assets/image/潮起珠江.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "cover",
+          "chapter": "形势与政策",
+          "title": "久久为功\n推动粤港澳大湾区建设",
+          "prompt": "同饮一江水的三地，怎样一起做成一件事？",
+          "art": "Assets/image/潮起珠江.png",
+          "items": [
+            {
+              "label": "第十二次课 · 第三专题第二讲",
+              "heading": "同饮一江水",
+              "detail": "从上节课的港澳话题出发，说说身边的粤港澳联系。",
+              "aside": ""
+            }
+          ],
+          "voyage": {
+            "pages": "01",
+            "label": "序章",
+            "guide": "让学生先看白海豚身后的桥。谁最近跨过一座桥、去过另一座湾区城市？请一位同学说出目的地和原因。",
+            "thumbnail": "Assets/storyboard/voy-cover.webp"
+          },
+          "next": "带着问题出发"
+        },
+        "nextNodeId": "voy-agenda"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-agenda",
+      "position": {
+        "x": 284,
+        "y": 0
+      },
+      "data": {
+        "title": "02–03 带着问题出发",
+        "image": "Assets/image/珠江口.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "agenda",
+          "chapter": "认识粤港澳大湾区",
+          "title": "在湾区，你最想去哪里？",
+          "prompt": "如果有一次跨城的机会，你最想去做什么？",
+          "art": "Assets/image/珠江口.png",
+          "items": [
+            {
+              "label": "第一章",
+              "heading": "认识粤港澳大湾区",
+              "detail": "三地各有长处，怎样才能一起做事？",
+              "aside": "",
+              "target": "voy-archive"
+            },
+            {
+              "label": "第二章",
+              "heading": "大湾区早收清单",
+              "detail": "桥通了，规则和人心又怎样连起来？",
+              "aside": "",
+              "target": "voy-platforms"
+            },
+            {
+              "label": "第三章",
+              "heading": "我与湾区共成长",
+              "detail": "我见过哪些“心联通”的故事？我的职业规划会怎样改变？",
+              "aside": "",
+              "target": "voy-workshop"
+            }
+          ],
+          "voyage": {
+            "pages": "02–03",
+            "label": "全班投票",
+            "guide": "请同学扫码投票。留意选择“读书”和“工作”的比例。结尾回到这里，比较大家最初的愿望和具体的行动。",
+            "activity": {
+              "round": "start",
+              "title": "有一次跨城的机会，你最想去做什么？",
+              "prompt": "说说想去的城市和理由。",
+              "columns": [
+                {
+                  "label": "我最想",
+                  "items": [
+                    "升学深造",
+                    "实习就业",
+                    "创业合作",
+                    "文化交流"
+                  ]
+                }
+              ]
+            },
+            "thumbnail": "Assets/storyboard/voy-agenda.webp"
+          },
+          "next": "四张照片"
+        },
+        "nextNodeId": "voy-archive"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-archive",
+      "position": {
+        "x": 568,
+        "y": 0
+      },
+      "data": {
+        "title": "04–05 四张照片",
+        "image": "Assets/image/新丰江水库.jpg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "archive",
+          "chapter": "认识粤港澳大湾区",
+          "title": "照片背后，哪两地连在一起？",
+          "prompt": "一杯水、一栋楼、一部剧和一张旧照，让你想到什么？",
+          "art": "Assets/image/新丰江水库.jpg",
+          "items": [
+            {
+              "label": "一杯水",
+              "heading": "河源的新丰江水库",
+              "detail": "新丰江汇入东江。1965 年，东深供水工程开始向香港供水。远在山里的水库，也与香港家庭的生活有关。",
+              "aside": "从这片水面出发，水会走进哪座城市的厨房？",
+              "image": "Assets/image/新丰江水库.jpg",
+              "pair": "香港|东京|上海",
+              "answer": 0
+            },
+            {
+              "label": "一栋楼",
+              "heading": "1970 年的香港招商局大楼",
+              "detail": "国庆节，大楼外墙挂起了巨幅画像。想一想，在当时的香港，企业为什么年年这样庆祝？",
+              "aside": "这张国庆老照片拍于哪里？",
+              "image": "Assets/image/香港招商局.jpg",
+              "pair": "广州|香港|珠海",
+              "answer": 1
+            },
+            {
+              "label": "一部剧",
+              "heading": "香港荧屏上的广东香山",
+              "detail": "1980 年，香港丽的电视台拍摄《大地恩情》。片中的乡村生活取材于广东香山，很多观众从中看到了自己的故乡。",
+              "aside": "这部香港电视剧的故事发生在哪里？",
+              "image": "Assets/image/大地恩情.jpg",
+              "pair": "江南水乡|香港中环|广东香山",
+              "answer": 2
+            },
+            {
+              "label": "一张旧照",
+              "heading": "1966 年的澳门",
+              "detail": "澳门氹仔一所华人学校的校舍扩建纠纷引发抗议，继而发生“一二·三”事件。回看这段历史，澳门同胞得到了哪些支持？",
+              "aside": "这张旧照对应的历史事件发生在哪里？",
+              "image": "Assets/image/濠江旧影.jpg",
+              "pair": "香港|澳门|深圳",
+              "answer": 1
+            },
+            {
+              "label": "共同线索",
+              "heading": "三地早已彼此相连",
+              "detail": "供水连着日常生活，影视作品寄托乡情，老照片留下彼此支持的记忆。今天，三地还能一起做什么？",
+              "aside": "中央长期支持港澳发展。我们从哪些细节看到了这种联系？"
+            }
+          ],
+          "voyage": {
+            "pages": "04–05",
+            "label": "看图竞猜",
+            "guide": "先出图，再点选猜测。香港国庆老照片里，你看到了什么？澳门事件中有哪些来自内地的支持？最后用短片回望，归纳生活、文化、历史联系与中央对港澳的支持。",
+            "film": {
+              "title": "同饮一江水",
+              "seconds": 36,
+              "cues": [
+                "一杯水",
+                "东江上游",
+                "香港旧照",
+                "荧屏里的家乡",
+                "澳门街头",
+                "今天的珠江口"
+              ],
+              "path": "Assets/video/同饮一江水.mp4"
+            },
+            "thumbnail": "Assets/storyboard/voy-archive.webp"
+          },
+          "next": "四大湾区"
+        },
+        "nextNodeId": "voy-chart"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-chart",
+      "position": {
+        "x": 852,
+        "y": 0
+      },
+      "data": {
+        "title": "06–08 四大湾区",
+        "image": "Assets/image/珠江夜航.jpg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "chart",
+          "chapter": "认识粤港澳大湾区",
+          "title": "换一个指标，排序会变吗？",
+          "prompt": "粤港澳大湾区用不到全国 1% 的国土面积，创造了全国约 1/9 的经济总量。我们也是其中一员。",
+          "art": "Assets/image/珠江夜航.jpg",
+          "items": [
+            {
+              "label": "创新集群",
+              "heading": "2025 年全球创新集群排名",
+              "detail": "深圳、香港、广州共同组成一个创新集群。为什么榜单会把三座城市写在一起？",
+              "aside": "位",
+              "values": [
+                1,
+                2,
+                11,
+                3
+              ]
+            },
+            {
+              "label": "经济总量",
+              "heading": "地区生产总值",
+              "detail": "一个地区的经济总量大，人均产出也一定更高吗？",
+              "aside": "万亿美元",
+              "values": [
+                2.16,
+                2.03,
+                1.9,
+                1.38
+              ]
+            },
+            {
+              "label": "人均产出",
+              "heading": "人均地区生产总值",
+              "detail": "对照经济总量再看人均数据。人口规模怎样改变你的判断？",
+              "aside": "万美元",
+              "values": [
+                2.4,
+                4.6,
+                7.8,
+                10.8
+              ]
+            },
+            {
+              "label": "常住人口",
+              "heading": "常住人口规模",
+              "detail": "庞大的人口既是消费市场，也给跨城交通提出了新要求。",
+              "aside": "万人",
+              "values": [
+                8700,
+                4400,
+                2300,
+                780
+              ]
+            },
+            {
+              "label": "港口",
+              "heading": "集装箱吞吐量",
+              "detail": "哪些城市负责制造？一件商品又可以从哪些港口出发？",
+              "aside": "万标箱",
+              "values": [
+                6500,
+                800,
+                700,
+                300
+              ]
+            },
+            {
+              "label": "机场",
+              "heading": "机场旅客吞吐量",
+              "detail": "同一个人往返多次，会贡献多个人次。能把人次当成人数吗？",
+              "aside": "亿人次",
+              "values": [
+                2.3,
+                1.4,
+                1.3,
+                0.8
+              ]
+            },
+            {
+              "label": "研发",
+              "heading": "研发经费占地区生产总值的比重",
+              "detail": "强度衡量研发投入占比。它和创新集群排名，为什么会给出不同的顺序？",
+              "aside": "%",
+              "values": [
+                3.15,
+                3.7,
+                2.9,
+                6.2
+              ]
+            }
+          ],
+          "voyage": {
+            "pages": "06–08",
+            "label": "交互图表",
+            "guide": "请学生先预测，再切换经济总量、人均产出和研发强度。各湾区统计范围并不完全可比，原表约数适合观察量级。创新集群采用 WIPO 2025 年榜单。",
+            "activity": {
+              "round": "compare",
+              "title": "经济总量靠前，人均产出也一定靠前吗？",
+              "prompt": "换一个指标，你会怎样判断？",
+              "columns": [
+                {
+                  "label": "先做预测",
+                  "items": [
+                    "一定",
+                    "未必",
+                    "还需要其他信息"
+                  ]
+                }
+              ]
+            },
+            "thumbnail": "Assets/storyboard/voy-chart.webp"
+          },
+          "next": "战略支点"
+        },
+        "nextNodeId": "bay-09"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-09",
+      "position": {
+        "x": 1136,
+        "y": 0
+      },
+      "data": {
+        "title": "09–12 战略支点",
+        "image": "Assets/image/珠江口.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "flowBoard",
+          "stills": [
+            "Assets/image/湾区地形.jpg",
+            "Assets/image/熔炉汇流.jpg",
+            "Assets/image/熔炉受阻.jpg"
+          ],
+          "discussion": {
+            "hub": "湾区熔炉",
+            "question": "堵点？",
+            "obstacles": [
+              "制度",
+              "标准",
+              "通关",
+              "货币"
+            ],
+            "questions": [
+              [
+                "两地的金融机构怎样分工，谁来监管？",
+                "企业在一地做的信用评估，另一地认可吗？",
+                "企业的跨境贸易凭证，银行能否及时核验？",
+                "涉及多种货币，汇率变动的风险由谁承担？"
+              ],
+              [
+                "两地共同研发，成果的知识产权怎么分？",
+                "一地的检测报告，另一地能否直接采用？",
+                "研究样品和仪器来回过关，要办哪些手续？",
+                "不同地区的研究经费怎么拨付和结算？"
+              ],
+              [
+                "不同地区的工厂协作，出了质量问题谁负责？",
+                "两地的零件按不同标准生产，能装在一起吗？",
+                "零部件多次过关，怎样避免耽误交货？",
+                "原材料和成品用不同货币计价，成本怎么算？"
+              ],
+              [
+                "两地合办文化活动，各自需要办哪些手续？",
+                "一地的场地安全评估，另一地能否认可？",
+                "展品或演出设备跨境，怎样赶上开场？",
+                "多地合作的版权费，按哪种货币结算？"
+              ]
+            ],
+            "challenge": "那要怎么破局？",
+            "quote": [
+              "大湾区是在",
+              "一个国家、两种制度、三个关税区、三种货币",
+              "的条件下建设的，",
+              "国际上没有先例",
+              "。",
+              "要大胆闯、大胆试",
+              "，开出一条新路来。"
+            ],
+            "speaker": "习近平在会见香港、澳门各界庆祝国家改革开放40周年访问团时的讲话（2018年11月12日）"
+          },
+          "title": "你的湾区路线",
+          "chapter": "粤港澳大湾区 · 战略支点",
+          "prompt": "为什么选这条路线？",
+          "scenarios": [
+            [
+              {
+                "action": "金融人才为企业寻找投资伙伴",
+                "product": "融资方案",
+                "audience": "需要资金的创业团队",
+                "inputs": [
+                  "技术评估",
+                  "生产方案"
+                ]
+              },
+              {
+                "action": "广深研究人员一起攻关",
+                "product": "联合研发成果",
+                "audience": "寻找新技术的企业",
+                "inputs": [
+                  "样机试制",
+                  "科研经费"
+                ]
+              },
+              {
+                "action": "工程师与工厂共同打样",
+                "product": "产品原型",
+                "audience": "准备试产的品牌商",
+                "inputs": [
+                  "设计图纸",
+                  "打样资金"
+                ]
+              },
+              {
+                "action": "珠澳青年共同编排一台演出",
+                "product": "联合演出项目",
+                "audience": "当地剧院和观众",
+                "inputs": [
+                  "舞台技术",
+                  "演出资金"
+                ],
+                "questions": [
+                  "珠澳两地的演出团队，如何共同签约？",
+                  "两地的舞台安全标准不一样，按哪套验收？",
+                  "服装、乐器和灯光设备能否按时过关？",
+                  "票房收入要分给两地团队，用哪种货币结算？"
+                ]
+              }
+            ],
+            [
+              {
+                "action": "投资机构对接创业企业",
+                "product": "项目投资方案",
+                "audience": "有融资需求的企业",
+                "inputs": [
+                  "技术团队",
+                  "生产需求"
+                ]
+              },
+              {
+                "action": "创投资金支持科研团队试产",
+                "product": "可上市的科技产品",
+                "audience": "首批采购商",
+                "inputs": [
+                  "试产产线",
+                  "融资服务"
+                ]
+              },
+              {
+                "action": "企业用资金改造生产线",
+                "product": "升级后的产品",
+                "audience": "寻找供应商的品牌商",
+                "inputs": [
+                  "自动化技术",
+                  "融资服务"
+                ]
+              },
+              {
+                "action": "基金支持两地创作者联合拍摄",
+                "product": "合拍纪录片",
+                "audience": "当地影展和观众",
+                "inputs": [
+                  "拍摄技术",
+                  "发行渠道"
+                ]
+              }
+            ],
+            [
+              {
+                "action": "技术团队与银行开发结算工具",
+                "product": "跨境支付服务",
+                "audience": "跨境经营的商户",
+                "inputs": [
+                  "数字技术",
+                  "企业需求"
+                ]
+              },
+              {
+                "action": "广深实验室与企业联合验证",
+                "product": "技术解决方案",
+                "audience": "需要技术升级的企业",
+                "inputs": [
+                  "试制验证",
+                  "市场评估"
+                ]
+              },
+              {
+                "action": "研发团队把专利带上试产线",
+                "product": "量产样品",
+                "audience": "有采购意向的客户",
+                "inputs": [
+                  "专利技术",
+                  "试产投入"
+                ]
+              },
+              {
+                "action": "技术团队与博物馆合作复原文物",
+                "product": "数字展览",
+                "audience": "博物馆与参观者",
+                "inputs": [
+                  "数字建模",
+                  "展览经费"
+                ]
+              }
+            ],
+            [
+              {
+                "action": "企业借助银行服务完成交易",
+                "product": "跨境订单",
+                "audience": "当地经销商",
+                "inputs": [
+                  "交易数据",
+                  "供货能力"
+                ]
+              },
+              {
+                "action": "企业和实验室一起改良产品",
+                "product": "新一代产品",
+                "audience": "有新需求的消费者",
+                "inputs": [
+                  "试制样品",
+                  "研发资金"
+                ]
+              },
+              {
+                "action": "不同工厂分工组装和质检",
+                "product": "整机成品",
+                "audience": "当地采购商",
+                "inputs": [
+                  "检测技术",
+                  "采购资金"
+                ]
+              },
+              {
+                "action": "两地设计师把文化元素融入日用品",
+                "product": "湾区文创商品",
+                "audience": "当地游客与消费者",
+                "inputs": [
+                  "材料研发",
+                  "销售渠道"
+                ]
+              }
+            ],
+            [
+              {
+                "action": "分析师整理经授权的交易数据",
+                "product": "经营分析报告",
+                "audience": "开展业务的企业",
+                "inputs": [
+                  "分析工具",
+                  "企业数据"
+                ]
+              },
+              {
+                "action": "两地科研团队联合分析数据",
+                "product": "研究报告",
+                "audience": "高校和研究机构",
+                "inputs": [
+                  "试验样本",
+                  "研究经费"
+                ]
+              },
+              {
+                "action": "工程师分析设备运行数据",
+                "product": "工艺改进方案",
+                "audience": "需要提效的工厂",
+                "inputs": [
+                  "分析模型",
+                  "改造经费"
+                ]
+              },
+              {
+                "action": "珠澳团队整理获授权的文化资料",
+                "product": "数字文化档案",
+                "audience": "学校和文化机构",
+                "inputs": [
+                  "数字技术",
+                  "版权服务"
+                ]
+              }
+            ]
+          ],
+          "columns": [
+            {
+              "label": "我是谁",
+              "items": [
+                "人才",
+                "资金",
+                "技术",
+                "商品",
+                "数据"
+              ]
+            },
+            {
+              "label": "从哪里进入",
+              "items": [
+                "香港\n国际金融市场",
+                "广州 / 深圳\n科技创新平台",
+                "珠三角\n制造中心",
+                "珠海 / 澳门\n文化交流窗口"
+              ]
+            },
+            {
+              "label": "流向哪里",
+              "items": [
+                "内地市场",
+                "东盟 / 亚太",
+                "“一带一路”\n沿线",
+                "欧洲市场"
+              ]
+            }
+          ],
+          "art": "Assets/image/珠江口.png",
+          "example": [
+            0,
+            3,
+            2
+          ],
+          "exampleNote": "我是人才，想从珠海、澳门的文化交流窗口出发，面向“一带一路”沿线。",
+          "next": "保留与打通",
+          "round": "route",
+          "voyage": {
+            "pages": "09–12",
+            "label": "手机选路",
+            "guide": "先讲三重定位，再用人才、珠澳文化交流和“一带一路”作一次示范。学生在手机上点选，教师选取一至两份上屏。让学生说出谁和谁合作，产生了什么。最后追问堵点，逐项点开。",
+            "thumbnail": "Assets/storyboard/bay-09.webp"
+          }
+        },
+        "nextNodeId": "voy-decision"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-decision",
+      "position": {
+        "x": 0,
+        "y": 227
+      },
+      "data": {
+        "title": "12–13 保留与打通",
+        "image": "Assets/image/熔炉受阻.jpg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "decision",
+          "chapter": "认识粤港澳大湾区",
+          "title": "把差异全部取消，行吗？",
+          "prompt": "如果只想让合作更快，哪种办法看起来最省事？它的代价是什么？",
+          "art": "Assets/image/熔炉受阻.jpg",
+          "items": [
+            {
+              "label": "全部统一",
+              "heading": "设想大家只用一套规则",
+              "detail": "表面上少了换算和重复手续。但如果取消原有的不同安排，港澳凭借自身制度连接国际市场的独特条件也会改变。",
+              "aside": "要付出什么代价？"
+            },
+            {
+              "label": "各办各的",
+              "heading": "各自照原有流程办理",
+              "detail": "各地保留了自己的做法。合作团队仍要重复准备材料，逐项确认要求，原来的困难依旧存在。",
+              "aside": "谁来承担协调成本？"
+            },
+            {
+              "label": "保留差异，衔接规则",
+              "heading": "为具体问题商量共同办法",
+              "detail": "保留各自的制度与优势，商量哪些材料可以互认、哪些手续可以合办。先在一个场景试，再看能否推广。",
+              "aside": "哪一个环节值得先试？"
+            }
+          ],
+          "voyage": {
+            "pages": "12–13",
+            "label": "决策推演",
+            "guide": "回到刚才的项目，请大家先投票。完整比较三种想法的便利和代价。取消差异仅作反事实讨论。能否在坚持“一国两制”、保留各自优势的前提下解决具体难题？先后揭示“国际上没有先例”和“要大胆闯、大胆试”。",
+            "activity": {
+              "round": "choice",
+              "title": "面对刚才的堵点，你会怎样做？",
+              "prompt": "说说这项选择保留了什么，又要付出什么。",
+              "columns": [
+                {
+                  "label": "我的判断",
+                  "items": [
+                    "全部统一",
+                    "各办各的",
+                    "保留差异，衔接规则"
+                  ]
+                }
+              ]
+            },
+            "thumbnail": "Assets/storyboard/voy-decision.webp"
+          },
+          "next": "黄金的旅程"
+        },
+        "nextNodeId": "voy-gold"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-gold",
+      "position": {
+        "x": 284,
+        "y": 227
+      },
+      "data": {
+        "title": "14 黄金的旅程",
+        "image": "Assets/image/两地一金.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "gold",
+          "chapter": "认识粤港澳大湾区",
+          "title": "在上海成交，去哪里提金？",
+          "prompt": "一家境外机构想用人民币交易黄金，并在香港提取实物。哪两项安排需要接起来？",
+          "art": "Assets/image/两地一金.png",
+          "items": [
+            {
+              "label": "提出需求",
+              "heading": "一家境外机构想在香港提金",
+              "detail": "它希望用人民币成交，又希望就近办理实物交割。交易的地点，能和提取实物的地点分开吗？",
+              "aside": "境外机构"
+            },
+            {
+              "label": "交易合约",
+              "heading": "在上金所国际板交易",
+              "detail": "符合条件的境外机构可以参与人民币计价的交易。要在香港交割，还得选对合约。",
+              "aside": "人民币计价"
+            },
+            {
+              "label": "实物交割",
+              "heading": "在香港指定仓库交割",
+              "detail": "2025 年 6 月 26 日，上海黄金交易所启用香港指定仓库，同时上线在香港交割的黄金交易合约。",
+              "aside": "香港交割"
+            },
+            {
+              "label": "看清分工",
+              "heading": "一份合约把两地服务接起来",
+              "detail": "内地的交易平台和香港的交割服务各展所长。境外机构多了一个选择，两地也保留了各自的角色。",
+              "aside": "两地合作"
+            }
+          ],
+          "voyage": {
+            "pages": "14",
+            "label": "案例推演",
+            "guide": "先问成交和交割是否必须在同一个城市。2025 年 6 月 26 日，上金所启用香港指定仓库。本例只说明交易安排与交割服务的衔接。上海在湾区之外，这正好说明湾区怎样服务更大的市场。",
+            "thumbnail": "Assets/storyboard/voy-gold.webp"
+          },
+          "next": "开放的方向"
+        },
+        "nextNodeId": "voy-horizon"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-horizon",
+      "position": {
+        "x": 568,
+        "y": 227
+      },
+      "data": {
+        "title": "15 开放的方向",
+        "image": "Assets/image/维港.jpg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "horizon",
+          "chapter": "认识粤港澳大湾区",
+          "title": "大湾区连接着谁？",
+          "prompt": "把视野从珠江口放到全国。新疆和粤港澳大湾区，分别从什么方向连接国际市场？",
+          "art": "Assets/image/维港.jpg",
+          "items": [
+            {
+              "label": "向西看",
+              "heading": "新疆的陆路通道",
+              "detail": "从新疆出发，货物可以经陆路口岸前往中亚。沿线要协调铁路运输、贸易和口岸服务。",
+              "aside": "内地企业|新疆口岸|中亚市场"
+            },
+            {
+              "label": "向海看",
+              "heading": "大湾区的国际联系",
+              "detail": "珠三角制造企业可借助香港的航运和贸易服务对接海外客户，粤澳合作也能拓展与葡语国家的联系。",
+              "aside": "内地产业|粤港澳大湾区|国际市场"
+            },
+            {
+              "label": "反过来看",
+              "heading": "国际资源也能进入内地",
+              "detail": "国际合作伙伴带来资金、技术和订单，湾区连接内地的研发与制造团队，合作成果还能服务更多内地城市。",
+              "aside": "国际伙伴|粤港澳大湾区|全国各地"
+            }
+          ],
+          "voyage": {
+            "pages": "15",
+            "label": "双向比较",
+            "guide": "请学生回忆新疆专题。举一个内地企业借助湾区面向海外的例子，再想一个境外资源进入内地的例子。联系制度型开放、参与全球治理和辐射全国。",
+            "thumbnail": "Assets/storyboard/voy-horizon.webp"
+          },
+          "next": "三种联通"
+        },
+        "nextNodeId": "voy-links"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-links",
+      "position": {
+        "x": 852,
+        "y": 227
+      },
+      "data": {
+        "title": "16 三种联通",
+        "image": "Assets/image/港珠澳大桥.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "links",
+          "chapter": "认识粤港澳大湾区",
+          "title": "桥通了，就能一起工作吗？",
+          "prompt": "2019 年《粤港澳大湾区发展规划纲要》提出深化内地与港澳合作。想象一位澳门青年去珠海参加项目。",
+          "art": "Assets/image/港珠澳大桥.png",
+          "items": [
+            {
+              "label": "硬联通",
+              "heading": "去得了",
+              "detail": "交通连起来以后，青年从澳门前往珠海，往返有了更多选择。",
+              "aside": "路上耗时太长，很难每天赶到。"
+            },
+            {
+              "label": "软联通",
+              "heading": "办得成",
+              "detail": "两地团队提前确认资格要求，让符合条件的人能按规定参与项目。",
+              "aside": "人到了，资格和申请手续还没有对接。"
+            },
+            {
+              "label": "心联通",
+              "heading": "愿意留下",
+              "detail": "在同一支队伍里做事，彼此熟悉、互相信任，愿意再一起做下一个项目。",
+              "aside": "手续办完了，陌生的团队还需要磨合。"
+            }
+          ],
+          "voyage": {
+            "pages": "16",
+            "label": "情境拆解",
+            "guide": "先暂时去掉其中一项条件，观察同一名学生的经历。让全班举手判断，哪项困难靠修路解决不了？",
+            "thumbnail": "Assets/storyboard/voy-links.webp"
+          },
+          "next": "十一城协作"
+        },
+        "nextNodeId": "voy-cities"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-cities",
+      "position": {
+        "x": 1136,
+        "y": 227
+      },
+      "data": {
+        "title": "17–19 十一城协作",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "cities",
+          "chapter": "认识粤港澳大湾区",
+          "title": "一件事，哪两座城一起做？",
+          "prompt": "广东珠三角九市与香港、澳门共同组成大湾区。点一座城市，再找一位合作伙伴。",
+          "art": "Assets/image/珠江口水系.svg",
+          "items": [
+            {
+              "label": "广州",
+              "heading": "商贸、交通与科教",
+              "detail": "高校实验室里的一项新技术，怎样找到试制工厂？",
+              "aside": "",
+              "coords": [
+                113.264,
+                23.134
+              ],
+              "pair": "东莞",
+              "image": "Assets/image/生产车间.png",
+              "plan": [
+                "把高校的传感器装进工厂",
+                "高校团队提供传感器样品和测试方法。",
+                "试制工厂做出小批量样品，反馈装配难点。",
+                "样品怎样才算合格，谁来确定？"
+              ]
+            },
+            {
+              "label": "深圳",
+              "heading": "科技创新",
+              "detail": "一个智能设备原型，怎样改进成能量产的产品？",
+              "aside": "",
+              "coords": [
+                114.058,
+                22.55
+              ],
+              "pair": "东莞",
+              "image": "Assets/image/合力造物.png",
+              "plan": [
+                "让智能设备走下生产线",
+                "工程师完成原型设计，开放测试接口。",
+                "配套企业试做外壳、电路板，改进装配工序。",
+                "换一个零件，原来的测试结果还适用吗？"
+              ]
+            },
+            {
+              "label": "香港",
+              "heading": "国际金融、贸易与航运",
+              "detail": "面对海外订单，内地企业还需要什么金融和物流服务？",
+              "aside": "",
+              "coords": [
+                114.17,
+                22.31
+              ],
+              "pair": "深圳",
+              "image": "Assets/image/香港夜景.png",
+              "plan": [
+                "让深圳设计的设备走向海外",
+                "对接海外买家，协调航运和贸易融资。",
+                "团队按客户要求改进产品，安排生产。",
+                "谁来核实目的地市场的准入标准？"
+              ]
+            },
+            {
+              "label": "澳门",
+              "heading": "旅游休闲与中葡交流",
+              "detail": "从街巷、美食到中葡文化交流，一场跨城文化节能带动哪些合作？",
+              "aside": "",
+              "coords": [
+                113.55,
+                22.188
+              ],
+              "pair": "珠海",
+              "image": "Assets/image/澳门街景.jpg",
+              "plan": [
+                "合办一场中葡美食节",
+                "以本地饮食和中葡文化交流设计体验活动。",
+                "联络场地和学校，组织两地青年共同参与。",
+                "食材和器材跨境时，要了解哪些要求？"
+              ]
+            },
+            {
+              "label": "珠海",
+              "heading": "粤澳合作",
+              "detail": "珠海青年和澳门青年怎样把一份演出创意变成共同项目？",
+              "aside": "",
+              "coords": [
+                113.572,
+                22.271
+              ],
+              "pair": "澳门",
+              "image": "Assets/image/合作口岸.jpg",
+              "plan": [
+                "办一场两地青年的联合演出",
+                "学生剧团负责舞台和巡演安排。",
+                "伙伴参与编排，联系葡语地区的交流团队。",
+                "演出合同怎么签，设备怎么过关？"
+              ]
+            },
+            {
+              "label": "佛山",
+              "heading": "先进制造",
+              "detail": "家电生产线要升级，可以找谁一起研发控制系统？",
+              "aside": "",
+              "coords": [
+                113.123,
+                23.023
+              ],
+              "pair": "深圳",
+              "image": "Assets/image/佛山制造.jpg",
+              "plan": [
+                "给家电生产线做一次升级",
+                "工厂提出产线需求，提供试验场景。",
+                "研发团队设计控制系统，到工厂联合调试。",
+                "双方如何约定验收方法？"
+              ]
+            },
+            {
+              "label": "东莞",
+              "heading": "制造与配套",
+              "detail": "让一个实验室样品走向量产，哪些环节需要反复打样？",
+              "aside": "",
+              "coords": [
+                113.751,
+                23.023
+              ],
+              "pair": "广州",
+              "image": "Assets/image/生产车间.png",
+              "plan": [
+                "让零部件更耐用",
+                "生产企业找出最容易磨损的部件。",
+                "高校实验室分析材料，提供几种改进方案。",
+                "合作形成的技术成果怎样共享？"
+              ]
+            },
+            {
+              "label": "惠州",
+              "heading": "电子信息产业",
+              "detail": "一块电子模组在装进智能设备之前，要跟谁确认接口标准？",
+              "aside": "",
+              "coords": [
+                114.416,
+                23.112
+              ],
+              "pair": "深圳",
+              "image": "Assets/image/生产车间.png",
+              "plan": [
+                "让模组和整机接得上",
+                "电子企业提供模组，列出接口和测试参数。",
+                "整机团队用真实使用场景验证兼容性。",
+                "哪一项测试可以由双方共同完成？"
+              ]
+            },
+            {
+              "label": "中山",
+              "heading": "制造业协作",
+              "detail": "深中通道开通后，工程师一天往返两地看样机，工作会怎样安排？",
+              "aside": "",
+              "coords": [
+                113.392,
+                22.517
+              ],
+              "pair": "深圳",
+              "image": "Assets/image/桥上日落.jpg",
+              "plan": [
+                "把来回两天的协作排进一天",
+                "制造企业安排看样、试装和记录问题。",
+                "设计团队经深中通道到场，现场修改方案。",
+                "车程变短，哪些工序仍得提前预约？"
+              ]
+            },
+            {
+              "label": "江门",
+              "heading": "侨乡文化",
+              "detail": "想为海外华侨讲述故乡故事，怎样与邻近城市共同策展？",
+              "aside": "",
+              "coords": [
+                113.081,
+                22.576
+              ],
+              "pair": "澳门",
+              "image": "Assets/image/珠江口.png",
+              "plan": [
+                "让侨乡记忆进入一场双语展览",
+                "从侨乡收集家书、老照片和口述史。",
+                "联系双语策展团队，设计面向不同观众的导览。",
+                "如何取得照片和讲述者的授权？"
+              ]
+            },
+            {
+              "label": "肇庆",
+              "heading": "生态与文旅",
+              "detail": "从珠三角中心城市出发，怎样设计一次兼顾生态保护的研学？",
+              "aside": "",
+              "coords": [
+                112.466,
+                23.047
+              ],
+              "pair": "广州",
+              "image": "Assets/image/向海而行.png",
+              "plan": [
+                "共同设计一堂湿地研学课",
+                "在地团队选择观察地点，明确生态保护要求。",
+                "高校师生设计记录表，带领学生整理观察结果。",
+                "怎样既让学生看得清，又尽量少打扰野生动物？"
+              ]
+            }
+          ],
+          "voyage": {
+            "pages": "17–19",
+            "label": "城市地图",
+            "guide": "先选广州或深圳，再到香港看金融、贸易与航运，到澳门看世界旅游休闲中心和中葡交流。点推荐搭档，先请学生分工，再揭晓一种设想。自由配对可跨任意两城。追问合作时哪项规则需要先说清楚。",
+            "thumbnail": "Assets/storyboard/voy-cities.webp"
+          },
+          "next": "回望第一章"
+        },
+        "nextNodeId": "voy-review"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-review",
+      "position": {
+        "x": 0,
+        "y": 454
+      },
+      "data": {
+        "title": "20 回望第一章",
+        "image": "Assets/image/桥上日落.jpg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "review",
+          "chapter": "认识粤港澳大湾区",
+          "title": "你会怎样向同学解释大湾区？",
+          "prompt": "从城市分工到国家战略，看看你能答对几题。",
+          "art": "Assets/image/桥上日落.jpg",
+          "items": [
+            {
+              "label": "城市群",
+              "heading": "“9+2”具体指什么？",
+              "detail": "广东珠三角九市与香港、澳门两个特别行政区共同组成大湾区。",
+              "aside": "九个省和两个口岸|珠三角九市与港澳|九座桥和两条铁路",
+              "answer": 1
+            },
+            {
+              "label": "战略支点",
+              "heading": "哪种情形最能说明湾区连接国内国际市场？",
+              "detail": "一项技术经过制造、融资和贸易协作，成为能进入不同市场的产品。",
+              "aside": "只看一座城市的人口|只看大桥的长度|研发、制造与国际贸易协作",
+              "answer": 2
+            },
+            {
+              "label": "制度创新",
+              "heading": "同一份检测结果要重复办理，先试哪一步？",
+              "detail": "先比较适用范围与技术要求，探讨符合条件时的互认办法。",
+              "aside": "商量互认的条件|再修一座跨海大桥|取消所有检测",
+              "answer": 0
+            }
+          ],
+          "voyage": {
+            "pages": "20",
+            "label": "课堂快答",
+            "guide": "请同学给每题补充一个依据，再揭晓。归纳习近平总书记亲自谋划、部署、推动的重大国家战略，联系区域协同、创新、开放与民生。",
+            "thumbnail": "Assets/storyboard/voy-review.webp"
+          },
+          "next": "四大平台"
+        },
+        "nextNodeId": "voy-platforms"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-platforms",
+      "position": {
+        "x": 284,
+        "y": 454
+      },
+      "data": {
+        "title": "21 四大平台",
+        "image": "Assets/image/合作口岸.jpg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "platforms",
+          "chapter": "大湾区早收清单",
+          "title": "你的项目适合从哪里起步？",
+          "prompt": "建设成果已经开始惠及湾区居民。先给一支跨城创业团队找一个落脚点。",
+          "art": "Assets/image/合作口岸.jpg",
+          "items": [
+            {
+              "label": "横琴",
+              "heading": "横琴粤澳深度合作区",
+              "detail": "探索粤澳合作，促进澳门经济适度多元发展，为澳门居民学习、就业、生活提供便利。",
+              "aside": "澳门青年想和珠海伙伴做文旅项目",
+              "coords": [
+                113.527,
+                22.13
+              ],
+              "image": "Assets/image/珠江口水系.svg"
+            },
+            {
+              "label": "前海",
+              "heading": "前海深港现代服务业合作区",
+              "detail": "借助香港专业服务的优势，探索深港现代服务业合作与规则衔接。",
+              "aside": "深港团队想合办专业服务项目",
+              "coords": [
+                113.897,
+                22.535
+              ]
+            },
+            {
+              "label": "南沙",
+              "heading": "广州南沙粤港澳全面合作示范区",
+              "detail": "发挥港口和产业基础的优势，深化面向世界的粤港澳全面合作。",
+              "aside": "广州制造企业想借港口拓展外贸",
+              "coords": [
+                113.584,
+                22.765
+              ]
+            },
+            {
+              "label": "河套",
+              "heading": "河套深港科技创新合作区",
+              "detail": "让深港科研团队就近协作，探索科研资源跨境流动的新办法。",
+              "aside": "深港两所高校想合作研发新材料",
+              "coords": [
+                114.065,
+                22.522
+              ]
+            }
+          ],
+          "voyage": {
+            "pages": "21",
+            "label": "项目选址",
+            "guide": "让小组先选需求，再对照地图选平台。横琴、前海、南沙、河套各有侧重，推荐只是一种思路。补充广东支持港澳青年在内地九市就业创业的条例。可在此播放 60 秒短片，随后进入三维实景推演。",
+            "film": {
+              "title": "一小时的距离",
+              "seconds": 60,
+              "cues": [
+                "珠江口",
+                "跨海大桥",
+                "客流",
+                "广深港高铁",
+                "列车时间",
+                "深中通道",
+                "新车程",
+                "城际接驳",
+                "口岸",
+                "再看珠江口"
+              ],
+              "path": "Assets/video/一小时的距离.mp4"
+            },
+            "thumbnail": "Assets/storyboard/voy-platforms.webp"
+          },
+          "next": "跨海大桥"
+        },
+        "nextNodeId": "bay-21"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-21",
+      "position": {
+        "x": 568,
+        "y": 454
+      },
+      "data": {
+        "title": "22 跨海大桥",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 21,
+          "sourcePage": 22,
+          "short": "跨海大桥",
+          "title": "港珠澳大桥",
+          "prompt": "一座桥连起三地，怎样看出跨境往来已成日常？",
+          "photo": "Assets/image/港珠澳大桥.png",
+          "caption": "港珠澳大桥",
+          "credit": "广东省委港澳办，2026 年 1 月",
+          "cases": [
+            {
+              "label": "客流",
+              "heading": "一年有多少人次过关？",
+              "figure": "3,000",
+              "unit": "万人次",
+              "context": "2025 年出入境客流首次突破",
+              "detail": "港珠澳大桥珠海公路口岸于 2018 年 10 月对外开放。到 2025 年，年客流首次跨过这道门槛。",
+              "route": "bridge"
+            },
+            {
+              "label": "车流",
+              "heading": "车辆往来有多频繁？",
+              "figure": "600",
+              "unit": "万辆次",
+              "context": "2025 年出入境车流首次突破",
+              "detail": "同一口岸，同一年，车流也创下新纪录。同一辆车多次往返，会计入多个车次。",
+              "route": "bridge"
+            },
+            {
+              "label": "三地",
+              "heading": "谁在桥的另一端？",
+              "figure": "3",
+              "unit": "地",
+              "context": "香港、珠海、澳门",
+              "detail": "大桥东接香港，西连珠海和澳门。从珠海出发去香港，原本要绕行的海面变成了通道。",
+              "route": "bridge"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "广深港高铁",
+          "voyage": {
+            "pages": "22",
+            "label": "三维飞行",
+            "guide": "先看桥的位置，再切客流、车流。提醒学生同一个人往返多次会计入多个人次。点沿线飞行，走到海底隧道处停下。",
+            "thumbnail": "Assets/storyboard/bay-21.webp"
+          }
+        },
+        "nextNodeId": "bay-22"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-22",
+      "position": {
+        "x": 852,
+        "y": 454
+      },
+      "data": {
+        "title": "23 广深港高铁",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 22,
+          "sourcePage": 23,
+          "short": "广深港高铁",
+          "title": "广深港高铁",
+          "prompt": "从香港西九龙出发，哪一段还要算上进站和过关的时间？",
+          "photo": "Assets/image/高铁站点.jpg",
+          "caption": "广深港高铁部分车站示意，车票信息以铁路发布为准",
+          "credit": "深圳市口岸办、国家铁路局，2026 年",
+          "cases": [
+            {
+              "label": "广州南",
+              "heading": "西九龙到广州南",
+              "figure": "47",
+              "unit": "分钟",
+              "context": "香港西九龙 → 广州南，最快",
+              "detail": "列车从香港驶入深圳，沿铁路线北上广州。这是最快车程，还要为通关和市内接驳留时间。",
+              "route": "railGz"
+            },
+            {
+              "label": "深圳北",
+              "heading": "西九龙到深圳北",
+              "figure": "17",
+              "unit": "分钟",
+              "context": "香港西九龙 → 深圳北，最快",
+              "detail": "相同的出发站，换一个目的地，通勤时间就不同。你还需要哪段接驳才能到校？",
+              "route": "railSz"
+            },
+            {
+              "label": "福田",
+              "heading": "西九龙到福田",
+              "figure": "14",
+              "unit": "分钟",
+              "context": "香港西九龙 → 福田，最快",
+              "detail": "把这段高铁车程放进一小时的出行计划，余下的时间够不够走完整段路？",
+              "route": "railFt"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "深中通道",
+          "voyage": {
+            "pages": "23",
+            "label": "站点比较",
+            "guide": "分别点广州南、深圳北、福田。这里比较最快列车运行时间。把通关、候车和市内接驳加回去，估算自己的门到门时间。",
+            "thumbnail": "Assets/storyboard/bay-22.webp"
+          }
+        },
+        "nextNodeId": "bay-23"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-23",
+      "position": {
+        "x": 1136,
+        "y": 454
+      },
+      "data": {
+        "title": "24 深中通道",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 23,
+          "sourcePage": 24,
+          "short": "深中通道",
+          "title": "深中通道",
+          "prompt": "两岸离得更近了，哪些人会最先改变出行方式？",
+          "photo": "Assets/image/深中通道.png",
+          "caption": "深中通道与港珠澳大桥区位对照，课件资料图",
+          "credit": "深圳市交通运输局、南方日报，2024–2026 年",
+          "cases": [
+            {
+              "label": "车程",
+              "heading": "跨江通行缩短了多久？",
+              "figure": "30",
+              "unit": "分钟",
+              "context": "深圳与中山之间，通车后约",
+              "detail": "过去车程约 2 小时。通道从深圳机场互通通向中山马鞍岛，把珠江口两岸拉近了。",
+              "route": "szZs"
+            },
+            {
+              "label": "首日",
+              "heading": "通车第一天有多忙？",
+              "figure": "12.5",
+              "unit": "万车次",
+              "context": "开通后首个 24 小时，约",
+              "detail": "2024 年 6 月 30 日通车。到次日早上 7 时车流已达 7.6 万车次，满 24 小时约为 12.5 万车次。",
+              "route": "szZs"
+            },
+            {
+              "label": "一年",
+              "heading": "来往会持续吗？",
+              "figure": "3,155",
+              "unit": "万车次",
+              "context": "开通一周年，累计超过",
+              "detail": "截至 2025 年 6 月 30 日，深中通道开通满一年。试着把一年的车流量换算成平均每天的车流量。",
+              "route": "szZs"
+            },
+            {
+              "label": "五一",
+              "heading": "假期为什么还会堵？",
+              "figure": "19.07",
+              "unit": "万车次",
+              "context": "2026 年 5 月 1 日，单日",
+              "detail": "用这个假日的单日车流和首年日均车流比较。出行方便了，需求也会随之变化。",
+              "route": "szZs"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "城际接驳",
+          "voyage": {
+            "pages": "24",
+            "label": "时距变化",
+            "guide": "比较通车前后车程。再比较首个 24 小时、全年和假期峰值的时间范围，追问哪一个数字能代表平常的一天。",
+            "thumbnail": "Assets/storyboard/bay-23.webp"
+          }
+        },
+        "nextNodeId": "bay-24"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-24",
+      "position": {
+        "x": 0,
+        "y": 681
+      },
+      "data": {
+        "title": "25 城际接驳",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 24,
+          "sourcePage": 25,
+          "short": "城际接驳",
+          "title": "从新塘南到两座机场",
+          "prompt": "同一个换乘站，怎样把两座机场接进一张网？",
+          "photo": "Assets/image/城际生活圈.png",
+          "caption": "课件中的一小时生活圈愿景示意，图中时间并非本线路时刻表",
+          "credit": "广州市交通运输局、增城区政府，2026 年 8 月",
+          "cases": [
+            {
+              "label": "白云机场",
+              "heading": "向北接上机场",
+              "figure": "39",
+              "unit": "分钟",
+              "context": "新塘南 → 广州白云机场，示例车程",
+              "detail": "2026 年 7 月，竹料至新塘南段开通。这段线路建设时称“新白广城际”，在竹料接上广州东环。",
+              "route": "airNorth"
+            },
+            {
+              "label": "宝安机场",
+              "heading": "向南通往深圳",
+              "figure": "48",
+              "unit": "分钟",
+              "context": "新塘南 → 深圳宝安机场，示例车程",
+              "detail": "从新塘南转向南，经东莞到达深圳机场站。两段车程都从新塘南起算。",
+              "route": "airSouth"
+            },
+            {
+              "label": "看全线",
+              "heading": "原先的断点在哪里？",
+              "figure": "2",
+              "unit": "座机场",
+              "context": "新塘南串联两端",
+              "detail": "新线在新塘南衔接穗莞深城际，让广州、东莞和深圳的旅客有了更多去机场的选择。",
+              "route": "airAll"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "车辆跨境",
+          "voyage": {
+            "pages": "25",
+            "label": "线路切换",
+            "guide": "选择白云机场和深圳机场，先看两段，再看全线。两段车程都从新塘南算起，不能直接把它们当作两座机场间的实际车程。",
+            "thumbnail": "Assets/storyboard/bay-24.webp"
+          }
+        },
+        "nextNodeId": "bay-25"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-25",
+      "position": {
+        "x": 284,
+        "y": 681
+      },
+      "data": {
+        "title": "26 车辆跨境",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 25,
+          "sourcePage": 26,
+          "short": "车辆跨境",
+          "title": "车往哪边开？",
+          "prompt": "桥已经通了，为什么还需要三项通行安排？",
+          "photo": "Assets/image/粤车南下.jpg",
+          "caption": "港珠澳大桥珠海公路口岸“粤车南下”专用通道",
+          "credit": "国家发展改革委、交通运输部，2025–2026 年",
+          "cases": [
+            {
+              "label": "港车北上",
+              "heading": "从香港驶入广东",
+              "figure": "102",
+              "unit": "万辆次",
+              "context": "2025 年初至 7 月 1 日，港车北上出入境",
+              "detail": "经港珠澳大桥珠海公路口岸的“港车北上”已突破百万辆次。这一数字只统计这项安排。",
+              "route": "hkNorth"
+            },
+            {
+              "label": "澳车北上",
+              "heading": "从澳门驶入广东",
+              "figure": "澳门",
+              "unit": "→ 珠海",
+              "context": "澳车北上",
+              "detail": "符合条件的澳门单牌车经大桥珠海公路口岸进入广东。和港车北上相比，这段路短在哪里？",
+              "route": "moNorth"
+            },
+            {
+              "label": "粤车南下",
+              "heading": "从广东驶向香港",
+              "figure": "广东",
+              "unit": "→ 香港",
+              "context": "粤车南下",
+              "detail": "2025 年，广东车辆经大桥南下香港的安排开始实施。不同方向的车辆都需要相应的通行手续。",
+              "route": "gdSouth"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "口岸查验",
+          "voyage": {
+            "pages": "26",
+            "label": "双向往来",
+            "guide": "请学生指出车从哪一侧出发。桥面是同一座桥，车辆跨境为什么还要有不同的通行安排？",
+            "thumbnail": "Assets/storyboard/bay-25.webp"
+          }
+        },
+        "nextNodeId": "bay-26"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-26",
+      "position": {
+        "x": 568,
+        "y": 681
+      },
+      "data": {
+        "title": "27 口岸查验",
+        "image": "Assets/image/珠江口水系.svg",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "transit",
+          "chapter": "硬联通",
+          "page": 26,
+          "sourcePage": 27,
+          "short": "口岸查验",
+          "title": "过关时，少了哪一步？",
+          "prompt": "不同的查验制度怎样协作，才能让旅客少跑一段路？",
+          "photo": "Assets/image/青茂口岸.jpg",
+          "caption": "青茂口岸合作快捷查验通道",
+          "credit": "珠海市政府、深圳市口岸办，2026 年",
+          "cases": [
+            {
+              "label": "青茂",
+              "heading": "珠海与澳门合作查验",
+              "figure": "一次放行",
+              "context": "青茂口岸 · 合作查验",
+              "detail": "符合条件的旅客走合作快捷通道，两地查验在同一条通道内衔接，减少重复排队。",
+              "route": "qingmao"
+            },
+            {
+              "label": "横琴",
+              "heading": "旅客和车辆如何过关？",
+              "figure": "联合查验",
+              "context": "横琴口岸 · 合作查验、一次放行",
+              "detail": "除了旅客查验，横琴口岸还设有联合一站式车道。步行和驾车的查验流程各有不同。",
+              "route": "hengqin"
+            },
+            {
+              "label": "西九龙",
+              "heading": "为什么叫“一地两检”？",
+              "figure": "一地两检",
+              "context": "香港西九龙站口岸",
+              "detail": "旅客在西九龙站内分别办理香港和内地的出入境手续。两地查验放在了同一座车站里。",
+              "route": "kowloon"
+            }
+          ],
+          "art": "Assets/image/珠江口水系.svg",
+          "next": "规则对接",
+          "voyage": {
+            "pages": "27",
+            "label": "流程对比",
+            "guide": "把旅客与车辆分开讨论。青茂、横琴与西九龙的安排并不相同，哪些步骤可以合办，哪些仍要分别办理？",
+            "thumbnail": "Assets/storyboard/bay-26.webp"
+          }
+        },
+        "nextNodeId": "bay-27"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-27",
+      "position": {
+        "x": 852,
+        "y": 681
+      },
+      "data": {
+        "title": "28 规则对接",
+        "image": "Assets/image/珠江口.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "rules",
+          "chapter": "软联通",
+          "page": 27,
+          "sourcePage": 28,
+          "short": "规则对接",
+          "title": "路通了，事情就能办成吗？",
+          "prompt": "选一个难题，找出能帮上忙的制度安排。",
+          "art": "Assets/image/珠江口.png",
+          "credit": "广东省推进粤港澳大湾区规则衔接机制对接典型案例、课程教案",
+          "cases": [
+            {
+              "label": "跨境执业",
+              "heading": "工程师跨境接项目，原来的资格怎么用？",
+              "match": "执业资格互认",
+              "detail": "部分专业通过资格互认、备案等衔接机制，让符合条件的人才跨境执业。不同职业有各自的要求。"
+            },
+            {
+              "label": "产品标准",
+              "heading": "三地企业合作生产食品，按什么标准验收？",
+              "match": "湾区标准",
+              "detail": "三地共同研制可通用的标准，让生产方和采购方有共同的质量依据。"
+            },
+            {
+              "label": "科研经费",
+              "heading": "广东高校和港澳团队合作，科研经费怎么到位？",
+              "match": "科研资金跨境拨付",
+              "detail": "符合规定的财政科研项目，可将资金拨至参与项目的港澳单位，让合作团队有经费开展研究。"
+            },
+            {
+              "label": "药品器械",
+              "heading": "内地医院急需已在港澳上市的药品，怎么办？",
+              "match": "港澳药械通",
+              "detail": "指定医疗机构可按规定申请使用符合条件、临床急需的港澳药械。适用范围和审批条件仍然保留。"
+            },
+            {
+              "label": "异地服务",
+              "heading": "人在澳门，办内地政务一定要跑回去吗？",
+              "match": "政务服务跨境通办",
+              "detail": "纳入清单的政务可通过跨境渠道办理。换成金融服务，还能想到“跨境理财通”这样的安排。"
+            }
+          ],
+          "next": "龙船夜训",
+          "voyage": {
+            "pages": "28",
+            "label": "规则配对",
+            "guide": "让学生选一项实际困难，再配一条制度安排。回想前面选过的堵点，资格互认、湾区标准和经费跨境分别回应了什么？",
+            "thumbnail": "Assets/storyboard/bay-27.webp"
+          }
+        },
+        "nextNodeId": "bay-28"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-28",
+      "position": {
+        "x": 1136,
+        "y": 681
+      },
+      "data": {
+        "title": "29 龙船夜训",
+        "image": "Assets/image/龙船入弯.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "dragon",
+          "chapter": "心联通",
+          "page": 28,
+          "sourcePage": 29,
+          "short": "龙船夜训",
+          "title": "每周五放学，\n他为什么赶回佛山？",
+          "prompt": "从“回得去”到“想回去”，中间多了什么？",
+          "art": "Assets/image/龙船入弯.png",
+          "photo": "Assets/image/叠滘龙船.png",
+          "caption": "佛山南海叠滘龙船，课件报道截图",
+          "credit": "央视新闻、粤港澳大湾区门户网，2024 年",
+          "cases": [
+            {
+              "label": "澳门放学",
+              "heading": "周五，澳门",
+              "context": "澳门 → 佛山南海",
+              "detail": "2024 年，澳门高二学生温永铖每到周五放学就过关回老家。来回要花六个小时，是什么让他每周都愿意走这一趟？"
+            },
+            {
+              "label": "回村夜训",
+              "heading": "夜里，叠滘潭头村",
+              "context": "一条龙船，三个急弯",
+              "detail": "他赶回村里练龙船漂移。入弯、转向、出弯，几十个人得一起发力。训练后，表舅还把他拉回船上，单独教他转弯时怎样用桨。"
+            },
+            {
+              "label": "同船的人",
+              "heading": "他也成了船队的一员",
+              "context": "从爷爷、爸爸到自己",
+              "detail": "爷爷和爸爸都当过龙船队的鼓手。如今，他和儿时的伙伴坐在同一条船上，练的是过弯，也在接续家乡的传统。"
+            }
+          ],
+          "next": "三地志愿者",
+          "voyage": {
+            "pages": "29",
+            "label": "人物短片",
+            "guide": "播放《同一条船》或逐步读故事。澳门学生每周回佛山，是距离变短了，还是他想做的事情值得往返？",
+            "film": {
+              "title": "同一条船",
+              "seconds": 30,
+              "cues": [
+                "放学以后",
+                "叠滘龙船",
+                "全运会",
+                "志愿者",
+                "身边的小事"
+              ],
+              "path": "Assets/video/同一条船.mp4"
+            },
+            "thumbnail": "Assets/storyboard/bay-28.webp"
+          }
+        },
+        "nextNodeId": "bay-29"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "bay-29",
+      "position": {
+        "x": 0,
+        "y": 908
+      },
+      "data": {
+        "title": "30 三地志愿者",
+        "image": "Assets/image/十五运会.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayAtlas",
+          "mode": "games",
+          "chapter": "心联通",
+          "page": 29,
+          "sourcePage": 30,
+          "short": "三地志愿者",
+          "title": "近五万名“小海豚”并肩服务",
+          "prompt": "你见过哪些让湾区人走得更近的事？你愿意做哪一步？",
+          "art": "Assets/image/十五运会.png",
+          "photo": "Assets/image/赛场互动.jpg",
+          "caption": "十五运会吉祥物在赛场互动",
+          "mascots": [
+            "Assets/image/喜洋洋.jpg",
+            "Assets/image/乐融融.jpg"
+          ],
+          "credit": "十五运会组委会、南方+，2025 年 11 月",
+          "cases": [
+            {
+              "label": "广东",
+              "heading": "把观众带到正确的座位",
+              "figure": "30,000",
+              "unit": "人",
+              "context": "广东赛区赛会志愿者",
+              "detail": "遇到第一次来看比赛的外地观众，你会怎样把场馆里的路线说清楚？"
+            },
+            {
+              "label": "香港",
+              "heading": "让不同语言的观众都听得懂",
+              "figure": "16,000",
+              "unit": "余人",
+              "context": "香港志愿者团队",
+              "detail": "一位观众听不懂场馆广播，你可以用哪些方式帮他弄明白接下来的安排？"
+            },
+            {
+              "label": "澳门",
+              "heading": "让跨城观赛少一点慌张",
+              "figure": "3,500",
+              "unit": "余人",
+              "context": "澳门志愿者团队",
+              "detail": "一位观众要过关赶下一场比赛，你会提醒他预留哪些时间，向谁确认路线？"
+            }
+          ],
+          "next": "小组研究",
+          "voyage": {
+            "pages": "30",
+            "label": "情境扮演",
+            "guide": "切换三个赛区，各请一组模拟一次接待。小海豚是志愿者昵称，喜洋洋和乐融融是以中华白海豚为原型的吉祥物。",
+            "activity": {
+              "round": "connect",
+              "title": "你见过哪些湾区“心联通”的事？",
+              "prompt": "用一句话讲一个真实细节，不写姓名。",
+              "columns": [
+                {
+                  "label": "我的观察",
+                  "items": [
+                    "文化与乡情",
+                    "校园与社团",
+                    "志愿服务",
+                    "亲友往来",
+                    "其他"
+                  ]
+                }
+              ]
+            },
+            "thumbnail": "Assets/storyboard/bay-29.webp"
+          }
+        },
+        "nextNodeId": "voy-workshop"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-workshop",
+      "position": {
+        "x": 284,
+        "y": 908
+      },
+      "data": {
+        "title": "31 小组研究",
+        "image": "Assets/image/校园.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "workshop",
+          "chapter": "我与湾区共成长",
+          "title": "如果由你来推荐一座城市",
+          "prompt": "小组任选一题。可以请 AI 帮忙列线索，再去学校或政府官网核实。用一分钟分享一项有依据的发现。",
+          "art": "Assets/image/校园.png",
+          "items": [
+            {
+              "label": "升学深造",
+              "heading": "什么机会适合本校同学？",
+              "detail": "选一所湾区高校或一个合作项目。哪类同学可以申请？一项必须满足的条件是什么？",
+              "aside": "我想读___，学校要求___。我在___核实了。",
+              "image": "Assets/image/校园.png"
+            },
+            {
+              "label": "高校寻访",
+              "heading": "哪所湾区新大学与我校有联系？",
+              "detail": "找两所学校的公开报道，核对项目名称与双方角色。共同参加活动与联合培养学生，有哪些不同？",
+              "aside": "两校在___开展了___。现有证据还不能说明___。",
+              "image": "Assets/image/珠江夜航.jpg"
+            },
+            {
+              "label": "城市推介官",
+              "heading": "给同学一个留下来的理由",
+              "detail": "选一座你喜欢的城市。说出三个优点、一种职业机会，再举出一项湾区建设带来的变化。",
+              "aside": "我推荐___。如果你想做___，这里的___能帮你。",
+              "image": "Assets/image/维港.jpg"
+            }
+          ],
+          "voyage": {
+            "pages": "31",
+            "label": "限时探究",
+            "guide": "三项任务任选一项。第一组关注广州南方学院学生能否申请，第二组查证高校之间的联系，第三组说清城市的吸引力。给出资料名称、发布单位和时间，追问 AI 可能遗漏的条件。",
+            "activity": {
+              "round": "group",
+              "title": "你们发现了什么？",
+              "prompt": "写下小组结论和可查的出处，不要填写个人信息。",
+              "columns": [
+                {
+                  "label": "本组任务",
+                  "items": [
+                    "升学深造",
+                    "高校寻访",
+                    "城市推介官"
+                  ]
+                }
+              ]
+            },
+            "thumbnail": "Assets/storyboard/voy-workshop.webp"
+          },
+          "next": "下一步"
+        },
+        "nextNodeId": "voy-future"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-future",
+      "position": {
+        "x": 568,
+        "y": 908
+      },
+      "data": {
+        "title": "32 下一步",
+        "image": "Assets/image/合力造物.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "future",
+          "chapter": "我与湾区共成长",
+          "title": "下一个问题，你想参与哪一个？",
+          "prompt": "面向“十五五”，大湾区怎样把已有的合作做得更深？",
+          "art": "Assets/image/合力造物.png",
+          "items": [
+            {
+              "label": "科技创新",
+              "heading": "从改进产品到提出新问题",
+              "detail": "假设你加入机器人团队，怎样选一项值得从头研究的核心技术？",
+              "aside": "原始创新"
+            },
+            {
+              "label": "市场一体化",
+              "heading": "少一次重复办理",
+              "detail": "想想刚才的堵点，怎样让一项证明在符合条件时跨城使用？",
+              "aside": "互联互通"
+            },
+            {
+              "label": "制度型开放",
+              "heading": "先在合作平台试一次",
+              "detail": "从四大平台中选一个，怎样判断一项新规则值得推广？",
+              "aside": "规则衔接"
+            },
+            {
+              "label": "区域协同",
+              "heading": "让更多地方参与进来",
+              "detail": "珠江口黄金内湾有研发和订单，怎样让广东其他地区也参与协作？",
+              "aside": "全省融湾"
+            },
+            {
+              "label": "发展与安全",
+              "heading": "数据怎样用得放心？",
+              "detail": "跨城团队需要哪些数据？哪些信息应当留在本地？谁来明确使用范围？",
+              "aside": "安全边界"
+            }
+          ],
+          "voyage": {
+            "pages": "32",
+            "label": "未来议题",
+            "guide": "把学生想参与的问题与专业相连。回到科技创新、市场一体化、制度型开放、珠江口黄金内湾带动全省以及统筹发展与安全。",
+            "thumbnail": "Assets/storyboard/voy-future.webp"
+          },
+          "next": "同伴访谈"
+        },
+        "nextNodeId": "voy-interview"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-interview",
+      "position": {
+        "x": 852,
+        "y": 908
+      },
+      "data": {
+        "title": "33 同伴访谈",
+        "image": "Assets/image/向海而行.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "interview",
+          "chapter": "我与湾区共成长",
+          "title": "两人一组，交换未来计划",
+          "prompt": "从一个身边的故事谈起。采访结束后，给同伴一个具体建议，然后交换角色。",
+          "art": "Assets/image/向海而行.png",
+          "items": [
+            {
+              "label": "心联通",
+              "heading": "哪一刻，你感到彼此很近？",
+              "detail": "说一个真实的湾区故事。当时谁做了什么？如果再来一次，你会怎样做得更好？",
+              "aside": "我还想知道，当时你为什么愿意参与？"
+            },
+            {
+              "label": "方向",
+              "heading": "毕业以后，你想走哪条路？",
+              "detail": "考编、深造、到企业工作，还是创业？如果深造，考虑境内还是境外？如果就业，想去哪类企业？",
+              "aside": "这条路最吸引你的是什么？"
+            },
+            {
+              "label": "专业与城市",
+              "heading": "你想在哪里发挥所长？",
+              "detail": "选择本专业还是其他兴趣？想在哪座城市生活？湾区的一项变化怎样影响你的判断？",
+              "aside": "哪一项城市资源与你的目标有关？"
+            },
+            {
+              "label": "准备",
+              "heading": "你已经准备好了什么？",
+              "detail": "说出一个优势和一个需要补足的地方。未来七天可以先完成哪件小事？",
+              "aside": "怎么知道这一步已经做到？"
+            },
+            {
+              "label": "互评",
+              "heading": "把刚才听到的想法还给同伴",
+              "detail": "先复述对方的目标，请对方确认，再给一条具体建议。现在可以交换角色了。",
+              "aside": "我听到你的目标是___。建议先去___，因为___。"
+            }
+          ],
+          "voyage": {
+            "pages": "33",
+            "label": "采访与互评",
+            "guide": "请先征得同伴同意，不记录姓名、联系方式等个人信息。先问开放问题，再追问例子。复述一次确认理解，最后给一个一周内可执行的建议。可用学习通完成组内互评。",
+            "activity": {
+              "round": "interview",
+              "title": "同伴访谈后，你打算先做什么？",
+              "prompt": "写下七天内能做的一步，不填姓名和联系方式。",
+              "columns": [
+                {
+                  "label": "方向",
+                  "items": [
+                    "升学",
+                    "考编",
+                    "企业就业",
+                    "创业",
+                    "还在探索"
+                  ]
+                },
+                {
+                  "label": "下一步",
+                  "items": [
+                    "核对招生要求",
+                    "走访企业",
+                    "体验城市",
+                    "参加项目",
+                    "请教前辈"
+                  ]
+                }
+              ]
+            },
+            "thumbnail": "Assets/storyboard/voy-interview.webp"
+          },
+          "next": "回到自己"
+        },
+        "nextNodeId": "voy-closing"
+      }
+    },
+    {
+      "type": "Image",
+      "id": "voy-closing",
+      "position": {
+        "x": 1136,
+        "y": 908
+      },
+      "data": {
+        "title": "33 回到自己",
+        "image": "Assets/image/向海而行.png",
+        "fit": "contain",
+        "backgroundColor": "#061f28",
+        "advanceMode": "click",
+        "lesson": {
+          "kind": "bayVoyage",
+          "mode": "closing",
+          "chapter": "我与湾区共成长",
+          "title": "下一程，你想去哪里？",
+          "prompt": "从同饮一江水，到一起做成一件事。你愿意先迈出哪一步？",
+          "art": "Assets/image/向海而行.png",
+          "items": [
+            {
+              "label": "我的七天计划",
+              "heading": "七天以内",
+              "detail": "我准备去___，和___一起，先完成___。",
+              "aside": ""
+            }
+          ],
+          "voyage": {
+            "pages": "33",
+            "label": "课后行动",
+            "guide": "请一位同学把开课时的愿望改写成行动。课堂回应只保存在本次本地服务中。需要留存的统计可在关闭前导出，不包含学生留言。",
+            "thumbnail": "Assets/storyboard/voy-closing.webp"
+          },
+          "next": "回到开场"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-voy-cover",
+      "source": "node_start",
+      "target": "voy-cover",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-agenda",
+      "source": "voy-cover",
+      "target": "voy-agenda",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-archive",
+      "source": "voy-agenda",
+      "target": "voy-archive",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-chart",
+      "source": "voy-archive",
+      "target": "voy-chart",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-09",
+      "source": "voy-chart",
+      "target": "bay-09",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-decision",
+      "source": "bay-09",
+      "target": "voy-decision",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-gold",
+      "source": "voy-decision",
+      "target": "voy-gold",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-horizon",
+      "source": "voy-gold",
+      "target": "voy-horizon",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-links",
+      "source": "voy-horizon",
+      "target": "voy-links",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-cities",
+      "source": "voy-links",
+      "target": "voy-cities",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-review",
+      "source": "voy-cities",
+      "target": "voy-review",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-platforms",
+      "source": "voy-review",
+      "target": "voy-platforms",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-21",
+      "source": "voy-platforms",
+      "target": "bay-21",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-22",
+      "source": "bay-21",
+      "target": "bay-22",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-23",
+      "source": "bay-22",
+      "target": "bay-23",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-24",
+      "source": "bay-23",
+      "target": "bay-24",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-25",
+      "source": "bay-24",
+      "target": "bay-25",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-26",
+      "source": "bay-25",
+      "target": "bay-26",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-27",
+      "source": "bay-26",
+      "target": "bay-27",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-28",
+      "source": "bay-27",
+      "target": "bay-28",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-bay-29",
+      "source": "bay-28",
+      "target": "bay-29",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-workshop",
+      "source": "bay-29",
+      "target": "voy-workshop",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-future",
+      "source": "voy-workshop",
+      "target": "voy-future",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-interview",
+      "source": "voy-future",
+      "target": "voy-interview",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    },
+    {
+      "id": "edge-voy-closing",
+      "source": "voy-interview",
+      "target": "voy-closing",
+      "sourceHandle": "flow-out",
+      "targetHandle": "flow-in"
+    }
+  ],
+  "inventory": [],
+  "variables": [],
+  "transitionMode": "none",
+  "transitionDurationMs": 0,
+  "liveSession": {
+    "localBoardOnly": true,
+    "showDanmaku": false,
+    "showVoteBadges": false,
+    "showVoteTallyInPanel": false,
+    "liveRoomMode": "random",
+    "danmakuQuickPhrases": [
+      "这条路线怎么走？",
+      "这里有什么堵点？",
+      "我有另一个例子",
+      "可以再看一次吗？"
+    ]
+  }
+}

@@ -18,6 +18,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createFlowService } from '../public/pack-launcher/flow-server.mjs';
 
 const VIDEO_EXT = new Set(['.mp4', '.webm', '.ogg', '.mov', '.m4v']);
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp']);
@@ -330,14 +331,16 @@ export function localCoursesPlugin(options) {
     handle(req, res).catch((e) => sendJson(res, 500, { error: e.message || 'internal error' }));
   };
 
+  function configure(server) {
+    const service = createFlowService(path.resolve(server.config.root, 'public/pack-template'));
+    server.middlewares.use(service.middleware);
+    server.middlewares.use(middleware);
+    server.httpServer?.once('close', service.dispose);
+  }
   return {
     name: 'chixin-local-courses',
-    configureServer(server) {
-      server.middlewares.use(middleware);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(middleware);
-    },
+    configureServer: configure,
+    configurePreviewServer: configure,
   };
 }
 

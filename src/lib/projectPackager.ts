@@ -98,7 +98,7 @@ function buildPackRuntimeConfigJson(): string | null {
 function buildIndexHtml(project: FmvProject): string {
   const title = escapeHtml(project.projectName || 'FmvMaker');
   const json = JSON.stringify(project).replace(/<\//g, '<\\/');
-  const packConfig = buildPackRuntimeConfigJson();
+  const packConfig = project.liveSession?.localBoardOnly ? null : buildPackRuntimeConfigJson();
   const packConfigScript = packConfig
     ? `\n    <script id="fmv-pack-config" type="application/json">${packConfig}</script>`
     : '';
@@ -203,9 +203,46 @@ const README = `FmvMaker 独立播放器包
 - Assets/                  视频、图片、音频等资源
 `;
 
+const VOYAGE_GUIDE = `赤心画布 · 粤港澳大湾区智慧课堂
+
+解压整个压缩包，再双击“启动互动课堂.bat”，上课时请保持启动窗口开启。
+使用 Windows 便携版无需另装软件。自行从画布导出且包内没有 runtime/node.exe 时，请先安装 Node.js 20 或更高版本。
+只做本机演示时，用 Chrome 或 Edge 打开 index.html。影片和地图均在本机，手机互动需要启动程序。
+
+用方向键或翻页笔前进、后退，按 M 打开目录，H 看讲课提示，Esc 返回。提示会出现在投影上。
+有短片时按 V，空格暂停，点影片顶部章节可停在关键画面。直接从播放器跳出会回到原来的提问。
+
+手机互动共七轮，同一节课只需扫码一次。老师与学生须处在同一允许互访的局域网。
+1. 课前先点“开始上课”，按 Q 或点“手机互动”。选择授课电脑所在的网络地址，请学生用手机扫码并保留页面。
+2. 自己也扫学生码，点手机下方“教师配对”，在大屏“教师选稿”中输入自己手机显示的六位码。配对后，点教师手机顶部“讲课”看私下提示、翻页、切换堵点或操控短片。点“选稿”返回作品列表。
+3. 学生在手机点选，理由选填。进入下一道互动时手机自动换题。老师在手机上选一份上屏或两份对照。
+4. 战略支点一节点“进入湾区”，学生选要素、入口和市场。也可直接在大屏点“看一条示例”。
+5. 点“看湾区协作”，再点“追问堵点”“看原话”“回到湾区熔炉”。选具体堵点后点“如果全部统一？”，再谈破局和尝试疏通。
+6. 结束前按 M，可导出七轮人数和选项分布，文件不含留言。点“结束互动”并确认清除后关闭启动窗口。
+
+校园网如不允许设备互访，可使用允许互访的课堂热点。无网络时可以大屏点选和口头讨论。
+地理数据与授权见同目录“地图资料.txt”。`;
+
+const BOARD_GUIDE = `赤心画布 · 互动课堂
+
+完整解压文件夹后，Windows 双击「启动互动课堂.bat」，保持启动窗口开启。
+如包中没有 runtime/node.exe，请先安装 Node.js 20 或更高版本。
+macOS 和 Linux 安装 Node.js 后运行「启动播放器.command」或「启动播放器.sh」。
+只用本机演示可以用 Chrome 或 Edge 打开 index.html。
+
+1. 电脑和手机接入同一允许互访的局域网。选择“邀请学生”，确认二维码下方是授课电脑当前的网络地址。
+2. 老师也扫同一个码，点手机底部“教师配对”，在电脑的“教师选稿”中输入自己手机的六位码。
+3. 学生依次点选要素、湾区入口、目标市场，理由选填，点“提交给老师”。
+4. 老师选一条路线确认上屏，或选两条对照上屏。点“湾区熔炉”看协作过程，点“看全湾汇流”看不同要素汇合、分流。
+5. 依次点“追问堵点”“看原话”“回到湾区熔炉”。切换四个堵点，观察上游排队和下游停流。点“模拟疏通”放行，再点“追问破局”继续看原话。
+6. 讨论结束后点“教师选稿”再结束本轮。退出课堂时关闭启动窗口。
+如校园无线网络禁止设备互访，可改用允许互访的课堂热点，也可以在大屏点选演示。
+
+地图数据来源与授权见同目录的「地图资料.txt」。`;
+
 async function loadTemplateFile(name: string): Promise<string> {
   const response = await fetch(`/pack-template/${name}`);
-  if (!response.ok) {
+  if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
     throw new Error(`缺少播放器模板「${name}」。请在项目根目录执行: npm run build:player`);
   }
   return response.text();
@@ -213,7 +250,7 @@ async function loadTemplateFile(name: string): Promise<string> {
 
 async function loadLauncherFile(name: string): Promise<string> {
   const response = await fetch(`/pack-launcher/${encodeURIComponent(name)}`);
-  if (!response.ok) {
+  if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
     throw new Error(`缺少启动脚本「${name}」。请确认 public/pack-launcher/ 目录完整`);
   }
   return response.text();
@@ -236,19 +273,41 @@ export async function packProjectToZip(
 
   zip.file('index.html', buildIndexHtml(project));
   zip.file(PROJECT_FILE, projectJson);
-  zip.file('使用说明.txt', USER_GUIDE);
-  zip.file('README.txt', README);
-
-  zip.file('启动播放器.bat', buildStartPlayerBat());
-  zip.file('StartPlayer.bat', buildStartPlayerBat());
-
-  for (const name of LAUNCHER_SCRIPT_FILES) {
-    const content = await loadLauncherFile(name);
-    zip.file(
-      name,
-      content,
-      UNIX_EXECUTABLE_LAUNCHERS.has(name) ? { unixPermissions: 0o755 } : undefined,
-    );
+  const lessons = project.nodes.map(getLesson);
+  const hasBoard = lessons.some(item => item?.kind === 'flowBoard'||item?.voyage?.activity);
+  const boardGuide = lessons.some(item=>item?.voyage)?VOYAGE_GUIDE:BOARD_GUIDE;
+  const relief = hasBoard || lessons.some(item => item?.kind === 'bayAtlas' && item.mode === 'transit');
+  if (relief) {
+    zip.file('bay-scene.js', await loadTemplateFile('bay-scene.js'));
+    zip.file('地图资料.txt', await loadLauncherFile('bay-notes.txt'));
+    zip.file('three-LICENSE.txt', await loadLauncherFile('three-LICENSE.txt'));
+  }
+  if (hasBoard) {
+    for (const name of ['board.js','board.css']) zip.file(name, await loadTemplateFile(name));
+    zip.file('flow-server.mjs', await loadLauncherFile('flow-server.mjs'));
+    const bat = (await loadLauncherFile('start-board.bat')).replace(/\r?\n/g,'\r\n');
+    const unix = (await loadLauncherFile('start-board.sh')).replace(/\r\n/g,'\n');
+    zip.file('启动互动课堂.bat', bat);
+    zip.file('StartBoard.sh', unix, { unixPermissions: 0o755 });
+    if (project.liveSession?.localBoardOnly) {
+      zip.file('使用说明.txt', boardGuide);
+      for (const name of ['启动播放器.bat','StartPlayer.bat']) zip.file(name,bat);
+      for (const name of UNIX_EXECUTABLE_LAUNCHERS) zip.file(name,unix,{ unixPermissions: 0o755 });
+    } else zip.file('互动课堂说明.txt', boardGuide);
+  }
+  if (!hasBoard || !project.liveSession?.localBoardOnly) {
+    zip.file('使用说明.txt', USER_GUIDE);
+    zip.file('README.txt', README);
+    zip.file('启动播放器.bat', buildStartPlayerBat());
+    zip.file('StartPlayer.bat', buildStartPlayerBat());
+    for (const name of LAUNCHER_SCRIPT_FILES) {
+      const content = await loadLauncherFile(name);
+      zip.file(
+        name,
+        content,
+        UNIX_EXECUTABLE_LAUNCHERS.has(name) ? { unixPermissions: 0o755 } : undefined,
+      );
+    }
   }
 
   for (const name of TEMPLATE_FILES) {

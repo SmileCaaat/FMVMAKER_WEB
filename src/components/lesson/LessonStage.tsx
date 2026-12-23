@@ -7,6 +7,17 @@ import { resolveVoteRoundForNode, type LiveVoteRoundSnapshot } from '../../lib/l
 import type { LiveDanmakuDoc } from '../../lib/liveSessionTypes';
 import RouteMap from './RouteMap';
 import Discussion from './Discussion';
+import type { FmvProject } from '../../types/project';
+import type { BoardHost } from '../../hooks/useBoardHost';
+import FlowStage from './board/FlowStage';
+import BayStage from './bay/BayStage';
+import './bay/bay.css';
+import './bay/atlas.css';
+import './bay/spatial.css';
+import './board/world.css';
+import './board/basin.css';
+import { VoyageShell } from './voyage/VoyageShell';
+import VoyageStage from './voyage/VoyageStage';
 
 interface LessonProps {
   lesson: Lesson;
@@ -16,6 +27,9 @@ interface LessonProps {
   preview?: boolean;
   online?: boolean;
   resolveAsset?: LessonAsset;
+  course?: FmvProject;
+  jump?: (id: string) => void;
+  boardHost?: BoardHost;
 }
 
 function ResponseWall({ replies, online }: { replies: LiveDanmakuDoc[]; online?: boolean }) {
@@ -59,7 +73,8 @@ export function ResponseDock({ feed, online }: { feed: LiveDanmakuDoc[]; online?
   );
 }
 
-export default function LessonStage({ lesson, feed, rounds, onContinue, preview, online, resolveAsset = packMediaUrl }: LessonProps) {
+export default function LessonStage({ lesson, feed, rounds, onContinue, preview, online, resolveAsset = packMediaUrl,
+  boardHost, course, jump }: LessonProps) {
   const [step, select] = useState(0);
   const [wall, showWall] = useState(false);
   const replies = usePageReplies(feed);
@@ -73,7 +88,7 @@ export default function LessonStage({ lesson, feed, rounds, onContinue, preview,
   const previous = () => wall ? showWall(false) : select(Math.max(step-1,0));
 
   useEffect(() => {
-    if (preview || lesson.kind==='campaign') return;
+    if (preview || lesson.kind==='campaign' || lesson.kind === 'flowBoard' || lesson.kind === 'bayAtlas' || lesson.kind==='bayVoyage') return;
     function key(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey ||
           (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable="true"]'))) return;
@@ -91,6 +106,16 @@ export default function LessonStage({ lesson, feed, rounds, onContinue, preview,
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   });
+
+  if (lesson.kind==='flowBoard'||lesson.kind==='bayAtlas'||lesson.kind==='bayVoyage') {
+    const stage=lesson.kind==='flowBoard' ? <FlowStage task={lesson} resolve={resolveAsset}
+      host={boardHost} onContinue={onContinue} preview={preview} /> :
+      lesson.kind==='bayAtlas' ? <BayStage lesson={lesson} resolve={resolveAsset}
+        course={course} jump={jump} onContinue={onContinue} preview={preview}/> :
+        <VoyageStage lesson={lesson} resolve={resolveAsset}/>;
+    return lesson.voyage ? <VoyageShell lesson={lesson} course={course} jump={jump} boardHost={boardHost}
+      onContinue={onContinue} resolve={resolveAsset} preview={preview}>{stage}</VoyageShell> : stage;
+  }
 
   if (lesson.kind === 'campaign') return <CampaignStage lesson={lesson} resolve={resolveAsset}
     preview={preview} onContinue={onContinue} round={resolveVoteRoundForNode(rounds, lesson.contextNodeId)} />;

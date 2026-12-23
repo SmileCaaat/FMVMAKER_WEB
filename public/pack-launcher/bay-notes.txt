@@ -1,0 +1,16 @@
+珠江口三维场景与平面备用地图
+
+教学地图只说明要素与通道之间的联系。视角、桥塔、地形高度和车辆比例为讲解调整。动画速度和车流密度无需与现实对应。标注点与线路经过简化，不能当作导航图。图中没有行政界线。
+
+水系及地表覆盖　© OpenStreetMap 贡献者，OpenFreeMap，OpenMapTiles
+https://www.openstreetmap.org/copyright
+https://openfreemap.org/
+https://openmaptiles.org/
+提取的地理数据库按 Open Database License 1.0 提供。
+https://opendatacommons.org/licenses/odbl/1-0/
+采用 OpenFreeMap 20261214_190122_pt 版本第 9 级矢量数据。可用项目 scripts/bay-area 下的 estuary.py 和 relief.py 重建。
+
+海拔　Mapzen Terrain Tiles / Tilezen。数据来源详见
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://registry.opendata.aws/terrain-tiles/
+Terrarium 高程数值已抽样、平滑和量化。工程中的三维场景和平面备用地图共享同一地理框架。

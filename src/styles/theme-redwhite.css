@@ -136,7 +136,7 @@ html {
 
 .home-card h1,
 .modal-card h3,
-.property-panel h3,
+.property-panel h3:not(:where(.lesson-mini *)),
 .connection-picker-header strong {
   font-family: var(--rw-serif);
   font-weight: 700;
@@ -144,7 +144,7 @@ html {
   color: var(--rw-ink);
 }
 
-.property-panel h3 {
+.property-panel h3:not(:where(.lesson-mini *)) {
   font-size: 15px;
   color: var(--rw-red-deep);
 }
@@ -484,7 +484,7 @@ input[type='radio'] {
   color: var(--rw-ink-3);
 }
 
-.property-panel h3 {
+.property-panel h3:not(:where(.lesson-mini *)) {
   padding-bottom: 8px;
   margin-bottom: 10px;
   border-bottom: 1px solid var(--rw-gold-line);
