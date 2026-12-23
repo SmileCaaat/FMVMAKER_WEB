@@ -1,7 +1,7 @@
 import type { FmvProjectNode, ImageNodeData } from './project';
 import type { BoardTask } from './flowBoard';
 
-/** Printed page numbers and five authored groups are shared by the player and canvas. */
+/** Default section labels for courses without their own authored table of contents. */
 export const voyageSections=['走进湾区','差异与合作','平台与交通','从路到人','我的下一步'];
 
 interface LessonBase {
@@ -10,6 +10,11 @@ interface LessonBase {
   next: string;
   voyage?: {
     pages: string;
+    section?: string;
+    /** Source slides available for comparison within an interactive segment. */
+    originals?: {page:string;image:string;moment?:'quote'|'obstacles';builds?:Record<number,string>}[];
+    /** Optional diagrams appear alongside the original click builds. */
+    atlas?: {name:string;image:string;still:string;step:number;width:number}[];
     thumbnail?:string;
     label: string;
     guide: string;
@@ -100,6 +105,10 @@ export interface FlowLesson extends LessonBase, BoardTask {
   kind: 'flowBoard';
   /** Fixed camera relief for the route, collaboration and bottleneck views. */
   stills?: [string,string,string];
+  /** Open / obstructed lotus from the original relief rendering. */
+  lotus?: [string,string];
+  /** 16 transparent frames of the original five-petal hub opening. */
+  bloom?: string;
   /** Teaching examples by element, then entry point. The market is selected live. */
   scenarios?: {
     action: string; product: string; audience: string;
@@ -138,7 +147,7 @@ export interface VoyageItem {
 
 export interface VoyageLesson extends LessonBase {
   kind: 'bayVoyage';
-  mode: 'cover'|'agenda'|'archive'|'chart'|'decision'|'gold'|'horizon'|'links'|'cities'|'review'|'platforms'|'workshop'|'future'|'interview'|'closing';
+  mode: 'original'|'cover'|'agenda'|'archive'|'chart'|'decision'|'gold'|'horizon'|'links'|'cities'|'review'|'platforms'|'workshop'|'future'|'interview'|'closing';
   art: string;
   prompt: string;
   items: VoyageItem[];

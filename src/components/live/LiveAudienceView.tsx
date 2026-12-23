@@ -12,6 +12,8 @@ import {
   watchLiveRoom,
 } from '../../lib/liveSessionCloudbase';
 import type { LiveRoomDoc } from '../../lib/liveSessionTypes';
+import { validCloudRound } from '../../lib/cloudBoard';
+import { CloudBoardForm } from './CloudBoardForm';
 
 interface LiveAudienceViewProps {
   roomId: string;
@@ -92,6 +94,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
   }, [danmakuCooldownHint]);
 
   const voting = room?.status === 'voting' && room.choices?.length;
+  const board=!closed&&validCloudRound(room?.board)?room.board:undefined;
   const questionId = room?.currentQuestionId ?? '';
 
   useEffect(() => {
@@ -188,7 +191,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
   }, []);
 
   return (
-    <div className="live-audience">
+    <div className={'live-audience'+(board?' has-cloud-board':'')}>
       <div className="live-audience-bg" aria-hidden />
 
       <header className="live-audience-hero">
@@ -208,7 +211,8 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
         </div>
       </header>
 
-      <main className={`live-audience-main${voting?' is-voting':''}`}>
+      <main className={`live-audience-main${voting||board?' is-voting':''}`}>
+        {board?<CloudBoardForm key={board.key} board={board} roomId={roomId} connected={connected} accepting={!!voting}/>:
         <section className="live-audience-card live-audience-card--vote" aria-labelledby="live-vote-heading">
           <div className="live-audience-card-head">
             <span className="live-audience-card-icon" aria-hidden>
@@ -260,7 +264,7 @@ export default function LiveAudienceView({ roomId }: LiveAudienceViewProps) {
               </ul>
             </>
           )}
-        </section>
+        </section>}
 
         <section
           className="live-audience-card live-audience-card--danmaku"

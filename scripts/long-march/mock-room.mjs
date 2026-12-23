@@ -27,7 +27,18 @@ function collection(table,filters={},offset=0,count=100,id=null) {
     doc:name=>collection(table,filters,offset,count,name),
     async get(){return {data:rows()};},
     async set(doc){write(table,id,doc);},
-    async update(doc){write(table,id,{...read(table)[id],...doc});},
+    async update(doc){
+      const old=read(table)[id],next={...old};
+      for(const [field,value] of Object.entries(doc)){
+        if(value?.[replace])next[field]=value.data;
+        else {
+          if(old[field]===null&&value&&typeof value==='object'&&!Array.isArray(value))
+            throw Error('Cannot write nested fields of null: '+field);
+          next[field]=value;
+        }
+      }
+      write(table,id,next);
+    },
     async add(doc){write(table,crypto.randomUUID(),doc);},
     watch({onChange}) {
       const onRow=(t,d)=>{
@@ -39,4 +50,5 @@ function collection(table,filters={},offset=0,count=100,id=null) {
     },
   };
 }
-export const getCloudbaseDb=()=>({collection});
+const replace=Symbol('replace');
+export const getCloudbaseDb=()=>({collection,command:{set:data=>({[replace]:true,data})}});

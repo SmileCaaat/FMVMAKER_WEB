@@ -51,6 +51,7 @@ export function Discussion(props:Props) {
     </section>
     <nav className="bay-foot talk-controls" aria-label="讨论操作">
       <button onClick={()=>move(0)}><Undo2/>回到互动</button>
+      {!!journey?.page.voyage?.originals?.length&&<button onClick={()=>journey.show('source')}>原稿</button>}
       {step===3&&!journey&&<button className="toggle-flow" onClick={()=>change({...stop,open:!stop.open})}>
         {stop.open?'再次设堵':'模拟疏通'}</button>}
       <span className="bay-spacer"/>

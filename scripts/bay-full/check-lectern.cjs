@@ -54,7 +54,7 @@ async function page(width,height,phone=false){
  try{
   b=await chromium.launch({channel:'chrome'});
   [p,t,s]=await Promise.all([page(1440,810),page(390,844,true),page(360,740,true)]);
-  await p.goto(base);await click(p,'开始上课');await p.keyboard.press('q');
+  await p.goto(base);await click(p,'开始上课');await p.keyboard.press('q');await click(p,'仅用局域网');
   const join=p.locator('.flow-join a');await join.waitFor();
   const url=new URL(await join.getAttribute('href'));url.hostname='127.0.0.1';
   await Promise.all([t.goto(url.href),s.goto(url.href)]);
@@ -64,17 +64,17 @@ async function page(width,height,phone=false){
   await click(p,'回到大屏');await click(t,'讲课');await button(t,'班级分布').waitFor();
   await tap('班级分布');await display('.voy-results');await shot('01');
   await tap('回到课堂');await expect(2);await shot('02');await next();await expect(3);
-  await tap('播放短片');await display('.voy-cinema');await button(t,'暂停影片').waitFor();
-  await tap('暂停影片');await tap('澳门街头');
+  await tap('澳门历史影像');await display('.voy-cinema');await button(t,'暂停影片').waitFor();
+  await tap('暂停影片');
   await p.waitForFunction(()=>{const v=document.querySelector('.voy-cinema video');
-    return v.paused&&!v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-25.25)<.14});
+    return v.paused&&!v.seeking&&v.readyState>=2&&Math.abs(v.duration-300)<1});
   await shot('03');await tap('回到课堂');await expect(3);await tap('共同线索');await display('.voy-album.is-end');
   await next();await expect(4);await next();await tap('经济总量');await tap('按数值排序');await shot('04');
   await tap('人均产出');await next();await expect(5);await next();
   await display('.basin-ready');await t.locator('.ink-switch-view').tap();await t.locator('.ink-decisions').waitFor();
   await s.getByRole('heading',{name:'你的湾区路线'}).waitFor();
   for(const [c,i] of [0,3,2].entries())await s.locator('.pick-col').nth(c).getByRole('button').nth(i).tap();
-  await s.getByRole('textbox').fill('让珠海和澳门的青年乐手一起登台。');
+  await s.locator('.ink-note textarea').fill('让珠海和澳门的青年乐手一起登台。');
   await click(s,'提交给老师');await click(t,'选取 1 号');await click(t,'确认上屏');
   await p.getByText(/青年乐手/).first().waitFor();
   await click(t,'讲课');await tap('看湾区协作');await display('.exchange');

@@ -8,10 +8,15 @@ import {
   type RequiredLiveSessionSettings,
 } from '../../lib/liveSessionConfig';
 import { danmakuDocKey, type LiveDanmakuDoc } from '../../lib/liveSessionTypes';
+import type { RoomKeys } from '../../types/flowBoard';
+import { inkRequest } from '../../lib/flowApi';
+import { usePolling } from '../lesson/board/usePolling';
 
 interface DanmakuOverlayProps {
   /** The host supplies a deduplicated, append-only stream for the current session. */
   feed: LiveDanmakuDoc[];
+  /** Sequence number before the first message in a bounded local window. */
+  offset?: number;
   settings: RequiredLiveSessionSettings;
   classroom?: boolean;
 }
@@ -28,6 +33,22 @@ function colorFor(userId: string) {
 }
 
 interface FlyingMessage { doc: LiveDanmakuDoc; lane: number; key: string }
+
+/** Kept outside the keyed slide tree, so a page change never resets the LAN cursor or lanes. */
+export function BoardDanmaku({room,settings}:{room:RoomKeys;settings:RequiredLiveSessionSettings}) {
+  const cursor=useRef(0);
+  const [stream,update]=useState<{offset:number;feed:LiveDanmakuDoc[]}>({offset:0,feed:[]});
+  usePolling(true,()=>inkRequest<{cursor:number;messages:LiveDanmakuDoc[]}>(
+    '/'+room.id+'/danmaku?after='+cursor.current,room.owner),batch=>{
+    if(batch.cursor<=cursor.current)return;
+    cursor.current=batch.cursor;
+    if(batch.messages.length) update(old=>{
+      const feed=[...old.feed,...batch.messages].slice(-MAX_PENDING);
+      return {feed,offset:batch.cursor-feed.length};
+    });
+  },500);
+  return <DanmakuOverlay {...stream} settings={settings} classroom/>;
+}
 
 function Message({item,seconds,colored,remove}:{
   item:FlyingMessage; seconds:number; colored:boolean; remove:(key:string)=>void;
@@ -50,7 +71,7 @@ function Message({item,seconds,colored,remove}:{
 
 /** Mount once per live session. Navigating to another page must never discard
  * a queued comment, restart its animation or replay the room history. */
-export default function DanmakuOverlay({feed,settings,classroom}:DanmakuOverlayProps) {
+export default function DanmakuOverlay({feed,offset=0,settings,classroom}:DanmakuOverlayProps) {
   const lanes=classroom ? CLASSROOM_LANES : DEFAULT_LANES;
   const [active,setActive]=useState<FlyingMessage[]>([]);
   const overlay=useRef<HTMLDivElement>(null);
@@ -62,18 +83,19 @@ export default function DanmakuOverlay({feed,settings,classroom}:DanmakuOverlayP
   const remove=(key:string)=>setActive(prev=>prev.filter(a=>a.key!==key));
 
   useEffect(()=>{
+    const end=offset+feed.length;
     if (!settings.showDanmaku || !feed.length) {
-      cursor.current=feed.length;
+      cursor.current=end;
       setActive(prev=>prev.length ? [] : prev);
       return;
     }
     // The response wall and statistics retain the full history. Following a
     // burst, the moving layer prioritizes messages that are still timely.
-    cursor.current=Math.max(cursor.current,feed.length-MAX_PENDING);
+    cursor.current=Math.max(cursor.current,offset,end-MAX_PENDING);
     let timer:number|undefined;
     function launch() {
       const host=overlay.current;
-      if (!host || cursor.current>=feed.length) return;
+      if (!host || cursor.current>=end) return;
       const wait=nextLaunch.current-performance.now();
       if (wait>0) {timer=window.setTimeout(launch,Math.ceil(wait));return;}
       const bounds=host.getBoundingClientRect();
@@ -95,16 +117,16 @@ export default function DanmakuOverlay({feed,settings,classroom}:DanmakuOverlayP
         }
       }
       if (lane===undefined) {timer=window.setTimeout(launch,120);return;}
-      const doc=feed[cursor.current++];
+      const doc=feed[cursor.current++-offset];
       const item={doc,lane,key:danmakuDocKey(doc)};
       setActive(prev=>[...prev,item]);
       nextLaunch.current=performance.now()+230;
-      if(cursor.current<feed.length) timer=window.setTimeout(launch,230);
+      if(cursor.current<end) timer=window.setTimeout(launch,230);
     }
     // Defer the first dequeue so development StrictMode can re-run safely.
-    if (cursor.current<feed.length) timer=window.setTimeout(launch,0);
+    if (cursor.current<end) timer=window.setTimeout(launch,0);
     return ()=>window.clearTimeout(timer);
-  },[feed,settings.showDanmaku,maximum,lanes]);
+  },[feed,offset,settings.showDanmaku,maximum,lanes]);
 
   if (!settings.showDanmaku) return null;
   return <div className="danmaku-overlay" ref={overlay} aria-hidden

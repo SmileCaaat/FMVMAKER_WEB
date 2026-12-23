@@ -48,7 +48,8 @@ export function Archive({lesson,step,pick,resolve}:StoryProps){
       {reveal?<><p>{card.detail}</p>
         {guesses[index]!=null&&<div className="voy-answer">
           {guesses[index]===card.answer?<><Check/>猜对了</>:'你的选择是'+card.pair?.split('|')[guesses[index]]+'，再看看照片中的线索。'}</div>}
-        {end?<button className="voy-more" onClick={()=>show('cinema')}><Play/>看短片《同饮一江水》</button>:
+        {(index===3||end)&&lesson.voyage.film?<button className="voy-more" title={lesson.voyage.film.title+'（V）'}
+          onClick={()=>show('cinema')}><Play fill="currentColor"/>{lesson.voyage.film.cues.length?'看短片《'+lesson.voyage.film.title+'》':'播放视频 · 05:00'}</button>:
           <button className="voy-more" onClick={()=>pick(step-1)}><RotateCcw/>再猜一次</button>}
         </>:<div className="voy-options">{card.pair!.split('|').map((v,i)=><button key={i}
           onClick={()=>{guess(prev=>({...prev,[index]:i}));pick(step+1);}}>

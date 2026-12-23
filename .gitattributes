@@ -10,3 +10,9 @@ public/pack-launcher/*.command text eol=lf
 deploy/autostart/chixin-cron text eol=lf
 Project/weidazhuanzheclean/Assets/video/湘江战役轮播.mp4 filter=lfs diff=lfs merge=lfs -text
 Project/weidazhuanzhe-smart/Assets/video/湘江战役轮播.mp4 filter=lfs diff=lfs merge=lfs -text
+Project/bay-area-original/原稿备份/*.pptx filter=lfs diff=lfs merge=lfs -text
+Project/bay-area-original/Assets/slides/*.png filter=lfs diff=lfs merge=lfs -text
+Project/bay-area-original/Assets/video/澳门一二三事件.mp4 filter=lfs diff=lfs merge=lfs -text
+Project/bay-area-full/Assets/video/澳门一二三事件.mp4 filter=lfs diff=lfs merge=lfs -text
+Project/bay-area-original/*.pdf binary
+Project/bay-area-full/*.pdf binary

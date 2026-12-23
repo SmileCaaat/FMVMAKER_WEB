@@ -7,6 +7,7 @@ import { Agenda, Archive, Chart, Cover, Review } from './Opening';
 import { Decision, Gold, Links } from './Decisions';
 import { Globe, Region } from './Geography';
 import { Closing, Future, Interview, Workshop } from './Students';
+import OriginalStage from './OriginalStage';
 import { useTeacherCue } from './useTeacherCue';
 import type { CueAction } from '../../../hooks/teacherLink';
 import './voyage.css';
@@ -29,6 +30,11 @@ const order:Partial<Record<VoyageLesson['mode'],string[]>>={
   interview:['谈职业方向','聊专业和城市','具体准备','给出建议'],
 };
 export default function VoyageStage({lesson,resolve}:{lesson:VoyageLesson;resolve:LessonAsset}){
+  if(lesson.mode==='original')return <OriginalStage key={lesson.voyage.pages} lesson={lesson} resolve={resolve}/>;
+  return <InteractiveStage lesson={lesson} resolve={resolve}/>;
+}
+
+function InteractiveStage({lesson,resolve}:{lesson:VoyageLesson;resolve:LessonAsset}){
   const {prev,next,jump:goTo,panel,memory,preview,places,at,show}=useVoyage();
   const mode=lesson.mode;
   const [step,move]=useState(()=>memory.visits[mode]??0);
@@ -46,7 +52,7 @@ export default function VoyageStage({lesson,resolve}:{lesson:VoyageLesson;resolv
   const forward=mode==='cover'?'开始上课':label||lesson.next;
   const tools:CueAction[]=[];
   if(lesson.voyage.activity)tools.push(['班级互动',()=>show('poll')]);
-  if(lesson.voyage.film)tools.push(['播放短片',()=>show('cinema')]);
+  if(lesson.voyage.film)tools.push([lesson.voyage.film.cues.length?'播放短片':'澳门历史影像',()=>show('cinema')]);
   if(['horizon','workshop','future','links','interview'].includes(mode)){
     lesson.items.forEach((item,i)=>tools.push([item.label,()=>pick(i),step===i]));
   }
@@ -75,7 +81,8 @@ export default function VoyageStage({lesson,resolve}:{lesson:VoyageLesson;resolv
     window.addEventListener('keydown',handle,true);
     return()=>window.removeEventListener('keydown',handle,true);
   });
-  const Scene=scenes[mode];
+  const Scene=mode==='original'?null:scenes[mode];
+  if(!Scene)return null;
   const props:StoryProps={lesson,step,pick,resolve};
   const isBook=mode==='cover'||mode==='closing';
   return <div className={'lesson-stage bay-stage voy-scene voy-'+mode+(dark.has(mode)?' voy-dark':'')+(isBook?' voy-book':'')}>

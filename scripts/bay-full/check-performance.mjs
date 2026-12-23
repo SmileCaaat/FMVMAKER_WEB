@@ -6,7 +6,8 @@ import assert from 'node:assert/strict'
 const { chromium }=createRequire(import.meta.url)('playwright')
 const url=process.argv[2]||'http://127.0.0.1:5173/?localCourse=bay-area-full&classroom=1&from=bay-09'
 const name=process.argv[3]||'performance'
-const report=resolve('制作校验.local/bayfull',name)
+const original=process.env.EDITION==='original'
+const report=resolve('制作校验.local/'+(original?'bayoriginal':'bayfull'),name)
 await mkdir(report,{recursive:true})
 const width=Number(process.env.W||1440),height=Math.round(width*9/16)
 const browser=await chromium.launch({channel:'chrome',args:process.env.BAY_SOFT==='1'?['--disable-webgl']:process.env.BAY_CPU==='1'?['--use-angle=swiftshader']:[]})
@@ -56,11 +57,11 @@ try{
     })
   })
   await p.goto(url)
-  if(await p.locator('.voy-position,.voy-cover').first().waitFor().then(()=>true)){
-    if(await p.locator('.voy-cover').count()){
-      await p.keyboard.press('m');await p.locator('.voy-row button').nth(4).click()
+  if(await p.locator('.voy-position,.voy-cover,.original-stage,.basin-ready').first().waitFor().then(()=>true)){
+    if(await p.locator('.voy-cover,.original-stage').count()){
+      await p.keyboard.press('m');await p.locator('.voy-row button').nth(original?10:4).click()
     }
-    await p.getByRole('button',{name:'进入湾区',exact:true}).click()
+    if(!original)await p.getByRole('button',{name:'进入湾区',exact:true}).click()
   }
   await p.waitForSelector('.flow-world')
   await p.waitForSelector('.flow-world .geo-map[data-ready=true],.flow-world .geo-fallback,.flow-world .basin-ready')
@@ -113,7 +114,7 @@ try{
     assert.equal(results.idle.callbacks,0,'unexpected idle animation')
     assert.equal(results.settled.callbacks,0,'unexpected settled animation')
   } else await click('回到互动')
-  await p.keyboard.press('m');await p.locator('.voy-row button').nth(12).click()
+  await p.keyboard.press('m');await p.locator('.voy-row button').nth(original?21:12).click()
   await p.waitForSelector('.bay-transit .geo-map[data-ready=true],.bay-transit .geo-fallback')
   await p.waitForTimeout(1900)
   await record('bridge',2700)

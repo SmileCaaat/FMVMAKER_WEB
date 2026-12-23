@@ -63,14 +63,14 @@ function screenPoint(camera:T.PerspectiveCamera,x:number,y:number,depth:number) 
   return camera.position.clone().addScaledVector(ray,depth/ray.dot(front));
 }
 
-function flowLines(group:T.Group,uniforms:Clock,marks:number[],out:Tag[],hub?:string):Tick {
+function flowLines(group:T.Group,uniforms:Clock,marks:number[],out:Tag[],hub?:string,hideHubLabel?:boolean):Tick {
   const arcs=new LightLines(),rings=new LightLines(),sparkles=new Glints();
   const [source,gate,target]=marks;
   const active=gate>=0;
   const strands:{i:number; index:number; left:boolean; to:T.Vector3}[]=[];
   const center=point(613,13,556);
   const complete=marks.every(i=>i>=0);
-  if (hub) out.push({key:'hub',pos:center.clone().setY(3),label:hub,style:'hub',
+  if (hub&&!hideHubLabel) out.push({key:'hub',pos:center.clone().setY(3),label:hub,style:'hub',
     action:'merge',dx:-31,dy:55,tint:'#ffc878'});
   const gateOffsets=[[-126,4],[120,-56],[-146,44],[-133,-26]];
   portals.forEach((pos,i)=>{
@@ -128,7 +128,7 @@ export function makeLayer(s:Trip,uniforms:Clock) {
   const group=new T.Group(),tags:Tag[]=[],ticks:Tick[]=[];
   const flow=s.type==='flow';
   if (flow) {
-    ticks.push(flowLines(group,uniforms,s.marks,tags,s.hub));
+    ticks.push(flowLines(group,uniforms,s.marks,tags,s.hub,s.hideHubLabel));
     return { group, tags, ticks };
   }
   const model=new Model(),lit=new LightLines(),glints=new Glints(),front=new LightLines();

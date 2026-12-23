@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import type { Lesson, FlowLesson, VoyageLesson } from '../../../types/lesson';
 import type { BoardHost, ClassMemory } from '../../../hooks/useBoardHost';
 
-export type Overlay = 'menu'|'guide'|'cinema'|'poll'|'desk';
+export type Overlay = 'menu'|'guide'|'cinema'|'poll'|'desk'|'source';
 export interface Place {
   id:string; name:string; page:Lesson;
 }

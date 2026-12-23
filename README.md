@@ -8,13 +8,17 @@
 
 > **仓库状态**：`git clone` 后需自备 `.env.local`（CloudBase 现场互动配置，**不入库**），`npm install && npm run dev` 即可。详见 [个人仓库与多机同步](./docs/个人仓库与多机同步.md)。
 >
-> **⚠️ Git LFS**：课程示例 `Project/weidazhuanzheclean` 的 `Assets/video/湘江战役轮播.mp4`（181.8MB）由 **Git LFS** 托管。**克隆前请先安装 [Git LFS](https://git-lfs.com/) 并执行 `git lfs install`**，否则拿到的只是 130 字节的指针文件，该视频无法播放。已克隆但漏装的，在仓库目录补执行 `git lfs install && git lfs pull` 即可。
+> **克隆前请安装 [Git LFS](https://git-lfs.com/) 并执行 `git lfs install`。** 仓库通过 LFS 托管《伟大的转折》的湘江战役视频，以及湾区课的 PPT 原稿、逐步揭晓的原稿画面和澳门历史影像。已克隆的电脑可在仓库目录依次执行 `git lfs install` 和 `git lfs pull`。如果图片或视频只有一百多字节，说明还需要下载对应的 LFS 内容。
 
 > **灵感来源**：本项目的概念与工作流灵感源自 [FireDragonGameStudio/FmvMaker](https://github.com/FireDragonGameStudio/FmvMaker)（Unity 版 FMV 编排工具）。Web 版并非该仓库的分支或官方移植，而是在浏览器 + 本地文件夹场景下的独立实现；节点类型、微动循环、选项分支等设计与其保持概念对齐。
 
 [中文文档](./docs/README.md) · [使用指南](./docs/使用指南.md) · [JSON 规范](./docs/JSON规范.md)
 
 [《伟大的转折》智慧课堂版使用说明](./Project/智慧课堂版使用说明.md) · 全程弹幕、两轮课堂投票与四渡赤水地图推演。工程位于 `Project/weidazhuanzhe-smart`，与原版共用同一份 Git LFS 视频对象。
+
+**《久久为功 · 推动粤港澳大湾区建设》** 在「本地课程」中有两个独立工程。[教师原稿版](./Project/bay-area-original/课堂流程.md)按 34 页原稿讲授，含两轮手机互动。[全程版](./Project/bay-area-full/课堂流程.md)含 25 幕和七轮手机互动。两版均在开课后按 Q 加入课堂，扫码一次即可持续发弹幕、参与选路。两版只保留同一段 1966 年澳门历史影像。
+
+只需要湾区课程的 LFS 文件时，可运行 `git lfs pull --include="Project/bay-area-original/**,Project/bay-area-full/**"`。在仓库根目录运行 `node scripts/bay-original/check-course.mjs` 和 `node scripts/bay-full/check-course.mjs` 可核对课件和媒体。
 
 ---
 

@@ -9,7 +9,7 @@ import LessonStage, { ResponseDock } from '../components/lesson/LessonStage';
 import { useBoardHost } from '../hooks/useBoardHost';
 import { isPackLiveConfigured, loadPackRuntimeConfig } from '../lib/packRuntimeConfig';
 import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
-import DanmakuOverlay from '../components/live/DanmakuOverlay';
+import DanmakuOverlay, { BoardDanmaku } from '../components/live/DanmakuOverlay';
 import LiveAnalyticsStage from '../components/live/LiveAnalyticsStage';
 import TeacherPanelLiveSection from '../components/player/TeacherPanelLiveSection';
 import type { LiveAnalyticsNodeData } from '../types/project';
@@ -33,6 +33,7 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const isLessonProject = project.nodes.some(n => getLesson(n));
   const liveSettings = mergeLiveSessionSettings(project.liveSession);
   const live = useLiveSessionHost(project.projectName || '未命名项目', {
+    cloudBoard:liveSettings.cloudBoard,
     danmakuQuickPhrases: liveSettings.danmakuQuickPhrases,
     liveRoomMode: liveSettings.liveRoomMode,
     fixedLiveRoomId: liveSettings.fixedLiveRoomId,
@@ -51,7 +52,9 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const displayNode = currentNode ?? project.nodes.find(n => n.id === currentNodeId);
   const candidate = getLesson(displayNode);
   const lesson = currentNode || (candidate?.kind === 'bayAtlas' && candidate.mode === 'transit') ? candidate : undefined;
-  const boardHost = useBoardHost(currentNodeId ?? undefined,lesson);
+  const boardHost = useBoardHost(currentNodeId ?? undefined,lesson,
+    (liveSettings.localBoardOnly||liveSettings.cloudBoard)&&liveSettings.showDanmaku?liveSettings.danmakuQuickPhrases:undefined,
+    liveSettings.cloudBoard?live:undefined);
   const pageWall = currentNode && 'responseWall' in currentNode.data && currentNode.data.responseWall;
   const move = (direction: 'prev' | 'next') => {
     const id = resolveAdjacentPlayableInFlow(project, currentNodeId, direction);
@@ -79,7 +82,8 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const handleStartSession = async () => {
     setStarting(true);
     try {
-      await live.startSession();
+      if(boardHost.canChoose)await boardHost.start();
+      else await live.startSession();
     } finally {
       setStarting(false);
     }
@@ -92,17 +96,18 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
   const isFileOrigin = typeof window !== 'undefined' && window.location.protocol === 'file:';
 
   const liveSection = mountEl ? (
-    liveSettings.localBoardOnly ? <p>{isFileOrigin ?
+    liveSettings.localBoardOnly||boardHost.session&&!boardHost.online ? <p>{isFileOrigin ?
       '当前可本机演示。邀请学生用手机参与时，请从“启动互动课堂.bat”打开。' :
-      '在湾区路线图点“邀请学生”。老师扫码配对后，可在手机选稿。授课电脑和手机需接入同一可互访网络。'}</p> :
+      boardHost.chatEnabled?'按 Q 显示学生码。手机和电脑接入同一网络，扫码即可全程发弹幕，答题会自动切换。':
+        '在湾区路线图点“邀请学生”。老师扫码配对后，可在手机选稿。授课电脑和手机需接入同一可互访网络。'}</p> :
     <TeacherPanelLiveSection
-      manual={isLessonProject ? live.manual : undefined}
+      manual={isLessonProject&&!boardHost.canChoose ? live.manual : undefined}
       liveReady={live.ready}
       liveActive={live.active}
       liveError={live.error}
       starting={starting}
       onStartSession={handleStartSession}
-      onEndSession={() => void live.endSession()}
+      onEndSession={() => boardHost.online?void boardHost.control('end'):void live.endSession()}
       joinUrl={live.joinUrl}
       localJoinUrl={live.localJoinUrl}
       roomId={live.roomId}
@@ -113,7 +118,9 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
       settings={liveSettings}
       fileOriginHint={
         isFileOrigin
-          ? '现场互动需要联网播放。请先关闭本页，回到解压后的文件夹，双击「启动播放器.bat」再打开（不要用双击 index.html 的方式）。'
+          ? liveSettings.cloudBoard
+            ? '请双击「启动互动课堂.bat」打开课件。按 Q 选择 CloudBase 课堂或局域网。'
+            : '现场互动需要联网播放。请先关闭本页，回到解压后的文件夹，双击「启动播放器.bat」再打开。'
           : null
       }
       notConfiguredHint={
@@ -139,6 +146,9 @@ export default function PackLiveLayer({ api }: PackLiveLayerProps) {
             const next = resolveNextAfterVideo(project, displayNode);
             if (next) void api.playNode(next);
           }} />, stageEl,
+      )}
+      {boardHost.chatRoom&&!boardHost.online&&stageEl&&createPortal(
+        <BoardDanmaku key={boardHost.chatRoom.id} room={boardHost.chatRoom} settings={liveSettings}/>,stageEl,
       )}
       {live.active &&
         stageEl &&

@@ -69,7 +69,7 @@ async function jump(n){
   await sleep(560);await p.mouse.move(0,0);
 }
 async function join(){
-  await click('邀请学生');
+  await key('q');await click('仅用局域网');await click('回到课堂');await key('q');
   const code=find('.flow-join a');
   await code.waitFor();
   const local=new URL(await code.getAttribute('href'));local.hostname='127.0.0.1';
@@ -113,8 +113,8 @@ async function routePhones(){
       await at(550+900*i);await pick(student,i,id);await renderPhone('s',student);
     }
     await at(3280);
-    await student.getByRole('textbox').fill('我想从珠海出发，和澳门同学一起办一场面向沿线国家的音乐节。');
-    await student.getByRole('textbox').blur();
+    await student.locator('.ink-note textarea').fill('我想从珠海出发，和澳门同学一起办一场面向沿线国家的音乐节。');
+    await student.locator('.ink-note textarea').blur();
     await renderPhone('s',student);
     await at(4500);await button(student,'提交给老师');
     await student.getByText('已提交给老师',{exact:true}).waitFor();
@@ -129,7 +129,7 @@ async function routePhones(){
 async function card(){
   await student.getByRole('button',{name:'提交给老师',exact:true}).waitFor();
   await pick(student,0,2);await pick(student,1,1);
-  await student.getByRole('textbox').fill('星期五联系一家湾区企业，了解实习岗位和要求。');
+  await student.locator('.ink-note textarea').fill('星期五联系一家湾区企业，了解实习岗位和要求。');
   await button(student,'提交给老师');
   await student.getByText('已提交给老师',{exact:true}).waitFor();
   await layout(true);
@@ -169,12 +169,9 @@ async function speakerScene(){
   clips.push(focus);focus=null;
 }
 
-async function movie(index) {
-  await key('v');
-  await find('.voy-cinema video').waitFor();
-  await find('.voy-flags button').nth(index).click();
-  await click('继续播放');
-  await p.waitForFunction(t=>{const v=document.querySelector('.voy-cinema video');return v&&v.readyState>=2&&!v.seeking&&v.currentTime>=t},6*index+1.4);
+async function macau(){
+  await key('v')
+  await p.waitForFunction(()=>document.querySelector('.voy-cinema video')?.currentTime>.1)
 }
 (async()=>{
   try{
@@ -214,7 +211,7 @@ async function movie(index) {
     await clip('从一张照片开始',3,async at=>{
       await at(1030);await find('.voy-options button').first().click();
     });
-    await movie(2);await clip('同饮一江水',3);await key('Escape');
+    await find('.voy-steps button').nth(7).click();await macau();await clip('1966 年的澳门',3);await key('Escape');
     await jump(4);await step(2);await sleep(570);
     await clip('换一个指标',3,async at=>{
       await at(450);await click('按数值排序');await at(1480);
@@ -247,7 +244,7 @@ async function movie(index) {
     await clip('平台选址',3,async at=>{await at(830);await find('.voy-regional-map button').first().click()});
     await jump(13);await find('.geo-map[data-ready=true]').waitFor();await sleep(850);
     await clip('沿线飞行',6,async at=>{await at(440);await click('沿线飞行')});
-    await jump(12);await movie(5);await clip('一小时的距离',3);await key('Escape');
+    await jump(12);await clip('四大合作平台',3);
     await jump(18);await find('.geo-map[data-ready=true]').waitFor();await sleep(600);
     await clip('口岸查验',3,async at=>{await at(210);await click('环绕')});
     await jump(19);await clip('软联通',3,async at=>{await at(880);await click('执业资格互认')});

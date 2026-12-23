@@ -21,5 +21,10 @@ export default defineConfig({
     host: true,
     port: 5173,
     open: true,
+    // Windows locks the bundled classroom runtime while it runs. Local exports
+    // and rehearsal captures are outputs, never HMR inputs.
+    // Local course videos are served by the file API. Watching a large MP4
+    // while Windows holds its copy handle can terminate Vite with EBUSY.
+    watch: { ignored: ['**/交付.local/**', '**/制作校验.local/**', '**/Project/**/Assets/video/**'] },
   },
 })

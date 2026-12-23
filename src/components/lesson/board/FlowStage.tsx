@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { ArrowRight, ChevronDown, CircleHelp, Monitor, QrCode, ScanLine, X } from 'lucide-react';
 import type { FlowLesson, LessonAsset } from '../../../types/lesson';
+import type { BoardTask } from '../../../types/flowBoard';
 import type { BoardHost } from '../../../hooks/useBoardHost';
 import LessonPicture from '../LessonPicture';
 import FlowWorld from './FlowWorld';
@@ -9,10 +10,11 @@ import { useJourney } from '../voyage/context';
 import { Tools } from '../voyage/VoyageShell';
 import { useTeacherCue } from '../voyage/useTeacherCue';
 
-export function Join({ links }: {links: string[]}) {
+export function Join({ links,teacher=false }: {links: string[];teacher?:boolean}) {
   const [index, setIndex] = useState(0);
   const [src, change] = useState('');
-  const link = links[index];
+  const link = links[index]??links[0];
+  const online=new URL(link).searchParams.has('audience');
   useEffect(() => {
     let active = true;
     void QRCode.toDataURL(link, { width: 640, margin: 3, errorCorrectionLevel: 'M',
@@ -21,36 +23,52 @@ export function Join({ links }: {links: string[]}) {
   }, [link]);
   const local = link.startsWith('http://127.');
   return <div className="flow-join">
-    <a href={link} target="_blank" rel="noopener noreferrer" title="本机试选">
-      {src && <img src={src} alt="学生互动二维码"/>}
+    <a href={link} target="_blank" rel="noopener noreferrer" title={teacher?'教师配对':'打开学生页'}>
+      {src && <img src={src} alt={teacher?'教师配对二维码':'学生互动二维码'}/>}
     </a>
-    <b>{local ? '仅供本机试选' : '同一网络，扫码加入'}</b>
-    <div>
+    <b>{teacher?'仅教师配对':local ? '仅供本机试选' : online?'扫码加入课堂':'同一网络，扫码加入'}</b>
+    {online?<div>已加入的同学无需再扫</div>:<div>
       <select aria-label="互动网络地址" value={index} onChange={e => setIndex(+e.target.value)}>
         {links.map((item, i) => <option key={item} value={i}>{new URL(item).host}</option>)}
       </select><ChevronDown/>
-    </div>
+    </div>}
   </div>;
+}
+
+export function CloudSteps({host,task}:{host:BoardHost;task:BoardTask}){
+  if(!host.online||!host.room||task.columns.length<2)return null;
+  const {cloud}=host;
+  return <section className="cloud-steps" aria-label="手机选项">
+    <span>{!host.screen.accepting?'已暂停':cloud.ready?'手机选项':'同步中'}</span>
+    {task.columns.map(({label},i)=><button key={i} aria-pressed={i===cloud.step}
+      disabled={!host.screen.accepting} onClick={()=>cloud.choose(i)}
+      title={'向手机发送「'+label+'」选项'} aria-label={'发送'+label+'选项'}>
+        {task.round==='route'?['要素','入口','市场'][i]:label}<b>{cloud.counts[i]||0}</b>
+    </button>)}
+  </section>;
 }
 
 export function HostDialog({ host, close }: { host: BoardHost; close: () => void }) {
   const [code, type] = useState('');
   const [paired, mark] = useState(false);
   const [ending, confirm] = useState(false);
-  const { room, busy, control, error } = host;
+  const { busy, control, error } = host;
+  const room=host.room??host.chatRoom;
   if (!room) return null;
   return <div className="bay-shade" onClick={e => { if (e.currentTarget === e.target) close(); }}>
     <div className="bay-dialog" role="dialog" aria-label="教师选稿">
       <button className="bay-close" onClick={close} aria-label="关闭"><X/></button>
       <h2>教师选稿</h2>
       {ending ? <>
-        <p>结束后，本次课堂的全部回答会被清除，大屏回到教师演示。只想暂时停收，请用“暂停提交”。</p>
+        <p>结束后会清除本机选稿与统计，大屏回到教师演示。只想暂时停收，请用“暂停提交”。</p>
         <div className="bay-dialog-controls">
           <button onClick={() => confirm(false)}>取消</button>
           <button className="bay-action" disabled={busy} onClick={() => void control('end').then(close)}>结束并清除</button>
         </div>
       </> : <>
-        <p>老师用自己的手机扫学生码，点页面下方“教师配对”。只输入自己手机上的六位码。</p>
+        {host.online?<div className="flow-teacher-pair"><Join links={room.links} teacher/>
+          <p>仅教师手机需与授课电脑同网。点「教师配对」，在下方输入自己手机上的六位码。学生留在原课堂即可。</p></div>:
+          <p>老师用自己的手机扫学生码，点页面下方“教师配对”。只输入自己手机上的六位码。</p>}
         <form className="bay-pair" onSubmit={async e => {
           e.preventDefault();
           if (code.length === 6 && await control('pair', {code})) { mark(true); type(''); }
@@ -65,7 +83,7 @@ export function HostDialog({ host, close }: { host: BoardHost; close: () => void
         <div className="bay-dialog-controls">
           <button onClick={() => window.open(room.links.at(-1) + '#' + room.desk, '_blank', 'noopener,noreferrer,width=940,height=780')}>
             <Monitor/>电脑选稿</button>
-          <button onClick={() => confirm(true)}>{host.screen.round?'结束整堂互动':'结束本轮'}</button>
+          <button onClick={() => confirm(true)}>{room.round?'结束整堂互动':'结束本轮'}</button>
           <button className="bay-action" onClick={close}>回到大屏</button>
         </div>
       </>}
@@ -78,7 +96,9 @@ export default function FlowStage({task, host, onContinue, resolve, preview}: {
 }) {
   const [modal, toggleModal] = useState(false);
   const journey=useJourney();
-  const [phase, setPhase] = useState(journey?(journey.memory.phase??-1):0);
+  // The deck edition already presented the strategic positioning on its own slide.
+  const firstPhase=journey&&!task.voyage?.originals?-1:0;
+  const [phase, setPhase] = useState(Math.max(firstPhase,journey?.memory.phase??firstPhase));
   const [join, showCode] = useState(false);
   const [hint, showHint] = useState(false);
   const enter=useRef<()=>void>(null);
@@ -99,6 +119,7 @@ export default function FlowStage({task, host, onContinue, resolve, preview}: {
   function discuss(n:number) {
     showCode(false);
     if(journey){
+      if(n<firstPhase){journey.prev();return;}
       if(n===4){journey.memory.phase=3;onContinue();return;}
       journey.memory.phase=n;
     }
@@ -118,7 +139,9 @@ export default function FlowStage({task, host, onContinue, resolve, preview}: {
     back:()=>phase===-1?journey?.prev():discuss(phase-1),
     next:[nextLabels[phase+1]||'下一步',()=>phase===0?enter.current?.():discuss(phase+1)],
     guide:tips[phase+1],title:phase===-1?'什么是战略支点？':phase===1?'堵点？':phase===2?'回到原话':undefined,
-    tools:phase===0&&room?[['学生码',()=>showCode(true)]]:phase===3?[['回到路线',()=>discuss(0)]]:[]
+    tools:phase===0&&room?[['学生码',()=>showCode(true)],
+      ...(host.online?task.columns.map(({label},i):[string,()=>void,boolean]=>['发送'+label,()=>host.cloud.choose(i),host.cloud.step===i]):[])]
+      :phase===3?[['回到路线',()=>discuss(0)]]:[]
   });
   useEffect(() => {
     if (preview||journey?.panel) return;
@@ -181,6 +204,7 @@ export default function FlowStage({task, host, onContinue, resolve, preview}: {
   </div>;
   return <div className={'lesson-stage bay-stage flow-stage geo-dark flow-world'+(journey?' voy-with-nav':'')}>
     <FlowWorld task={task} resolve={resolve} enter={enter} projected={projected} phase={phase} move={discuss} blocked={!!journey?.panel||modal||hint||!!phase||!!(join&&room)}/>
+    {phase===0&&!join&&host&&<CloudSteps host={host} task={task}/>}
     {join&&room&&<section className="join-class" aria-label="学生加入">
       <LessonPicture path={task.art} resolve={resolve}/>
       <div>
@@ -189,11 +213,11 @@ export default function FlowStage({task, host, onContinue, resolve, preview}: {
         <p>选一种要素，找到它在湾区的入口，<br/>再选择你希望到达的市场。</p>
         <strong>{accepting?'已收到':'已暂停'}&emsp;{count} 条路线</strong>
       </div>
-      <Join links={room.links}/>
+      <Join links={host.studentLinks}/>
     </section>}
     {phase===0 &&
     <nav className="bay-foot flow-foot" aria-label="互动操作">
-      {journey&&<><button onClick={()=>discuss(-1)}>定位</button><Tools mini/></>}
+      {journey&&<><button onClick={()=>discuss(-1)}>{firstPhase===0?'上一页':'定位'}</button><Tools mini/></>}
       {room ? <>
         <button onClick={() => toggleModal(true)}><ScanLine/>教师选稿{shown ? ' · ' + count : ''}</button>
         {shown && <button onClick={() => void host.control('project', {picks: []})}>撤下作品</button>}
@@ -203,6 +227,7 @@ export default function FlowStage({task, host, onContinue, resolve, preview}: {
       </> :
         <button className="bay-action flow-invite" disabled={host?.busy}
           onClick={() => {
+            if(journey&&host?.canChoose&&!host.session){journey.show('poll');return;}
             if (preview || offline || !host) { showHint(true); return; }
             showCode(true); void host.start(task);
           }}><QrCode/>{host?.busy ? '准备中…' : '邀请学生'}</button>}

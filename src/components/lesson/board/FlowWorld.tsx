@@ -63,7 +63,7 @@ export default function FlowWorld({task,resolve,projected,blocked,phase,move,ent
     if(phase===3)memory.obstacle=jam.index;
   },[memory,restoring,pick,teacher,sample,marks,entry,custom,phase,jam.index]);
   const state=useMemo<Trip>(()=>({type:'flow',path:'',step:0,overview:false,marks,replay,
-    paused:blocked,hub:task.discussion?.hub}),[marks,blocked,task.discussion?.hub,replay]);
+    paused:blocked,hub:task.discussion?.hub,hideHubLabel:!!task.lotus}),[marks,blocked,task.discussion?.hub,task.lotus,replay]);
   const any=marks.some(i=>i>=0),complete=marks.every(i=>i>=0);
   const values=marks.map((n,c)=>task.columns[c].items[n]?.replace('\n',c===1?' · ':'')||['选择要素','选择入口','选择去向'][c]);
   function select(col:number,index:number) {
@@ -78,6 +78,7 @@ export default function FlowWorld({task,resolve,projected,blocked,phase,move,ent
   const manual=!!custom&&!!entry;
   const scenario=task.scenarios?.[marks[0]]?.[marks[1]];
   const caption=entry?.choice.note&&!manual ? entry.choice.note :
+    complete&&task.lotus ? '在湾区，你可以和谁合作？你们能一起做成什么？' :
     complete&&scenario ? scenario.action+'，把'+scenario.product+'带到'+values[2]+'。' :
     any ? '' : '同一种要素，经过不同的湾区入口，会发生什么变化？';
   const overview=inside==='hub'&&(!complete||network);

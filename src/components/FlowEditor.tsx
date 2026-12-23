@@ -578,7 +578,7 @@ export default function FlowEditor() {
             {Array.from({length:Math.ceil(storyNodes.length/5)},(_,i)=><button type="button" key={i}
               title={storyNodes.slice(i*5,i*5+5).map(n=>String(n.data.title)).join(' · ')}
               onClick={()=>focusSection(i)} aria-pressed={section===i}>
-              <b>{i+1}</b>{voyageSections[i]||'更多活动'}</button>)}
+              <b>{i+1}</b>{(storyNodes[i*5].data.lesson as Lesson).voyage?.section||voyageSections[i]||'更多活动'}</button>)}
             <button type="button" onClick={()=>{edit(true);if(section>=0)focusSection(-1);}}>＋ 节点</button>
           </div>:<>
           {voyage&&<button type="button" className="btn btn-sm" onClick={()=>edit(false)}>← 段落</button>}

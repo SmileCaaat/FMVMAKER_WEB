@@ -7,6 +7,7 @@ export type Trip = {
   replay: number;
   paused?: boolean;
   hub?: string;
+  hideHubLabel?: boolean;
   bake?: boolean;
 };
 

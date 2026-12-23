@@ -1,6 +1,7 @@
 import { ArrowRight, RotateCcw, Undo2, X } from 'lucide-react';
 import type { FlowLesson } from '../../../types/lesson';
 import type { Submission } from '../../../types/flowBoard';
+import { useJourney } from '../voyage/context';
 
 export function SideBySide({task,entries,pick,close}:{
   task:FlowLesson;entries:Submission[];pick:(i:number)=>void;close:()=>void;
@@ -17,7 +18,7 @@ export function SideBySide({task,entries,pick,close}:{
           <small>{String(number).padStart(2,'0')} 号作品 <ArrowRight/></small>
           <strong>{route[0]}</strong>
           <span>{route[1]}</span>
-          <b>{scenario?.product||task.discussion?.hub}</b>
+          <b>{task.lotus&&scenario?'示例 · ':''}{scenario?.product||task.discussion?.hub}</b>
           <span>{scenario?.action}</span>
           <strong>{route[2]}</strong>
           {choice.note&&<p>{choice.note}</p>}
@@ -31,6 +32,7 @@ export default function Exchange({task,marks,close,overview,switchView,replay,di
   task:FlowLesson;marks:number[];close:()=>void;overview:boolean;
   switchView? :()=>void;replay:()=>void;discuss:()=>void;
 }) {
+  const journey=useJourney();
   const scenario=task.scenarios?.[marks[0]]?.[marks[1]];
   return <section className="exchange basin-explain" role="dialog" aria-label="湾区熔炉">
     <h2>为什么说大湾区是战略支点？</h2>
@@ -38,6 +40,7 @@ export default function Exchange({task,marks,close,overview,switchView,replay,di
       <>{scenario.action}，让<b>{scenario.product}</b>走向{task.columns[2].items[marks[2]].replace('\n','')}。</>}</p>
     <nav className="bay-foot" aria-label="熔炉演示">
       <button onClick={close}><Undo2/>回到地图</button>
+      {!!journey?.page.voyage?.originals?.length&&<button onClick={()=>journey.show('source')}>原稿</button>}
       <button onClick={replay}><RotateCcw/>再演示</button>
       {switchView&&<button onClick={switchView}>{overview?'看这条路线':'看全湾汇流'}</button>}
       <span className="bay-spacer"/>

@@ -43,6 +43,23 @@
 .voy-scan p,.voy-responses p{font-size:1.67cqw;line-height:1.78;margin:1.34cqw 0}
 .voy-scan small{font-size:1.23cqw;color:#4a6863}
 .voy-results,.voy-wait{flex-direction:column;gap:1.25cqw}
+.voy-wait.voy-connect h3 {font:800 3cqw/1.4 var(--serif);color:var(--ink)}
+.voy-connect>div {display:flex;gap:2.1cqw;margin-top:1.3cqw}
+.voy-connect>div button {font-size:1.5cqw;padding:.96cqw 1.7cqw}
+.voy-connect small {color:#4a605c;font-size:1.13cqw;max-width:71cqw;text-align:center;overflow-wrap:anywhere}
+.flow-teacher-pair {display:flex;gap:1.7cqw;align-items:center;justify-content:center;margin-bottom:.8cqw}
+.flow-teacher-pair .flow-join {position:static;transform:none;flex-shrink:0;width:12.7cqw;font-size:1.04cqw;padding-bottom:.48cqw}
+.flow-teacher-pair .flow-join select {font-size:.95cqw}
+.flow-teacher-pair .flow-join b {margin-top:.4cqw}
+.bay-stage .cloud-steps {display:flex;align-items:center;gap:.24cqw;white-space:nowrap}
+.bay-stage .cloud-steps>span {font-size:1.04cqw;margin-right:.46cqw}
+.bay-stage .cloud-steps button {padding:.32cqw .76cqw;font-size:1.2cqw;gap:.37cqw;border-radius:.32cqw}
+.bay-stage .cloud-steps button b {font-size:1.02cqw;font-weight:500;color:inherit;font-variant-numeric:tabular-nums}
+.flow-world>.cloud-steps {position:absolute;bottom:5.42cqw;left:50%;transform:translateX(-50%);z-index:5;color:#b8d3dd}
+.flow-world:has(>.cloud-steps) .world-choices.is-long {bottom:8.16cqw}
+.flow-world>.cloud-steps button[aria-pressed=true] {background:#173e49;color:#7bf8e9}
+.voy-poll .cloud-steps button[aria-pressed=true] {background:var(--sea);color:#fff}
+.flow-world:has(.exchange,.world-orbit-close)>.cloud-steps {display:none}
 .voy-bar{width:78cqw;display:grid;grid-template-columns:19cqw 1fr 7cqw 6cqw;gap:1.65cqw;align-items:center;font-weight:650;font-size:1.65cqw}
 .voy-bar i{height:1.72cqw;background:#dfe6dc}
 .voy-bar em{display:block;height:100%;background:#0c746f;transition:width .32s}

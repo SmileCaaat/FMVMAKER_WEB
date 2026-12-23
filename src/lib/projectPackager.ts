@@ -203,24 +203,84 @@ const README = `FmvMaker 独立播放器包
 - Assets/                  视频、图片、音频等资源
 `;
 
-const VOYAGE_GUIDE = `赤心画布 · 粤港澳大湾区智慧课堂
+const BAY_JOIN_GUIDE = `手机互动与全程弹幕
+1. 开课后按 Q，选择“开启 CloudBase 课堂”。学生只扫一次，保留页面，后续题目自动出现。手机可以用流量。遇到腾讯云页面访问提示，倒计时结束后点“确定访问”。
+2. 弹幕直接上屏，作品由老师选取后展示。暂停提交时仍可发弹幕。迟到的同学按 Q 再看同一张学生码。
+3. 进入路线地图后，手机先收到“要素”。在大屏下方“手机选项”依次点“入口”“市场”，学生每次在原页面点选。三项齐全就是一条路线。若手机已同时显示三组，直接选完提交。
+4. 点“教师选稿”再点“电脑选稿”，在独立窗口选一份展示或两份对照。投影时建议用扩展屏，避免让学生看到待选作品。也可以在允许互访的同一局域网配对教师手机，私下选稿或翻页。
+5. 如需离线互动，请在开课时选“仅用局域网”。学生手机与授课电脑须在同一个允许互访的网络。没有可用网络时可在大屏直接演示。
+6. 课末按 M，可导出人数和选项分布。点“结束互动”并确认，关闭课堂并清除本机选稿与统计。云端记录按 CloudBase 设置管理。`;
 
-解压整个压缩包，再双击“启动互动课堂.bat”，上课时请保持启动窗口开启。
-使用 Windows 便携版无需另装软件。自行从画布导出且包内没有 runtime/node.exe 时，请先安装 Node.js 20 或更高版本。
-只做本机演示时，用 Chrome 或 Edge 打开 index.html。影片和地图均在本机，手机互动需要启动程序。
+const VOYAGE_GUIDE = `久久为功 · 推动粤港澳大湾区建设（全程版）
+
+完整解压，再双击“启动互动课堂.bat”，上课时请保持启动窗口开启。
+Windows 便携版无需另装软件。自行从画布导出且包内没有 runtime/node.exe 时，需预先安装 Node.js 20 或更高版本。
+只做本机演示时，可用 Chrome 或 Edge 打开 index.html。影片和地图在本机，手机互动须运行启动程序。
 
 用方向键或翻页笔前进、后退，按 M 打开目录，H 看讲课提示，Esc 返回。提示会出现在投影上。
-有短片时按 V，空格暂停，点影片顶部章节可停在关键画面。直接从播放器跳出会回到原来的提问。
+全课仅有一段视频。第 3 幕相册第 4 张“1966 年的澳门”揭晓后，点“播放视频”观看约 5 分钟的澳门“一二三”事件影像。相册内也可按 V，空格暂停或继续，Esc 回原处。
 
-手机互动共七轮，同一节课只需扫码一次。老师与学生须处在同一允许互访的局域网。
-1. 课前先点“开始上课”，按 Q 或点“手机互动”。选择授课电脑所在的网络地址，请学生用手机扫码并保留页面。
-2. 自己也扫学生码，点手机下方“教师配对”，在大屏“教师选稿”中输入自己手机显示的六位码。配对后，点教师手机顶部“讲课”看私下提示、翻页、切换堵点或操控短片。点“选稿”返回作品列表。
-3. 学生在手机点选，理由选填。进入下一道互动时手机自动换题。老师在手机上选一份上屏或两份对照。
-4. 战略支点一节点“进入湾区”，学生选要素、入口和市场。也可直接在大屏点“看一条示例”。
-5. 点“看湾区协作”，再点“追问堵点”“看原话”“回到湾区熔炉”。选具体堵点后点“如果全部统一？”，再谈破局和尝试疏通。
-6. 结束前按 M，可导出七轮人数和选项分布，文件不含留言。点“结束互动”并确认清除后关闭启动窗口。
+全课共七轮手机互动。进入对应场景即换题。“同伴访谈”可按 Q，在“手机选项”依次切换“方向”和“下一步”。
+${BAY_JOIN_GUIDE}
 
-校园网如不允许设备互访，可使用允许互访的课堂热点。无网络时可以大屏点选和口头讨论。
+战略支点
+点“进入湾区”，让学生先说出自己的路线。没有手机也可以在大屏点选或点“看一条示例”。
+鼠标移至金色莲花，观察花瓣与制度、通关、标准、货币四个词。点莲花或“看湾区协作”再展开协作示例。
+点“追问堵点”，看原话后回到湾区。点选堵点，观察要素受阻，再讨论怎样破局、如何疏通。
+
+地理数据与授权见同目录“地图资料.txt”。`;
+
+const ATLAS_NOTES = `
+
+第 16 页开放方向图
+曲线仅表示联系方向，并非具体运输线路。线宽和点位大小不代表流量或经济规模。
+Made with Natural Earth. 1:50m physical data, land and lakes.
+https://www.naturalearthdata.com/downloads/50m-physical-vectors/
+Terrain Tiles was accessed on 2026-12-23 from https://registry.opendata.aws/terrain-tiles/
+Mapzen Terrain Tiles, via the AWS Open Data Registry. https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration.
+United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736.
+Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017.
+Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich.
+Canada terrain data contains information licensed under the Open Government Licence – Canada.
+Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.
+Mexico terrain data source INEGI, Continental relief, 2016.
+New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved).
+Norway terrain data © Kartverket.
+United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved.
+`;
+
+const ORIGINAL_GUIDE = `久久为功 · 推动粤港澳大湾区建设（教师原稿版）
+
+请先完整解压，双击“启动互动课堂.bat”。上课期间保留启动窗口。
+Windows 便携版已附运行环境。自行导出时，若没有 runtime/node.exe，请先安装 Node.js 20 或更高版本。
+仅在电脑演示时，也可用 Edge 或 Chrome 打开 index.html。手机互动需要运行启动程序。
+
+放映
+在原稿页点画面、按方向键或使用翻页笔，逐步显示内容。鼠标移至下方可见导航。
+按 M 打开目录，按 H 看提示，按 Esc 关闭浮层。互动页可按 P 对照原稿，再按 P 返回，选择会保留。
+
+第 6 页 · 1966 年澳门“一二三”事件影像（全课唯一视频，约 5 分钟）
+先点一下，显示右侧的结论。点左下角“播放视频”，按空格暂停或继续，左右键快进或快退。
+点“回到课堂”或按 Esc 回到第 6 页，再向右翻到第 7 页。按 V 可以重放。也可直接点“下一页”跳过。
+
+第 11–13 页 · 战略支点
+第 10 页提出“如何理解”后，向右进入地图。选择要素、入口和市场，或点“看一条示例”。
+鼠标移至金色莲花，花瓣会展开并浮现制度、通关、标准、货币。点莲花或“看湾区协作”看协作示例。再点“追问堵点”，看第 12 页的原话，回到同一条路线。
+切换制度、标准、通关、货币，观察要素停在哪里。讨论如何破局，回到引文，再试着疏通。下一页是第 14 页黄金交易。
+
+第 16 页 · 向西开放与向海开放
+先显示新疆，再显示粤港澳大湾区。点图放大，两图都出现后可用左右键切换。按 Esc 返回本页，再翻一步揭示结论。
+单独使用图片时，可从 Assets/image 目录取用“新疆向西开放.png”和“湾区向海开放.png”。
+
+第 22–28 页 · 四大平台和交通
+匹配项目与合作平台，查看跨海大桥、高铁、深中通道、城际接驳、车辆跨境和口岸查验。
+可按需启动三维巡览。继续翻页，回到第 29 页规则机制。
+
+本版共两轮手机互动，分别为路线点选和破局讨论。
+${BAY_JOIN_GUIDE}
+
 地理数据与授权见同目录“地图资料.txt”。`;
 
 const BOARD_GUIDE = `赤心画布 · 互动课堂
@@ -275,11 +335,13 @@ export async function packProjectToZip(
   zip.file(PROJECT_FILE, projectJson);
   const lessons = project.nodes.map(getLesson);
   const hasBoard = lessons.some(item => item?.kind === 'flowBoard'||item?.voyage?.activity);
-  const boardGuide = lessons.some(item=>item?.voyage)?VOYAGE_GUIDE:BOARD_GUIDE;
+  const boardGuide = lessons.some(item=>item?.kind==='bayVoyage'&&item.mode==='original')
+    ?ORIGINAL_GUIDE:lessons.some(item=>item?.voyage)?VOYAGE_GUIDE:BOARD_GUIDE;
   const relief = hasBoard || lessons.some(item => item?.kind === 'bayAtlas' && item.mode === 'transit');
   if (relief) {
     zip.file('bay-scene.js', await loadTemplateFile('bay-scene.js'));
-    zip.file('地图资料.txt', await loadLauncherFile('bay-notes.txt'));
+    const notes=await loadLauncherFile('bay-notes.txt');
+    zip.file('地图资料.txt', lessons.some(item=>item?.voyage?.atlas) ? notes+ATLAS_NOTES : notes);
     zip.file('three-LICENSE.txt', await loadLauncherFile('three-LICENSE.txt'));
   }
   if (hasBoard) {
@@ -289,13 +351,13 @@ export async function packProjectToZip(
     const unix = (await loadLauncherFile('start-board.sh')).replace(/\r\n/g,'\n');
     zip.file('启动互动课堂.bat', bat);
     zip.file('StartBoard.sh', unix, { unixPermissions: 0o755 });
-    if (project.liveSession?.localBoardOnly) {
+    if (project.liveSession?.localBoardOnly||project.liveSession?.cloudBoard) {
       zip.file('使用说明.txt', boardGuide);
       for (const name of ['启动播放器.bat','StartPlayer.bat']) zip.file(name,bat);
       for (const name of UNIX_EXECUTABLE_LAUNCHERS) zip.file(name,unix,{ unixPermissions: 0o755 });
     } else zip.file('互动课堂说明.txt', boardGuide);
   }
-  if (!hasBoard || !project.liveSession?.localBoardOnly) {
+  if (!hasBoard || (!project.liveSession?.localBoardOnly&&!project.liveSession?.cloudBoard)) {
     zip.file('使用说明.txt', USER_GUIDE);
     zip.file('README.txt', README);
     zip.file('启动播放器.bat', buildStartPlayerBat());

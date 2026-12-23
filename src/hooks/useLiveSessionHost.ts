@@ -48,6 +48,7 @@ function snapshotRound(
 }
 
 export interface LiveSessionHostOptions {
+  cloudBoard?:boolean;
   danmakuQuickPhrases: string[];
   liveRoomMode?: 'random' | 'fixed';
   fixedLiveRoomId?: string;
@@ -120,6 +121,7 @@ export function useLiveSessionHost(projectName: string, options: LiveSessionHost
       setPresenceUserIds([]);
       setAllVotes([]);
       activeRoundRef.current = null;
+      return {id,started,joinUrl:buildAudienceJoinUrl(id)};
     } catch (e) {
       setError(explainCloudbaseNetworkError(e, '开启现场'));
     }
@@ -169,9 +171,9 @@ export function useLiveSessionHost(projectName: string, options: LiveSessionHost
     const sub = watchLiveSessionAnalytics(roomId, ({ presenceUserIds: ids, allVotes: votes }) => {
       setPresenceUserIds(ids);
       setAllVotes(votes);
-    });
+    },options.cloudBoard);
     return () => sub.close();
-  }, [active, roomId]);
+  }, [active, roomId,options.cloudBoard]);
 
   useEffect(() => {
     if (!active || !roomId || !questionId) {
@@ -259,6 +261,8 @@ export function useLiveSessionHost(projectName: string, options: LiveSessionHost
     ready: isLiveSessionCloudbaseReady(),
     active,
     roomId,
+    sessionStart,
+    allVotes,
     joinUrl,
     localJoinUrl,
     votes,

@@ -114,7 +114,9 @@ def overlay(r,k):
 def make(k):
     title,rows=films[k]
     audio=score(k,len(rows)*6)
-    out=assets/'video'/(title+'.mp4')
+    # Legacy drafts stay outside both current classroom projects.
+    out=scratch/'archived-cuts'/(title+'.mp4')
+    out.parent.mkdir(parents=True,exist_ok=True)
     args=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','24','-i','-', '-i',str(audio),'-map','0:v','-map','1:a','-c:v','libx264','-crf','18','-preset','fast','-threads','6','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-af','loudnorm=I=-20:LRA=8:TP=-2','-ar','48000','-movflags','+faststart',str(out)]
     p=sp.Popen(args,stdin=sp.PIPE)
     base=Image.new('RGB',(W,H),'#051a25')

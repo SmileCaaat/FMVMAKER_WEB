@@ -6,6 +6,9 @@ const course='bay-area-full',dir=resolve('Project',course)
 const project=JSON.parse(await readFile(join(dir,'project.fmvmaker.json'),'utf8'))
 const {nodes,edges}=project,seen=new Set(),files=new Set(),ages=new Set(),rounds=new Set()
 assert.equal(nodes.length,26);assert.equal(edges.length,25)
+assert.equal(nodes[3].data.lesson.voyage.film.path,'Assets/video/澳门一二三事件.mp4')
+assert.equal(nodes[5].data.lesson.bloom,'Assets/image/莲花绽放.webp')
+assert.ok(project.liveSession.cloudBoard&&project.liveSession.showDanmaku&&!project.liveSession.localBoardOnly)
 assert.equal(nodes[0].type,'Start')
 assert.equal(nodes[1].id,project.entryNodeId)
 assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length)
@@ -19,7 +22,7 @@ for(const [i,n] of nodes.entries()){
   for(let j=start;j<=end;j++)ages.add(j)
   const task=l.kind==='flowBoard'?l:v.activity
   if(task){assert.ok(task.round&&!rounds.has(task.round));rounds.add(task.round)}
-  if(v.film)assert.equal(v.film.seconds,6*v.film.cues.length)
+  if(v.film)assert.ok(Math.abs(v.film.seconds-300)<1)
   if(l.kind==='flowBoard'){
     assert.deepEqual(l.discussion.obstacles,['制度','标准','通关','货币'])
     assert.deepEqual(l.discussion.quote.filter((s,i)=>i%2),['一个国家、两种制度、三个关税区、三种货币','国际上没有先例','要大胆闯、大胆试'])
@@ -35,8 +38,9 @@ for(const f of await readdir(join(dir,'Assets'),{recursive:true})){
  if(data.isFile()){assert.ok(data.size);files.add('Assets/'+f.replaceAll('\\','/'))}
 }
 assert.deepEqual(seen,files)
+assert.ok((await stat(join(dir,nodes[3].data.lesson.voyage.film.path))).size>1024,'澳门影像未下载完整，请运行 git lfs pull')
 assert.equal([...files].filter(f=>f.startsWith('Assets/storyboard/')).length,25)
-assert.equal([...files].filter(f=>f.endsWith('.mp4')).length,3)
+assert.equal([...files].filter(f=>f.endsWith('.mp4')).length,1)
 console.log('PASS:',ages.size,'source pages,',nodes.length-1,'scenes,',rounds.size,'rounds,',files.size,'referenced media')
 if(process.argv.includes('--mcp')){
  const endpoint='http://127.0.0.1:8080/mcp'

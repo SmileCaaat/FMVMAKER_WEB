@@ -34,18 +34,18 @@ async function send(p,k,route,note){
  assert.equal(await p.locator('.ink-submit').isEnabled(),false);
  assert.equal(await p.locator('.pick-col button[aria-pressed=true]').count(),0);
  for(let i=0;i<route.length;i++)await p.locator('.pick-col').nth(i).getByRole('button').nth(route[i]).tap();
- if(note)await p.getByRole('textbox').fill(note);
+ if(note)await p.locator('.ink-note textarea').fill(note);
  await click(p,'提交给老师');
  await p.getByText('已提交给老师',{exact:true}).waitFor();
 }
 async function shown(s){await pg.locator(s).first().waitFor()}
 (async()=>{
  try{
-  browser=await chromium.launch({channel:'chrome',headless:true});
+  browser=await chromium.launch({channel:'chrome',headless:true,args:process.env.NO_GPU?['--disable-gpu']:[]});
   pg=await device();
   await pg.goto(base,{waitUntil:'domcontentloaded'});
   await click(pg,'开始上课');await shown('.voy-agenda');
-  await step('q');await shown('.flow-join a img');
+  await step('q');await click(pg,'仅用局域网');await shown('.flow-join a img');
   const url=new URL(await pg.locator('.flow-join a').getAttribute('href'));
   await shot(pg,'01-join');
   [a,b,desk]=await Promise.all([device(390,844,true),device(360,740,true),device(412,915,true)]);
@@ -91,7 +91,7 @@ async function shown(s){await pg.locator(s).first().waitFor()}
   await click(pg,'并排看');await shot(pg,'09-pair');
   await click(pg,'回到地图');await click(pg,'02 号作品');
   await shot(pg,'10-selected',1900);
-  await b.getByRole('textbox').fill('新稿尚未审核');
+  await b.locator('.ink-note textarea').fill('新稿尚未审核');
   await click(b,'更新我的作品');
   await desk.getByText('新稿尚未审核',{exact:true}).waitFor();
   assert.ok(!(await text(pg)).includes('新稿尚未审核'));

@@ -4,6 +4,9 @@ import { inquiryFor, type BoardState, type BoardTask, type RoomKeys } from '../t
 import type { Lesson } from '../types/lesson';
 import { usePolling } from '../components/lesson/board/usePolling';
 import { TeacherLink } from './teacherLink';
+import type { useLiveSessionHost } from './useLiveSessionHost';
+import { useCloudBoard } from './useCloudBoard';
+import type { CloudLink } from '../lib/cloudBoard';
 
 const empty: BoardState = { revision: -1, count: 0, accepting: true, projected: [] };
 type Tally = {title:string;count:number;columns:BoardTask['columns'];counts:number[][]};
@@ -15,7 +18,7 @@ export interface ClassMemory {
   results?: Record<string,Tally>;
 }
 
-export function useBoardHost(nodeId?: string,lesson?:Lesson) {
+export function useBoardHost(nodeId?: string,lesson?:Lesson,phrases?:string[],live?:ReturnType<typeof useLiveSessionHost>) {
   const task=useMemo<BoardTask|undefined>(()=>{
     if(lesson?.kind==='flowBoard')return lesson;
     const activity=lesson?.voyage?.activity;
@@ -24,7 +27,7 @@ export function useBoardHost(nodeId?: string,lesson?:Lesson) {
   },[lesson]);
   const activeId = task ? nodeId : undefined;
   const [memory]=useState<ClassMemory>(()=>({visits:{}}));
-  const [room, setRoom] = useState<(RoomKeys & { nodeId: string; round?:string })>();
+  const [room, setRoom] = useState<(RoomKeys & { nodeId: string; round?:string; cloud?:CloudLink })>();
   const [screen, setScreen] = useState<BoardState>(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -33,6 +36,7 @@ export function useBoardHost(nodeId?: string,lesson?:Lesson) {
   const multi=!!room?.round;
   const speaker=useMemo(()=>room?.round ? new TeacherLink(room) : undefined,[room]);
   const onBoard = !!room && (multi ? !!task?.round && task.round === screen.round : activeId === room.nodeId);
+  const cloud=useCloudBoard(room,task,onBoard,screen,live?.allVotes,setScreen);
   const target=useRef(task);
   target.current=task;
   const queue=useRef(Promise.resolve());
@@ -91,7 +95,7 @@ export function useBoardHost(nodeId?: string,lesson?:Lesson) {
         try {
           const last=actual.current;
           const data=next?.round ? {round:next.round,title:next.title,prompt:next.prompt,columns:next.columns,inquiries:next.inquiries} :
-            {accepting:false,round:last?.round};
+            {accepting:false,round:last?.round??room.round,waiting:true};
           const {previous:summary,...state}=await inkRequest<BoardState & {previous?:Tally & {round:string}}>(
             path+(next?.round?'switch':'pause'),room.owner,data);
           if(next?.round)actual.current=next;
@@ -107,19 +111,29 @@ export function useBoardHost(nodeId?: string,lesson?:Lesson) {
     return ()=>{live=false;clearTimeout(timer);setSyncing(false);};
   },[desired,room,path,version,memory]);
 
-  const start = async (task: BoardTask) => {
-    if (busy || !activeId) return;
+  const start = async (selected: BoardTask|undefined=task,local=false) => {
+    if (busy || !nodeId || (!selected && !phrases)) return;
     setBusy(true);
     setError('');
     try {
       if(room?.round){previous.current='';retry(n=>n+1);return;}
-      const { title, prompt, columns, round } = task;
-      const keys = await inkRequest<RoomKeys>('', undefined, { title, prompt, columns, round,inquiries:target.current?.inquiries });
-      if (!alive.current) { await inkRequest('/' + keys.id + '/end', keys.owner, {}); return; }
-      previous.current=keys.id+'-'+round;
-      actual.current=task;
-      setScreen({...empty,round});
-      setRoom({ ...keys, nodeId: activeId,round });
+      const round=selected ? selected.round : '__lobby';
+      const online=!!(round&&live&&!local);
+      const keys = await inkRequest<RoomKeys>('', undefined, {
+        ...(selected ? {title:selected.title,prompt:selected.prompt,columns:selected.columns,round,inquiries:target.current?.inquiries}
+          : {lobby:true}),danmaku:round&&!online?phrases:undefined,cloud:online,
+      });
+      const link=online&&live?(live.roomId&&live.joinUrl?{
+        id:live.roomId,started:live.sessionStart,joinUrl:live.joinUrl,
+      }:await live.startSession()):undefined;
+      if (!alive.current || (online&&!link)) {
+        await inkRequest('/' + keys.id + '/end', keys.owner, {});
+        return;
+      }
+      previous.current=keys.id+'-'+(selected?.round||'idle');
+      actual.current=selected;
+      setScreen({...empty,round,accepting:!!selected});
+      setRoom({ ...keys, nodeId,round,cloud:link });
     } catch (issue) { setError(boardMessage(issue)); }
     finally { setBusy(false); }
   };
@@ -131,6 +145,7 @@ export function useBoardHost(nodeId?: string,lesson?:Lesson) {
     try {
       const result = await inkRequest<BoardState>(path + action, room.owner, {...data,round:screen.round});
       if (action === 'end') {
+        if(room.cloud){await cloud.pending.current;await live?.endSession();}
         ended.current=room.id;
         setRoom(undefined); setScreen(empty);
         Object.assign(memory,{results:{},approved:{},route:undefined,selected:undefined,projection:undefined,pick:0,
@@ -140,7 +155,10 @@ export function useBoardHost(nodeId?: string,lesson?:Lesson) {
       return true;
     } catch (issue) {
       setError(boardMessage(issue));
-      if (action === 'end') { setRoom(undefined); setScreen(empty); }
+      if (action === 'end') {
+        if(room.cloud)await live?.endSession();
+        setRoom(undefined); setScreen(empty);
+      }
       return false;
     } finally { setBusy(false); }
   };
@@ -158,8 +176,11 @@ export function useBoardHost(nodeId?: string,lesson?:Lesson) {
     }
     return true;
   };
-  return { room: onBoard ? room : undefined,session:!!room,speaker,start,summary,busy:busy||syncing,memory,
-    screen: onBoard ? screen : empty, control, error: error || lost };
+  const studentLinks=room?.cloud?[room.cloud.joinUrl]:room?.links??[];
+  return { room: onBoard ? room : undefined,session:!!room,chatEnabled:!!phrases,
+    cloud,online:!!room?.cloud,canChoose:!!live,canConnect:!!live?.ready,studentLinks,
+    chatRoom:phrases&&multi?room:undefined,speaker,start,summary,busy:busy||syncing,memory,
+    screen: onBoard ? screen : empty, control, error: error || lost || cloud.error || (!room?live?.error:'')||'' };
 }
 
 export type BoardHost = ReturnType<typeof useBoardHost>;

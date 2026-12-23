@@ -1,0 +1,12 @@
+.ink-inquiry { margin:18px 0 12px; border-block:1px solid #b1c8bf; padding:8px 0 14px; grid-column:1/-1 }
+.ink-inquiry>div { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.ink-inquiry button { padding:6px 8px; font-size:14px; color:#0d615d; background:none; border:0 }
+.ink-inquiry textarea { padding:5px 0; border:0; resize:vertical; width:100%; font-size:16px; line-height:1.55; background:transparent; color:inherit; margin-bottom:6px }
+.ink-inquiry small { color:#8e451e; line-height:1.6; display:block }
+.ink-card-link { display:flex; justify-content:center; margin-top:10px }
+.ink-card-link>button { width:100%; color:#0b5c5a; min-height:46px }
+.ink-card { z-index:5; position:fixed; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:#00272ff7; padding:18px; color:#fffae9 }
+.ink-card img { max-height:72vh; max-height:72dvh; max-width:100%; object-fit:contain; box-shadow:0 10px 60px #001a22 }
+.ink-card p { font-size:14px; text-align:center; margin:16px 0 }
+.ink-card div { display:flex; gap:18px; color:#143e42 }
+.ink-card a { padding:8px 14px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:7px; border-radius:9px }

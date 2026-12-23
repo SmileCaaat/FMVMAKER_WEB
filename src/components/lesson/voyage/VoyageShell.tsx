@@ -3,7 +3,8 @@ import { ArrowRight, BookOpen, ChartNoAxesColumn, Check, Clapperboard, Download,
 import { getLesson, voyageSections, type Lesson, type LessonAsset } from '../../../types/lesson';
 import type { FmvProject } from '../../../types/project';
 import type { BoardHost, ClassMemory } from '../../../hooks/useBoardHost';
-import { Join, HostDialog } from '../board/FlowStage';
+import { Join, HostDialog, CloudSteps } from '../board/FlowStage';
+import LessonPicture from '../LessonPicture';
 import { VoyageContext, useVoyage, pad, type Overlay, type Place } from './context';
 import { useTeacherCue } from './useTeacherCue';
 import type { CueAction } from '../../../hooks/teacherLink';
@@ -43,7 +44,7 @@ function Menu() {
   const headlines=voyageSections;
   if(ending&&host?.session)return <article className="voy-guide">
     <div className="voy-caption">课堂收尾</div><h2>结束本次手机互动？</h2>
-    <p>结束后，学生码失效，课堂中的回答、选稿和统计都会清除。需要留存人数和选项分布，可以先导出汇总。</p>
+    <p>结束后，学生码失效，本机选稿与统计会清除。需要留存人数和选项分布，可以先导出汇总。</p>
     <footer>
       <button onClick={()=>confirm(false)}>继续上课</button>
       <button onClick={()=>void download()}><Download/>导出汇总</button>
@@ -53,15 +54,16 @@ function Menu() {
     </footer>
     {!!(message||host.error)&&<small role="status">{host.error||message}</small>}
   </article>;
-  return <div className="voy-menu">
+  return <div className={'voy-menu'+(places.length>25?' is-extended':'')}>
     <div className="voy-caption">粤港澳大湾区</div>
     <h2>课堂目录</h2>
     {Array.from({length:Math.ceil(places.length/5)},(_,i)=><div className="voy-row" key={i}>
-      <h3>{headlines[i] || '更多活动'}</h3>
+      <h3>{places[i*5].page.voyage?.section||headlines[i]||'更多活动'}</h3>
       {places.slice(i*5,i*5+5).map((p,k)=><button key={p.id} aria-current={i*5+k===at?'step':undefined}
         onClick={()=>jump(p.id)}><small>{p.page.voyage!.pages}</small>{p.name}</button>)}
     </div>)}
     <footer><span role="status">{message||'方向键翻页　 M 目录　 H 提示　 Esc 返回'}</span>
+      {host?.chatEnabled&&<button onClick={()=>show('poll')}><QrCode/>弹幕</button>}
       <button onClick={()=>show('guide')}><BookOpen/>讲课提示</button>
       <button onClick={()=>void download()} disabled={!host?.session&&!Object.keys(memory.results||{}).length}><Download/>导出汇总</button>
       {host?.session&&<button onClick={()=>confirm(true)}>结束互动</button>}</footer>
@@ -123,9 +125,9 @@ function Cinema({resolve}:{resolve:LessonAsset}) {
       onPlay={()=>pause(false)} onPause={()=>pause(true)} onTimeUpdate={e=>tick(e.currentTarget.currentTime)}/>
     {error?<p>无法打开影片，请检查视频文件。可关闭影片继续课堂。</p>:<>
       {paused&&<button className="voy-play" aria-label="播放影片" onClick={toggle}><Play fill="currentColor"/></button>}
-      <div className="voy-flags">{film.cues.map((label,k)=><button key={k}
+      {!!film.cues.length&&<div className="voy-flags">{film.cues.map((label,k)=><button key={k}
         aria-pressed={k===segment}
-        onClick={()=>chapter(k)}>{label}</button>)}</div>
+        onClick={()=>chapter(k)}>{label}</button>)}</div>}
       <footer>
         <button onClick={toggle} aria-label={paused?'继续播放':'暂停影片'}>{paused?<Play/>:<Pause/>}</button>
         <span>{stamp(time)}</span>
@@ -136,6 +138,50 @@ function Cinema({resolve}:{resolve:LessonAsset}) {
         <button onClick={()=>show()}>回到课堂</button>
       </footer>
     </>}
+  </section>;
+}
+
+function OpenClass(){
+  const {host,show,preview}=useVoyage();
+  const available=!!host&&!preview&&window.location.protocol!=='file:';
+  const loading=host?.busy;
+  return <section className="voy-poll">
+    <header><div className="voy-caption">粤港澳大湾区</div><h2>加入课堂</h2></header>
+    <div className="voy-wait voy-connect">
+      <h3>扫码一次，参与整节课</h3>
+      <p>学生可以随时发弹幕，课堂题目会自动出现在同一个页面。</p>
+      {available?<div>
+        <button className="bay-action" disabled={loading||!host.canConnect} onClick={()=>void host.start()}>
+          <QrCode/>{loading?'正在连接…':'开启 CloudBase 课堂'}</button>
+        <button disabled={loading} onClick={()=>void host.start(undefined,true)}>仅用局域网</button>
+      </div>:<p>请通过“启动互动课堂.bat”或本机课堂模式打开。</p>}
+      <small role="status">{host?.error||(available&&!host.canConnect?'当前未配置 CloudBase，请选择局域网。':
+        'CloudBase 支持手机流量。使用局域网时，手机和授课电脑需在同一网络。')}</small>
+    </div>
+    <footer><span>开课后按 Q 可再次显示学生码</span><button onClick={()=>show()}>回到课堂<ArrowRight/></button></footer>
+  </section>;
+}
+
+function ChatJoin(){
+  const {host,show,preview}=useVoyage();
+  const available=!!host&&!preview&&window.location.protocol!=='file:';
+  useTeacherCue({layer:6,label:'学生码',title:'课堂弹幕',next:['回到课堂',()=>show()]});
+  return <section className="voy-poll">
+    <header><div className="voy-caption">粤港澳大湾区</div><h2>课堂弹幕</h2></header>
+    {host?.chatRoom?<div className="voy-scan">
+      <Join links={host.studentLinks}/>
+      <div><h3>扫码加入，全程可以发弹幕</h3>
+        <p>保留手机上的页面，课堂题目会自动出现。<br/>弹幕直接上屏，作品由老师选取后展示。</p>
+        <small>请勿填写姓名、学号或联系方式。</small>
+      </div>
+    </div>:<div className="voy-wait">
+      <p>{host?.error||(available?'正在连接课堂…':'请通过“启动互动课堂.bat”或本机课堂模式打开，连接学生手机。')}</p>
+      {available&&!host.busy&&<button className="bay-action" onClick={()=>void host.start()}>重新连接</button>}
+    </div>}
+    <footer><span>按 Q 再次显示学生码</span>
+      {host?.chatRoom&&<button onClick={()=>show('desk')}><ScanLine/>教师选稿</button>}
+      <button className="bay-action" onClick={()=>show()}>回到课堂<ArrowRight/></button>
+    </footer>
   </section>;
 }
 
@@ -164,10 +210,11 @@ function Poll() {
     </div>:<>
       <nav>{[<QrCode/>,<ChartNoAxesColumn/>,<MonitorUp/>].map((icon,i)=><button key={i} aria-pressed={tab===i}
         disabled={i===2&&!shown.length} onClick={()=>select(i)}>{icon}{['学生码','班级分布','入选回答'][i]}</button>)}
+        <CloudSteps host={host} task={task}/>
         <b>{screen?.accepting?'已收到':'已暂停'}&emsp;{total} 份</b>
       </nav>
       {tab===0?<div className="voy-scan">
-        <Join links={host.room.links}/>
+        <Join links={host.studentLinks}/>
         <div><h3>用手机点选你的答案</h3>
         <p>已加入课堂的同学，回到刚才的页面即可。<br/>可在提交后改选，统计以最后一次提交为准。</p>
         <small>无需登录。请勿填写姓名、学号或联系方式。</small></div>
@@ -193,9 +240,30 @@ function Poll() {
   </section>;
 }
 
+function SourcePages({resolve}:{resolve:LessonAsset}){
+  const {page,memory,show,at,places}=useVoyage();
+  const slides=page.voyage!.originals!;
+  const [index,select]=useState(()=>{
+    const focus=page.kind==='flowBoard'?(memory.phase===2?'quote':memory.phase===3?'obstacles':undefined):
+      page.kind==='bayVoyage'&&page.mode==='decision'&&[3,4].includes(memory.visits.decision)?'quote':undefined;
+    return Math.max(0,slides.findIndex(s=>s.moment===focus));
+  });
+  const back=()=>show();
+  const currentBuild=memory.visits[places[at]?.id]??0;
+  useTeacherCue({layer:6,label:'教师原稿',pages:slides[index].page,next:['返回互动',back],
+    tools:slides.map(({page},i)=>['第 '+page+' 页',()=>select(i),index===i])});
+  return <>
+    <LessonPicture className="voy-source-picture" path={slides[index].builds?.[currentBuild]??slides[index].image} resolve={resolve} alt={'原稿第 '+slides[index].page+' 页'}/>
+    <nav className="original-nav" aria-label="查看原稿">
+      {slides.map(({page},i)=><button key={page} onClick={()=>select(i)} aria-pressed={index===i}>第 {page} 页</button>)}
+      <button onClick={back}>返回互动<ArrowRight/></button>
+    </nav>
+  </>;
+}
+
 function OverlayCue(){
   const {show,panel}=useVoyage();
-  useTeacherCue(panel?{layer:5,label:panel==='menu'?'课堂目录':panel==='guide'?'讲课提示':'教师配对',
+  useTeacherCue(panel?{layer:5,label:panel==='menu'?'课堂目录':panel==='guide'?'讲课提示':panel==='source'?'教师原稿':panel==='poll'?'学生码':'教师配对',
     next:[panel==='desk'?'回到互动':'回到课堂',()=>show(panel==='desk'?'poll':undefined)]}:undefined);
   return null;
 }
@@ -220,7 +288,8 @@ export function VoyageShell({lesson,course,preview,boardHost:host,jump:go,onCont
     seen[active]=projected||'';
   },[active,host?.room,projected,memory]);
   const show=(name?:Overlay)=>{
-    if(name==='poll'&&host&&!host.busy&&!host.room&&!preview&&window.location.protocol!=='file:'&&lesson.voyage?.activity)void host.start(lesson.voyage.activity);
+    if(name==='poll'&&host&&!host.canChoose&&!host.busy&&!host.session&&!preview&&window.location.protocol!=='file:'&&
+      (lesson.voyage?.activity||host.chatEnabled))void host.start();
     display(name);
   };
   useEffect(()=>{
@@ -230,7 +299,7 @@ export function VoyageShell({lesson,course,preview,boardHost:host,jump:go,onCont
   const jump=(id?:string)=>{display(undefined);if(id&&go)go(id);else if(preview)onContinue();};
   const next=()=>{
     if(at===places.length-1&&at>=0){
-      memory.visits={};memory.phase=-1;memory.decision=undefined;memory.obstacle=undefined;
+      memory.visits={};memory.phase=route?.voyage?.originals?0:-1;memory.decision=undefined;memory.obstacle=undefined;
       jump(places[0].id);
     }else onContinue();
   };
@@ -240,13 +309,15 @@ export function VoyageShell({lesson,course,preview,boardHost:host,jump:go,onCont
     function handle(e:KeyboardEvent){
       if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.key!=='Escape'&&e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable="true"],.teacher-panel'))return;
       const k=e.key.toLowerCase();
-      if(panel==='cinema'&&[' ','k','arrowright','arrowleft','pagedown','pageup'].includes(k))return;
+      const watching=panel==='cinema';
+      if(watching&&[' ','k','arrowright','arrowleft','pagedown','pageup'].includes(k))return;
       if(panel&&['arrowright','arrowleft','pageup','pagedown',' '].includes(k)){e.preventDefault();e.stopImmediatePropagation();return;}
       if(document.querySelector('.lesson-stage .bay-shade')&&!panel)return;
       if(k==='escape'&&panel){e.preventDefault();e.stopImmediatePropagation();display(panel==='desk'?'poll':undefined);return;}
       const panelByKey:Record<string,Overlay>={m:'menu',h:'guide'};
-      if(lesson.voyage?.activity)panelByKey.q='poll';
+      if(!watching&&(lesson.voyage?.activity||host?.chatEnabled))panelByKey.q='poll';
       if(lesson.voyage?.film)panelByKey.v='cinema';
+      if(lesson.voyage?.originals?.length)panelByKey.p='source';
       const name=panelByKey[k];
       if(name&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();show(panel===name?undefined:name);}
     }
@@ -258,11 +329,12 @@ export function VoyageShell({lesson,course,preview,boardHost:host,jump:go,onCont
     {children}
     {panel&&<OverlayCue/>}
     {panel&&<div className={'lesson-stage bay-stage voy-overlay panel-'+panel} role="dialog" aria-modal="true"
-      aria-label={({menu:'课堂目录',guide:'讲课提示',poll:'班级互动',desk:'选稿',cinema:'视频剧场'})[panel]}>
+      aria-label={({menu:'课堂目录',guide:'讲课提示',poll:'班级互动',desk:'选稿',cinema:'视频剧场',source:'教师原稿'})[panel]}>
       {panel==='menu'&&<Menu/>}
       {panel==='guide'&&<Guide/>}
       {panel==='cinema'&&lesson.voyage?.film&&<Cinema resolve={resolve}/>}
-      {panel==='poll'&&lesson.voyage?.activity&&<Poll/>}
+      {panel==='source'&&lesson.voyage?.originals?.length&&<SourcePages resolve={resolve}/>}
+      {panel==='poll'&&(host?.canChoose&&!host.session?<OpenClass/>:lesson.voyage?.activity?<Poll/>:<ChatJoin/>)}
       {panel==='desk'&&host&&<HostDialog host={host} close={()=>display('poll')}/>}
       {panel!=='desk'&&<button className="voy-x" onClick={()=>display(undefined)} aria-label="关闭浮层"><X/></button>}
     </div>}
@@ -275,8 +347,10 @@ export function Tools({mini=false}:{mini?:boolean}){
   return <>
     {!preview&&<button onClick={()=>show('menu')} aria-label="课堂目录"><List/>{!mini&&'目录'}</button>}
     <button onClick={()=>show('guide')} aria-label="讲课提示"><BookOpen/>{!mini&&'提示'}</button>
-    {film&&<button onClick={()=>show('cinema')}><Clapperboard/>{film.seconds} 秒短片</button>}
+    {!!page.voyage?.originals?.length&&<button className="voy-compare" onClick={()=>show('source')} title="查看本页原稿（P）">原稿</button>}
+    {film&&<button onClick={()=>show('cinema')}><Clapperboard/>{film.cues.length?film.seconds+' 秒短片':'澳门史料 · '+stamp(film.seconds)}</button>}
     {page.voyage?.activity&&<button className="voy-q" onClick={()=>show('poll')}><QrCode/>{host?.room?'班级互动 '+host.screen.count:'手机互动'}</button>}
+    {!mini&&!page.voyage?.activity&&host?.chatEnabled&&<button onClick={()=>show('poll')}><QrCode/>弹幕</button>}
   </>;
 }
 

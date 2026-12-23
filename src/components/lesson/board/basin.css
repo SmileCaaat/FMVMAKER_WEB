@@ -6,6 +6,68 @@
 .basin-terrain img.at-light { opacity: .64; }
 .flow-world .bank-2 button { width: 15.25cqw; padding-left: 1.37cqw; font-size: 1.53cqw; }
 .basin-terrain img:first-child { opacity: 1; }
+/* Keep the original 1920x1080 renders intact. The masks follow the two petal
+   silhouettes. In both views the glowing centre is the traffic junction (807,374). */
+.basin-lotus {position:absolute; left:56.04167%; top:46.17284%; pointer-events:none}
+.basin-lotus>div {position:absolute; overflow:hidden; transition:opacity .28s,transform .32s ease-out}
+.basin-lotus img {position:absolute; max-width:none; max-height:none}
+.basin-lotus .lotus-open {
+  width:12.17cqw; height:8.42cqw; left:-6.02cqw; top:-1.43cqw;
+  clip-path:polygon(0 30%,5% 31%,6% 22%,9% 15%,14% 10%,20% 7%,26% 7%,31% 9%,37% 12%,40% 6%,44% 2%,48% 0,52% 0,56% 3%,59% 6%,64% 4%,68% 4%,72% 5%,76% 8%,80% 13%,83% 20%,85% 29%,92% 24%,97% 23%,100% 24%,100% 26%,94% 40%,87% 54%,88% 60%,80% 70%,72% 80%,73% 85%,72% 90%,67% 95%,58% 99%,50% 100%,40% 99%,31% 95%,27% 90%,25% 85%,25% 80%,19% 73%,14% 65%,9% 55%);
+}
+.basin-lotus .lotus-open img {width:328.767%;height:267.327%;left:-115.068%;top:-78.96%}
+.basin-lotus .lotus-closed {
+  width:7cqw; height:6.667cqw; left:-3.42cqw; top:-2.17cqw;
+  clip-path:polygon(0 23%,3% 15%,8% 8%,12% 6%,16% 5%,21% 6%,29% 10%,36% 15%,44% 7%,52% 2%,60% 0,64% 0,72% 3%,77% 9%,80% 15%,84% 24%,92% 19%,96% 18%,100% 22%,98% 29%,90% 45%,88% 55%,81% 65%,76% 73%,79% 80%,79% 85%,76% 90%,70% 95%,60% 98%,53% 100%,43% 100%,32% 97%,26% 95%,20% 90%,17% 85%,17% 80%,19% 75%,14% 65%,8% 55%,4% 45%,0 31%);
+}
+.basin-lotus .lotus-closed img {width:571.429%;height:337.5%;left:-237.5%;top:-110.625%}
+.basin-ready:not(.is-jam) .lotus-closed,.is-jam .lotus-open {opacity:0; transform:scale(.74)}
+/* Each 256 x 176 frame is aligned to its (128,48) centre. An integer also
+   keeps frames aligned when the pointer changes direction mid-transition. */
+@property --lotus-frame { syntax:"<integer>"; inherits:false; initial-value:0; }
+.basin-lotus .lotus-motion {
+  width:17.77778cqw; height:12.22222cqw; left:-8.88889cqw; top:-3.33333cqw;
+}
+.lotus-motion img {
+  left:0; top:0; width:1600%; height:100%; transform:translateX(calc(var(--lotus-frame) * -6.25%));
+  transition:--lotus-frame .33s linear;
+}
+.basin-lotus .lotus-motion[data-ready]~.lotus-open {display:none}
+.is-jam .lotus-motion {opacity:0; transform:scale(.74)}
+.bay-stage .basin-ready.has-lotus .lotus-trigger {
+  left:56.04167%; top:50.93%; width:13.15cqw; height:8.9cqw; padding:0; background:none;
+  border:0; box-shadow:none; border-radius:50%; overflow:visible; touch-action:manipulation;
+}
+.bay-stage .basin-ready.has-lotus .lotus-trigger::after {content:none}
+.bay-stage .basin-ready.has-lotus .lotus-trigger:hover::after {content:""; inset:0 -1cqw; width:auto; height:auto; border-radius:50%}
+.bay-stage .basin-ready.has-lotus .lotus-trigger:focus-visible {outline:.12cqw solid #ffe8b7; outline-offset:.25cqw}
+.lotus-words {position:absolute; width:0; height:0; left:50%; top:50%; pointer-events:none}
+.lotus-words>span {
+  position:absolute; left:0; top:0; white-space:nowrap; opacity:0; visibility:hidden;
+  font-size:1.95cqw; line-height:1.25; font-weight:700; letter-spacing:.095em; padding-left:.095em;
+  color:#ffe4aa; text-shadow:0 .1cqw .25cqw #00131c,0 .1cqw .5cqw #00131c,0 0 1.6cqw #05151e;
+  transform:translate(calc(-50% + var(--x) * .6),calc(-50% + var(--y) + 3.2cqw)) scale(.83);
+  transition:transform .24s ease-in,opacity .17s,visibility 0s .25s;
+}
+.lotus-words>span::after {
+  content:""; width:.36cqw; height:.36cqw; position:absolute; left:50%; top:calc(100% + .5cqw);
+  transform:translateX(-50%) rotate(45deg); background:#ffd388; box-shadow:0 0 .55cqw #ffad4699;
+}
+.lotus-words>span:nth-child(1) {--x:-8.35cqw;--y:-9.15cqw;--wait:0s}
+.lotus-words>span:nth-child(2) {--x:-2.95cqw;--y:-11.74cqw;--wait:.048s}
+.lotus-words>span:nth-child(3) {--x:2.95cqw;--y:-11.74cqw;--wait:.096s}
+.lotus-words>span:nth-child(4) {--x:8.35cqw;--y:-9.15cqw;--wait:.144s}
+.basin-ready:has(.lotus-trigger:is(:hover,:focus-visible,[data-preview=true])) .lotus-motion img {
+  --lotus-frame:15; transition-duration:.44s;
+}
+.lotus-trigger:is(:hover,:focus-visible,[data-preview=true]) .lotus-words>span {
+  visibility:visible; opacity:1; transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));
+  transition:transform .44s cubic-bezier(.18,.76,.28,1) var(--wait),opacity .27s var(--wait),visibility 0s;
+}
+@media (prefers-reduced-motion: reduce){
+  .basin-lotus>div,.lotus-motion img,.lotus-words>span,
+  .lotus-trigger:is(:hover,:focus-visible,[data-preview=true]) .lotus-words>span {transition:none}
+}
 .basin-ready .geo-tag { visibility: visible; --tag: #bee1e6; }
 .basin-ready .geo-tag.is-on { --tag: var(--amber); }
 .flow-world .basin-ready .geo-tag button { transform: translate(-50%,-50%); box-shadow: none; }

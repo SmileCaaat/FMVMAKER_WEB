@@ -64,11 +64,56 @@ function PairPhone({ enter, back }: { enter: (key: string) => void; back: () => 
   </section>;
 }
 
+function Comments({phrases,active,lost}:{phrases:string[];active:boolean;lost:string}){
+  const [author]=useState(authorId);
+  const [draft,write]=useState('');
+  const [sending,setSending]=useState(false);
+  const [feedback,report]=useState('');
+  async function send(text:string,fromInput=false){
+    if(sending||!text.trim()||lost)return;
+    setSending(true);report('');
+    try{
+      await inkRequest(base+'danmaku',undefined,{author,text});
+      if(fromInput)write(previous=>previous===text?'':previous);
+      report('弹幕已发送');
+    }catch(err){report(boardMessage(err));}
+    finally{setSending(false);}
+  }
+  return <section className={'ink-chat'+(active?' is-docked':'')} aria-label="课堂弹幕">
+    <div className="ink-chat-label">
+      <strong>弹幕直接上屏</strong><span role="status">{lost||feedback||'请勿填写个人信息'}</span>
+    </div>
+    <form onSubmit={event=>{event.preventDefault();void send(draft,true);}}>
+      <input type="text" aria-label="弹幕内容" placeholder="说说你的想法" maxLength={64} value={draft} autoComplete="off"
+        onChange={e=>{write(e.target.value);report('');}} enterKeyHint="send"/>
+      <button type="submit" className="ink-primary" aria-label="发送弹幕" disabled={sending||!!lost||!draft.trim()}><Send size={17}/>发送</button>
+    </form>
+    {!active&&!!phrases.length&&<div className="ink-phrases">
+      {phrases.map((text,i)=><button type="button" key={i} onClick={()=>void send(text)} disabled={sending||!!lost}>{text}</button>)}
+    </div>}
+  </section>;
+}
+
 function Student({ pair }: { pair: () => void }) {
-  const [info, setInfo] = useState<{ board: BoardTask; accepting: boolean }>();
+  const [info, setInfo] = useState<{ board: BoardTask|null; accepting: boolean; danmaku?:string[];paused?:boolean;pairOnly?:boolean }>();
   const lost = usePolling(true, () => inkRequest<NonNullable<typeof info>>(base+'task'),setInfo,1800);
   if(!info)return <div role="status" className="ink-pair">{lost || '正在连接课堂…'}</div>;
-  return <Response key={info.board.round||'route'} {...info} lost={lost} pair={pair}/>;
+  const {board,accepting,danmaku,paused}=info;
+  if(info.pairOnly)return <section className="ink-pair">
+    <Smartphone size={42}/><h1>教师手机</h1>
+    <p>学生请继续使用开课时的互动页面。</p>
+    <button className="ink-primary" type="button" onClick={pair}>教师配对</button>
+  </section>;
+  return <>
+    {board?<Response key={board.round||'route'} board={board} accepting={accepting} lost={lost} pair={pair}/>:
+      <section className="ink-lobby">
+        <div className="ink-header"><span><MapPin size={17}/>粤港澳大湾区</span><span><Radio size={17}/>{lost?'重连中':'已加入课堂'}</span></div>
+        <h1>课堂弹幕</h1>
+        <p className="ink-sub">{paused&&<span>暂停提交</span>}{paused?'，弹幕仍可发送。':''}请保留此页，课堂题目会自动出现。</p>
+      </section>}
+    {danmaku&&<Comments phrases={danmaku} active={!!board} lost={lost}/>}
+    {!board&&<footer>久久为功 · 推动粤港澳大湾区建设<button type="button" onClick={pair}>教师配对</button></footer>}
+  </>;
 }
 
 function Response({pair,board,accepting,lost}:{pair:()=>void;board:BoardTask;accepting:boolean;lost:string}) {

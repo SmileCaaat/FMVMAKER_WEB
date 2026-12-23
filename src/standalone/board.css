@@ -20,6 +20,20 @@ svg { flex-shrink: 0; }
   border-bottom: 1px solid #c6d2c6; padding-bottom: 8px;
 }
 .ink-header span + span { font-size: 12px; font-weight: 500; }
+.ink-room:not(.ink-desk) .ink-lobby h1 { margin-top:clamp(28px,8vh,84px); font-size:clamp(34px,9vw,46px); }
+.ink-room:not(.ink-desk) .ink-lobby .ink-sub { display:block; color:#42635e; line-height:1.65; margin:12px 0 28px; }
+.ink-chat { padding:20px 0; border-block:1px solid #c6d2c6; background:#f4f2e9; }
+.ink-chat.is-docked { position:sticky; bottom:0; z-index:3; padding:10px 0 calc(10px + env(safe-area-inset-bottom)); border-bottom:0; box-shadow:0 -10px 10px #f4f2e9aa; }
+.ink-chat-label,.ink-chat form { display:flex; gap:8px; justify-content:space-between; align-items:center; }
+.ink-chat-label { font-size:13px; margin-bottom:8px; }
+.ink-chat-label strong { color:#086762; flex-shrink:0; }
+.ink-chat-label span { font-size:12px; text-align:right; color:#77513b; }
+.ink-chat input { flex:1; min-width:0; border:1px solid #b2c9bf; background:#fffef8; border-radius:10px; padding:11px 12px; font-size:16px; }
+.ink-chat form button { align-self:stretch; }
+.ink-phrases { display:flex; gap:9px; flex-wrap:wrap; margin-top:18px; }
+.ink-phrases button { font-size:14px; font-weight:500; border-radius:22px; background:transparent; color:#205950; }
+.ink-phrases button:active { background:#deebe4; }
+.ink-room:has(.is-docked){ padding-bottom:0; }
 .ink-room h1 { font: 900 clamp(25px, 6.7vw, 36px)/1.28 "Songti SC", "SimSun", serif; margin: 17px 0 5px; letter-spacing: .015em; }
 .ink-sub { margin: 0 0 12px; font-size: 14px; }
 .ink-sheet { background: #fffef8; border: 1px solid #d7ddce; border-radius: 14px; }
@@ -33,18 +47,6 @@ svg { flex-shrink: 0; }
 }
 .ink-primary { background: #086665; color: white; border-color: transparent; }
 .ink-primary:active { background: #104f54; }
-.ink-inquiry { margin:18px 0 12px; border-block:1px solid #b1c8bf; padding:8px 0 14px; grid-column:1/-1 }
-.ink-inquiry>div { display:flex; align-items:center; justify-content:space-between; gap:8px }
-.ink-inquiry button { padding:6px 8px; font-size:14px; color:#0d615d; background:none; border:0 }
-.ink-inquiry textarea { padding:5px 0; border:0; resize:vertical; width:100%; font-size:16px; line-height:1.55; background:transparent; color:inherit; margin-bottom:6px }
-.ink-inquiry small { color:#8e451e; line-height:1.6; display:block }
-.ink-card-link { display:flex; justify-content:center; margin-top:10px }
-.ink-card-link>button { width:100%; color:#0b5c5a; min-height:46px }
-.ink-card { z-index:5; position:fixed; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background:#00272ff7; padding:18px; color:#fffae9 }
-.ink-card img { max-height:72vh; max-height:72dvh; max-width:100%; object-fit:contain; box-shadow:0 10px 60px #001a22 }
-.ink-card p { font-size:14px; text-align:center; margin:16px 0 }
-.ink-card div { display:flex; gap:18px; color:#143e42 }
-.ink-card a { padding:8px 14px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:7px; border-radius:9px }
 .ink-submit { margin-top: 13px; width: 100%; min-height: 48px; font-size: 17px; }
 .ink-room footer { font-size: 13px; margin: 7px 0 0; color: #4e6d6b; }
 .ink-room footer button, .ink-header button { padding: 0; background: none; border: 0; color: #075c5b; }
@@ -145,4 +147,5 @@ svg { flex-shrink: 0; }
   .ink-room:not(.ink-desk) .ink-message { margin: 4px 0; }
   .ink-submit { min-height: 41px; }
   .ink-room footer { margin-top: 1px; }
+  .ink-chat.is-docked { grid-column:1/-1; position:static; }
 }

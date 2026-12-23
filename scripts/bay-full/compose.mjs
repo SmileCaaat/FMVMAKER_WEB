@@ -7,7 +7,6 @@ const base=JSON.parse(readFileSync(new URL('./atlas-seed.json',import.meta.url),
 const dir=resolve('Project/bay-area-full')
 const output=resolve(dir,'project.fmvmaker.json')
 const img=name=>'Assets/image/'+name
-const film=(title,...cues)=>({title,seconds:cues.length*6,cues,path:'Assets/video/'+title+'.mp4'})
 const item=(label,heading,detail,aside='',extra={})=>({label,heading,detail,aside,...extra})
 const poll=(round,title,prompt,...groups)=>({round,title,prompt,columns:groups.map(([label,...items])=>({label,items}))})
 const stages=[]
@@ -16,9 +15,6 @@ const add=(mode,pages,name,label,chapter,title,art,prompt,guide,items,optional={
     voyage:{pages,label,guide,...optional}}})
 }
 const start='认识粤港澳大湾区',build='大湾区早收清单',youth='我与湾区共成长'
-const history=film('同饮一江水','一杯水','东江上游','香港旧照','荧屏里的家乡','澳门街头','今天的珠江口')
-const journey=film('一小时的距离','珠江口','跨海大桥','客流','广深港高铁','列车时间','深中通道','新车程','城际接驳','口岸','再看珠江口')
-const people=film('同一条船','放学以后','叠滘龙船','全运会','志愿者','身边的小事')
 
 add('cover','01','潮起珠江','序章','形势与政策','久久为功\n推动粤港澳大湾区建设','潮起珠江.png','同饮一江水的三地，怎样一起做成一件事？',
   '让学生先看白海豚身后的桥。谁最近跨过一座桥、去过另一座湾区城市？请一位同学说出目的地和原因。',[
@@ -31,13 +27,14 @@ add('agenda','02–03','带着问题出发','全班投票',start,'在湾区，�
     item('第三章','我与湾区共成长','我见过哪些“心联通”的故事？我的职业规划会怎样改变？','',{target:'voy-workshop'})
   ],{activity:poll('start','有一次跨城的机会，你最想去做什么？','说说想去的城市和理由。',['我最想','升学深造','实习就业','创业合作','文化交流'])})
 add('archive','04–05','四张照片','看图竞猜',start,'照片背后，哪两地连在一起？','新丰江水库.jpg','一杯水、一栋楼、一部剧和一张旧照，让你想到什么？',
-  '先出图，再点选猜测。香港国庆老照片里，你看到了什么？澳门事件中有哪些来自内地的支持？最后用短片回望，归纳生活、文化、历史联系与中央对港澳的支持。',[
+  '先出图，再点选猜测。香港国庆老照片里，你看到了什么？澳门事件中有哪些来自内地的支持？最后归纳生活、文化、历史联系与中央对港澳的支持。',[
     item('一杯水','河源的新丰江水库','新丰江汇入东江。1965 年，东深供水工程开始向香港供水。远在山里的水库，也与香港家庭的生活有关。','从这片水面出发，水会走进哪座城市的厨房？',{image:img('新丰江水库.jpg'),pair:'香港|东京|上海',answer:0}),
     item('一栋楼','1970 年的香港招商局大楼','国庆节，大楼外墙挂起了巨幅画像。想一想，在当时的香港，企业为什么年年这样庆祝？','这张国庆老照片拍于哪里？',{image:img('香港招商局.jpg'),pair:'广州|香港|珠海',answer:1}),
     item('一部剧','香港荧屏上的广东香山','1980 年，香港丽的电视台拍摄《大地恩情》。片中的乡村生活取材于广东香山，很多观众从中看到了自己的故乡。','这部香港电视剧的故事发生在哪里？',{image:img('大地恩情.jpg'),pair:'江南水乡|香港中环|广东香山',answer:2}),
     item('一张旧照','1966 年的澳门','澳门氹仔一所华人学校的校舍扩建纠纷引发抗议，继而发生“一二·三”事件。回看这段历史，澳门同胞得到了哪些支持？','这张旧照对应的历史事件发生在哪里？',{image:img('濠江旧影.jpg'),pair:'香港|澳门|深圳',answer:1}),
     item('共同线索','三地早已彼此相连','供水连着日常生活，影视作品寄托乡情，老照片留下彼此支持的记忆。今天，三地还能一起做什么？','中央长期支持港澳发展。我们从哪些细节看到了这种联系？')
-  ],{film:history})
+  ],{film:{title:'澳门“一二三”事件',seconds:300.366667,path:'Assets/video/澳门一二三事件.mp4',cues:[]}})
+stages.at(-1).lesson.voyage.guide+=' 揭晓第四张「1966 年的澳门」后可点「播放视频」或按 V，看约 5 分钟的史料，按 Esc 返回。'
 const metrics=[
   ['创新集群','2025 年全球创新集群排名','位','深圳、香港、广州共同组成一个创新集群。为什么榜单会把三座城市写在一起？',[1,2,11,3]],
   ['经济总量','地区生产总值','万亿美元','一个地区的经济总量大，人均产出也一定更高吗？',[2.16,2.03,1.9,1.38]],
@@ -55,6 +52,9 @@ route.round='route'
 route.title='你的湾区路线'
 route.voyage={pages:'09–12',label:'手机选路',guide:'先讲三重定位，再用人才、珠澳文化交流和“一带一路”作一次示范。学生在手机上点选，教师选取一至两份上屏。让学生说出谁和谁合作，产生了什么。最后追问堵点，逐项点开。'}
 route.discussion.speaker='习近平在会见香港、澳门各界庆祝国家改革开放40周年访问团时的讲话（2018年11月12日）'
+route.lotus=[img('莲花汇流.jpg'),img('莲花受阻.jpg')]
+route.bloom=img('莲花绽放.webp')
+route.voyage.guide+=' 将鼠标停在莲花上，观察制度、通关、标准、货币。点击莲花查看协作示例。'
 stages.push({id:'bay-09',name:'战略支点',lesson:route})
 add('decision','12–13','保留与打通','决策推演',start,'把差异全部取消，行吗？','熔炉受阻.jpg','如果只想让合作更快，哪种办法看起来最省事？它的代价是什么？',
   '回到刚才的项目，请大家先投票。完整比较三种想法的便利和代价。取消差异仅作反事实讨论。能否在坚持“一国两制”、保留各自优势的前提下解决具体难题？先后揭示“国际上没有先例”和“要大胆闯、大胆试”。',[
@@ -117,12 +117,12 @@ add('review','20','回望第一章','课堂快答',start,'你会怎样向同学�
     item('制度创新','同一份检测结果要重复办理，先试哪一步？','先比较适用范围与技术要求，探讨符合条件时的互认办法。','商量互认的条件|再修一座跨海大桥|取消所有检测',{answer:0})
   ])
 add('platforms','21','四大平台','项目选址',build,'你的项目适合从哪里起步？','合作口岸.jpg','建设成果已经开始惠及湾区居民。先给一支跨城创业团队找一个落脚点。',
-  '让小组先选需求，再对照地图选平台。横琴、前海、南沙、河套各有侧重，推荐只是一种思路。补充广东支持港澳青年在内地九市就业创业的条例。可在此播放 60 秒短片，随后进入三维实景推演。',[
+  '让小组先选需求，再对照地图选平台。横琴、前海、南沙、河套各有侧重，推荐只是一种思路。补充广东支持港澳青年在内地九市就业创业的条例。随后进入三维实景推演。',[
     item('横琴','横琴粤澳深度合作区','探索粤澳合作，促进澳门经济适度多元发展，为澳门居民学习、就业、生活提供便利。','澳门青年想和珠海伙伴做文旅项目',{coords:[113.527,22.13]}),
     item('前海','前海深港现代服务业合作区','借助香港专业服务的优势，探索深港现代服务业合作与规则衔接。','深港团队想合办专业服务项目',{coords:[113.897,22.535]}),
     item('南沙','广州南沙粤港澳全面合作示范区','发挥港口和产业基础的优势，深化面向世界的粤港澳全面合作。','广州制造企业想借港口拓展外贸',{coords:[113.584,22.765]}),
     item('河套','河套深港科技创新合作区','让深港科研团队就近协作，探索科研资源跨境流动的新办法。','深港两所高校想合作研发新材料',{coords:[114.065,22.522]})
-  ],{film:journey})
+  ])
 stages.at(-1).lesson.items[0].image=img('珠江口水系.svg')
 const guides=[
  '先看桥的位置，再切客流、车流。提醒学生同一个人往返多次会计入多个人次。点沿线飞行，走到海底隧道处停下。',
@@ -132,14 +132,13 @@ const guides=[
  '请学生指出车从哪一侧出发。桥面是同一座桥，车辆跨境为什么还要有不同的通行安排？',
  '把旅客与车辆分开讨论。青茂、横琴与西九龙的安排并不相同，哪些步骤可以合办，哪些仍要分别办理？',
  '让学生选一项实际困难，再配一条制度安排。回想前面选过的堵点，资格互认、湾区标准和经费跨境分别回应了什么？',
- '播放《同一条船》或逐步读故事。澳门学生每周回佛山，是距离变短了，还是他想做的事情值得往返？',
+ '请同学读故事。澳门学生每周回佛山，是距离变短了，还是他想做的事情值得往返？',
  '切换三个赛区，各请一组模拟一次接待。小海豚是志愿者昵称，喜洋洋和乐融融是以中华白海豚为原型的吉祥物。'
 ]
 const atlasNames=['跨海大桥','广深港高铁','深中通道','城际接驳','车辆跨境','口岸查验','规则对接','龙船夜训','三地志愿者']
 base.nodes.slice(2).forEach((n,i)=>{
   const lesson=structuredClone(n.data.lesson)
-  lesson.voyage={pages:String(i+22),label:['三维飞行','站点比较','时距变化','线路切换','双向往来','流程对比','规则配对','人物短片','情境扮演'][i],guide:guides[i]}
-  if(i===7)lesson.voyage.film=people
+  lesson.voyage={pages:String(i+22),label:['三维飞行','站点比较','时距变化','线路切换','双向往来','流程对比','规则配对','人物故事','情境扮演'][i],guide:guides[i]}
   if(i===8)lesson.voyage.activity=poll('connect','你见过哪些湾区“心联通”的事？','用一句话讲一个真实细节，不写姓名。',['我的观察','文化与乡情','校园与社团','志愿服务','亲友往来','其他'])
   stages.push({id:n.id,name:atlasNames[i],lesson})
 })
@@ -188,6 +187,7 @@ stages.forEach(({id,name,lesson},i)=>{
   nodes.push({type:'Image',id,position,data})
 })
 const project={...base,projectName:'久久为功　推动粤港澳大湾区建设',entryNodeId:stages[0].id,nodes,edges}
+project.liveSession={...project.liveSession,localBoardOnly:false,cloudBoard:true,showDanmaku:true}
 const json=JSON.stringify(project,null,2)+'\n'
 const media=new Set([...json.matchAll(/"(Assets\/[^"]+)"/g)].map(m=>m[1]))
 for(const path of media)assert(existsSync(resolve(dir,path)),path)

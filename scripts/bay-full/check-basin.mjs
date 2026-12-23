@@ -6,7 +6,8 @@ import { resolve } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
 const {chromium}=createRequire(import.meta.url)('playwright')
 const url=process.argv[2]||'http://127.0.0.1:5173/?localCourse=bay-area-full&classroom=1&from=bay-09'
-const dir=resolve('制作校验.local/bayfull',process.argv[3]||'basin')
+const original=process.env.EDITION==='original'
+const dir=resolve('制作校验.local/'+(original?'bayoriginal':'bayfull'),process.argv[3]||'basin')
 await mkdir(dir,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',args:['--disable-webgl']})
 const errors=[]
@@ -17,14 +18,16 @@ try {
   page.on('request',r=>{if(r.url().includes('bay-scene.js')) errors.push('Unexpected 3D module')})
   page.on('console',msg=>{if(msg.text().startsWith('routes'))console.log(msg.text())})
   await page.goto(url)
-  await page.locator('.voy-position,.voy-cover').first().waitFor()
-  if(await page.locator('.voy-cover').count()){
-    await page.keyboard.press('m');await page.locator('.voy-row button').nth(4).click()
+  await page.locator('.voy-position,.voy-cover,.original-stage,.basin-ready').first().waitFor()
+  if(await page.locator('.voy-cover,.original-stage').count()){
+    await page.keyboard.press('m');await page.locator('.voy-row button').nth(original?10:4).click()
   }
-  await page.getByRole('button',{name:'进入湾区',exact:true}).click()
+  if(!original)await page.getByRole('button',{name:'进入湾区',exact:true}).click()
+  await page.waitForSelector('.lotus-motion[data-ready]')
   await page.waitForSelector('.basin-terrain img')
   await page.evaluate(async()=>Promise.all([...document.querySelectorAll('.basin-terrain img')].map(p=>p.decode())))
-  const result=await page.evaluate(async limited=>{
+  const products=createRequire(import.meta.url)('../../Project/bay-area-'+(original?'original':'full')+'/project.fmvmaker.json').nodes.find(n=>n.id==='bay-09').data.lesson.scenarios.map(row=>row.map(s=>s.product))
+  const result=await page.evaluate(async ({limited,products})=>{
     const one=q=>document.querySelector(q)
     const all=q=>Array.from(document.querySelectorAll(q))
     const issues=[]
@@ -43,7 +46,7 @@ try {
     const screen=one('.flow-world').getBoundingClientRect()
     const rect=el=>el.getBoundingClientRect()
     function legible() {
-      const labels=all('.flow-actors>div,.flow-actors>.partner,.roadblock span,.talk-stops,.phase-3 h2,.phase-3 p,.basin-explain p,.bay-foot:has(.toggle-flow),.basin-explain .bay-foot,.geo-tag>button,.east-bank,.basin-entry,.overview-banks span')
+      const labels=all('.flow-actors>div,.flow-actors>.partner,.roadblock span,.talk-stops,.phase-3 h2,.phase-3 p,.basin-explain p,.bay-foot:has(.toggle-flow),.basin-explain .bay-foot,.geo-tag>button,.east-bank,.basin-entry:not(.lotus-trigger),.overview-banks span')
         .filter(el=>el.checkVisibility({visibilityProperty:true}))
       for (const [i,item] of labels.entries()) {
         const box=rect(item)
@@ -62,7 +65,7 @@ try {
       check(layer.dataset.step==='market','missing completed route')
       const box=rect(layer)
       const ctx=layer.getContext('2d')
-      for(const el of all('.geo-tag button,.east-bank,.basin-entry')) {
+      for(const el of all('.geo-tag button,.east-bank,.basin-entry:not(.lotus-trigger)')) {
         const b=rect(el)
         const x=Math.max(0,Math.round((b.left+1-box.left)*layer.width/box.width))
         const y=Math.max(0,Math.round((b.top+1-box.top)*layer.height/box.height))
@@ -86,7 +89,8 @@ try {
       await tap(all('.geo-tag.is-gate button')[g])
       await tap(all('.bank-2 button')[j])
       const expected=one('.world-choices').innerText
-      const product=one('.basin-entry small').innerText
+      const product=products[i][g]
+      check(!one('.basin-entry small,.basin-entry strong')&&!expected.includes(product),'premature answer')
       check(!!product,'missing outcome')
       legible()
       visiblePath()
@@ -138,7 +142,7 @@ try {
       if(routes%10===0)console.log('routes',routes,'issues',issues.length)
     }
     return {width:screen.width,routes,holds,opened,issues}
-  },!!process.env.QUICK)
+  },{limited:!!process.env.QUICK,products})
   await writeFile(resolve(dir,'basin.json'),JSON.stringify(result,null,2))
   console.log(JSON.stringify({...result,issues:result.issues.length,first:result.issues.slice(0,10)}))
   assert.equal(result.issues.length,0)

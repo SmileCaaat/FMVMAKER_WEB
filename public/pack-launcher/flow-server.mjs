@@ -14,6 +14,7 @@ import { spawn } from 'node:child_process'
 const token = () => randomBytes(24).toString('hex')
 const ownerIdle = 90 * 60 * 1000
 const maxParticipants = 500
+const lobby = { round:'__lobby', title:'课堂弹幕', prompt:'', columns:[] }
 
 function check(test, message, status = 400) {
   if (!test) throw Object.assign(new Error(message), { status })
@@ -124,9 +125,19 @@ export function createFlowService(mobileDir) {
     room.rounds.clear()
     room.projected = []
     room.pending.clear()
+    room.chat?.last.clear()
+    if (room.chat) room.chat.messages.length=0
   }
 
-  async function create(board) {
+  async function create(body) {
+    const board=body.lobby===true ? lobby : readBoard(body)
+    let chat
+    if (body.danmaku!==undefined) {
+      check(board.round && Array.isArray(body.danmaku) && body.danmaku.length<=12, '请检查弹幕设置')
+      chat={phrases:body.danmaku.map(v=>short(v,50)),last:new Map(),messages:[],cursor:0}
+    }
+    const cloud=body.cloud===true
+    check(board!==lobby||chat||cloud, '请先开启课堂弹幕')
     check(rooms.size < 8, '本机课堂已满，请先结束其他互动', 429)
     const files = new Map()
     for (const name of ['board.js', 'board.css']) {
@@ -135,7 +146,7 @@ export function createFlowService(mobileDir) {
     }
     const room = {
       id: randomBytes(8).toString('hex'), owner: token(), desk: token(), phone: null, board,
-      accepting: true, revision: 0, entries: new Map(), projected: [], pending: new Map(),
+      chat, cloud, waiting:board===lobby, accepting: board!==lobby, revision: 0, entries: new Map(), projected: [], pending: new Map(),
       activeAt: Date.now(), hosts: localHosts(), rounds:new Map(),
     }
     room.server = createServer((req, res) => {
@@ -178,7 +189,7 @@ export function createFlowService(mobileDir) {
       const url = new URL(req.url, 'http://localhost')
       const post = req.method === 'POST'
       if (!mobileRoom && url.pathname === '/api/ink' && post) {
-        return send(res, 201, await create(readBoard(await readJSON(req))))
+        return send(res, 201, await create(await readJSON(req)))
       }
       const match = /^\/api\/ink\/([a-f0-9]{16})\/([a-z]+)$/.exec(url.pathname)
       const room = match && rooms.get(match[1])
@@ -204,15 +215,26 @@ export function createFlowService(mobileDir) {
       })
       if (!post) {
         check(req.method === 'GET', '请求方式错误', 405)
-        if (action === 'task') return reply({ board: room.board, accepting: room.accepting })
+        if (action === 'task' && room.cloud) return reply({pairOnly:true})
+        if (action === 'task') return reply({
+          board: room.waiting ? null : room.board, accepting: room.accepting, danmaku:room.chat?.phrases,
+          ...(room.waiting && room.board!==lobby ? {paused:true} : {}),
+        })
         if (action === 'access') {
           if (key && room.phone === key) return reply({ ready: true })
           check(key && [...room.pending.values()].some(p => p.key === key && p.expires > Date.now()), '配对码已失效，请重新申请', 403)
           return reply({ ready: false })
         }
         check(teacher, '请先在授课电脑上完成教师配对', 403)
+        // Separate sequence for public comments. Never send answers or the teacher feed to students.
+        if (action==='danmaku' && owner && room.chat) {
+          const after=Number(url.searchParams.get('after')||0)
+          check(Number.isSafeInteger(after)&&after>=0,'弹幕序号无效')
+          const {cursor,messages}=room.chat
+          return reply({cursor,messages:cursor>after?messages.slice(-Math.min(cursor-after,messages.length)):[]})
+        }
         if (action === 'summary' && owner && room.board.round) {
-          return reply(Object.fromEntries([...room.rounds.values(),room].map(r=>[r.board.round,tally(r)])))
+          return reply(Object.fromEntries([...room.rounds.values(),room].filter(r=>r.board!==lobby).map(r=>[r.board.round,tally(r)])))
         }
         const since = Number(url.searchParams.get('since') || -1)
         if (action === 'screen' && owner) {
@@ -262,18 +284,19 @@ export function createFlowService(mobileDir) {
       if(action === 'switch' && owner) {
         const board=readBoard(body)
         check(room.board.round && board.round, '本次互动不能切换题目')
-        const previous=tally(room)
+        const previous=room.board===lobby?undefined:tally(room)
         if (board.round !== room.board.round) {
           const saved=room.rounds.get(board.round)
           check(saved || room.rounds.size < 32, '本节课题目已满')
           check(!saved || JSON.stringify(saved.board.columns)===JSON.stringify(board.columns),'本题选项已修改，请重新开课')
-          room.rounds.set(room.board.round,{board:room.board,entries:room.entries,projected:room.projected})
+          if(room.board!==lobby)room.rounds.set(room.board.round,{board:room.board,entries:room.entries,projected:room.projected})
           room.rounds.delete(board.round)
           room.board=board
           room.entries=saved?.entries ?? new Map()
           room.projected=saved?.projected ?? []
         }
         room.accepting=true
+        room.waiting=false
         room.revision++
         return reply({...state(),previous})
       }
@@ -288,7 +311,23 @@ export function createFlowService(mobileDir) {
         room.pending.set(code, pending)
         return reply({ code, key: pending.key })
       }
+      if (action==='danmaku' && room.chat) {
+        const {author}=body
+        check(typeof author==='string' && /^[a-f0-9]{32}$/.test(author), '请重新扫码')
+        const text=short(body.text,64).replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/gu,' ').trim()
+        check(text && !/[\u0000-\u001f\u007f]/u.test(text), '请输入弹幕内容')
+        const chat=room.chat
+        const now=Date.now()
+        const last=chat.last.get(author)
+        check(last||chat.last.size<maxParticipants,'课堂人数已满',429)
+        check(!last || now-last>=1500,'发送太快了，请稍等一下',429)
+        chat.last.set(author,now)
+        chat.messages.push({_id:String(++chat.cursor),roomId:room.id,userId:author,text,createdAt:now})
+        if(chat.messages.length>256) chat.messages.shift()
+        return reply({ok:true})
+      }
       if (action === 'submit') {
+        check(!room.cloud,'请回到开课时的互动页面提交',403)
         check(room.accepting, '老师已暂停提交，作品仍保留在本机', 409)
         check(/^[a-f0-9]{32}$/.test(body.author ?? '') && typeof body.author === 'string', '请重新扫码')
         const entry = room.entries.get(body.author)
@@ -312,7 +351,25 @@ export function createFlowService(mobileDir) {
       }
       if (action === 'pause') {
         check(typeof body.accepting === 'boolean', '请选择提交状态')
+        check(!body.accepting||(!room.waiting&&room.board!==lobby),'请先回到互动页面',409)
+        if (owner && (room.chat||room.cloud) && !body.accepting && body.waiting===true) room.waiting=true
         room.accepting = body.accepting
+      } else if (action === 'collect' && owner && room.cloud) {
+        // Only the authenticated projector mirrors complete CloudBase votes.
+        // Prior projections remain immutable after a student changes their answer.
+        check(body.round===room.board.round && room.accepting && !room.waiting,'该题目前未在收稿',409)
+        check(Array.isArray(body.entries)&&body.entries.length<=64,'请分批同步回答')
+        const items=body.entries.map(value=>{
+          check(value&&typeof value.author==='string'&&value.author.length>0&&value.author.length<=96,'回答编号无效')
+          return {author:value.author,choice:readChoice(value,room.board)}
+        })
+        const newUsers=new Set(items.filter(item=>!room.entries.has(item.author)).map(item=>item.author))
+        check(room.entries.size+newUsers.size<=maxParticipants,'本轮提交数量已达上限',429)
+        for(const {author,choice} of items){
+          const before=room.entries.get(author)
+          if(before&&before.choice.note===choice.note&&before.choice.route.join('.')===choice.route.join('.'))continue
+          room.entries.set(author,{number:before?.number??room.entries.size+1,choice,revision:++room.revision})
+        }
       } else if (action === 'project') {
         check(Array.isArray(body.picks) && body.picks.length <= 2, '最多选两份回答')
         const items = [...room.entries.values()]

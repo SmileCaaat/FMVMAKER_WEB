@@ -1,3 +1,5 @@
+import type { BoardTask } from '../types/flowBoard';
+
 export type LiveRoomStatus = 'idle' | 'voting' | 'closed';
 
 export interface LiveChoiceOption {
@@ -10,6 +12,8 @@ export interface LiveRoomDoc {
   currentQuestionId: string;
   currentNodeId: string;
   choices: LiveChoiceOption[];
+  /** New audience clients display all columns. Older clients see the current single choice. */
+  board?: (BoardTask & {key:string})|null;
   voteDeadline: number;
   projectName?: string;
   /** 观众页弹幕快捷语（创建房间时由主持端写入） */
@@ -22,6 +26,7 @@ export interface LiveVoteDoc {
   questionId: string;
   userId: string;
   choiceBlockId: string;
+  choiceNote?: string;
   createdAt: number;
 }
 

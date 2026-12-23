@@ -73,6 +73,7 @@ export async function closeLiveRoom(roomId: string): Promise<void> {
   const db = getCloudbaseDb();
   await db.collection('live_rooms').doc(roomId).update({
     status: 'closed',
+    board: null,
     currentQuestionId: '',
     choices: [],
     voteDeadline: 0,
@@ -85,12 +86,18 @@ export async function publishLiveQuestion(
     questionId: string;
     nodeId: string;
     choices: LiveChoiceOption[];
+    board?: LiveRoomDoc['board'];
+    paused?: boolean;
   },
 ): Promise<void> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
   await db.collection('live_rooms').doc(roomId).update({
-    status: 'voting',
+    status: payload.paused?'idle':'voting',
+    // A non-interactive slide sets board to null. A normal nested update
+    // would try to write board.columns into that null field. Replace the
+    // whole exercise so a previous round cannot leak its inquiry prompts.
+    board: payload.board ? db.command.set(payload.board) : null,
     currentQuestionId: payload.questionId,
     currentNodeId: payload.nodeId,
     choices: payload.choices,
@@ -103,6 +110,7 @@ export async function clearLiveQuestion(roomId: string): Promise<void> {
   const db = getCloudbaseDb();
   await db.collection('live_rooms').doc(roomId).update({
     status: 'idle',
+    board: null,
     currentQuestionId: '',
     choices: [],
     voteDeadline: 0,
@@ -113,6 +121,7 @@ export async function submitLiveVote(
   roomId: string,
   questionId: string,
   choiceBlockId: string,
+  note?:string,
 ): Promise<void> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
@@ -123,6 +132,7 @@ export async function submitLiveVote(
     questionId,
     userId,
     choiceBlockId,
+    ...(note?.trim()?{choiceNote:note.trim().slice(0,64)}:{}),
     createdAt: Date.now(),
   };
   await db.collection('live_votes').doc(docId).set(doc);
@@ -199,29 +209,51 @@ async function fetchRoomPresenceUserIds(roomId: string): Promise<string[]> {
 export async function fetchAllRoomVotes(roomId: string): Promise<LiveVoteDoc[]> {
   await ensureCloudbaseAuth();
   const db = getCloudbaseDb();
-  const res = await db.collection('live_votes').where({ roomId }).get();
-  return (res.data ?? []) as LiveVoteDoc[];
+  const result:LiveVoteDoc[]=[];
+  for(let offset=0;offset<10000;offset+=100){
+    const res=await db.collection('live_votes').where({roomId}).skip(offset).limit(100).get();
+    const page=(res.data??[]) as LiveVoteDoc[];
+    result.push(...page);
+    if(page.length<100)break;
+  }
+  return result;
 }
 
 export function watchLiveSessionAnalytics(
   roomId: string,
   onUpdate: (payload: { presenceUserIds: string[]; allVotes: LiveVoteDoc[] }) => void,
+  watchBoard=false,
 ): { close: () => void } {
   let closed = false;
-
+  let loading=false, queued=false;
+  let timer:number|undefined;
+  let watcher:{close:()=>void}|undefined;
+  const schedule=()=>{
+    if(closed||timer!==undefined)return;
+    timer=window.setTimeout(()=>{timer=undefined;refresh();},240);
+  };
   const refresh = () => {
     if (closed) return;
+    if(loading){queued=true;return;}
+    loading=true;
     void Promise.all([fetchRoomPresenceUserIds(roomId), fetchAllRoomVotes(roomId)])
       .then(([presenceUserIds, allVotes]) => { if (!closed) onUpdate({ presenceUserIds, allVotes }); })
-      .catch((e) => console.error('watchLiveSessionAnalytics', e));
+      .catch((e) => console.error('watchLiveSessionAnalytics', e))
+      .finally(()=>{loading=false;if(queued){queued=false;schedule();}});
   };
 
   refresh();
   const interval = window.setInterval(refresh, 2500);
+  if(watchBoard)void ensureCloudbaseAuth().then(()=>{
+    if(!closed)watcher=getCloudbaseDb().collection('live_votes').where({roomId})
+      .watch({onChange:schedule,onError:()=>{/* interval polling remains active */}});
+  }).catch(()=>{ /* fall back to polling */ });
 
   return {
     close() {
       closed = true;
+      window.clearTimeout(timer);
+      watcher?.close();
       window.clearInterval(interval);
     },
   };
@@ -234,10 +266,15 @@ export function watchLiveRoom(
   let closed = false;
   let watcher: { close: () => void } | null = null;
 
+  let revision=0,loading=false;
   const poll = () => {
+    if(closed||loading)return;
+    loading=true;
+    const read=++revision;
     void fetchLiveRoom(roomId)
-      .then(doc=>{ if (!closed) onRoom(doc); })
-      .catch((e) => console.error('fetchLiveRoom', e));
+      .then(doc=>{ if (!closed&&read===revision) onRoom(doc); })
+      .catch((e) => console.error('fetchLiveRoom', e))
+      .finally(()=>{loading=false;});
   };
 
   poll();
@@ -254,7 +291,8 @@ export function watchLiveRoom(
         .watch({
           onChange(snapshot) {
             const doc = firstDoc<LiveRoomDoc>(snapshot.docs);
-            if (doc) onRoom(doc);
+            if(closed)return;
+            if (doc) {revision++;onRoom(doc);}
             else poll();
           },
           onError(err) {

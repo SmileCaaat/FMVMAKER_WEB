@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Check, Copy, Download, NotebookPen } from 'lucide-react';
+import './study-tools.css';
 
 export function Inquiry({question}:{question:string}) {
   const [notice,done]=useState('');

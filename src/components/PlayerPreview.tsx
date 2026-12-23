@@ -90,7 +90,7 @@ import { usePreviewLayoutKeyboard } from '../hooks/usePreviewLayoutKeyboard';
 import { useLiveSessionHost } from '../hooks/useLiveSessionHost';
 import { mergeLiveSessionSettings } from '../lib/liveSessionConfig';
 import { useProjectStore } from '../store/useProjectStore';
-import DanmakuOverlay from './live/DanmakuOverlay';
+import DanmakuOverlay, { BoardDanmaku } from './live/DanmakuOverlay';
 import LiveAnalyticsStage from './live/LiveAnalyticsStage';
 import LiveSessionHostPanel from './live/LiveSessionHostPanel';
 import PlayerStageMedia, { type PlayerStageMediaHandle } from './player/PlayerStageMedia';
@@ -154,6 +154,7 @@ export default function PlayerPreview() {
 
   const liveSettings = useMemo(() => mergeLiveSessionSettings(liveSessionRaw), [liveSessionRaw]);
   const live = useLiveSessionHost(projectName, {
+    cloudBoard:liveSettings.cloudBoard,
     danmakuQuickPhrases: liveSettings.danmakuQuickPhrases,
     liveRoomMode: liveSettings.liveRoomMode,
     fixedLiveRoomId: liveSettings.fixedLiveRoomId,
@@ -374,7 +375,9 @@ export default function PlayerPreview() {
   }, [mediaRevision, currentNodeId]);
 
   const lesson = getLesson(currentNode);
-  const boardHost = useBoardHost(currentNodeId ?? undefined,lesson);
+  const boardHost = useBoardHost(currentNodeId ?? undefined,lesson,
+    (liveSettings.localBoardOnly||liveSettings.cloudBoard)&&liveSettings.showDanmaku?liveSettings.danmakuQuickPhrases:undefined,
+    liveSettings.cloudBoard?live:undefined);
   const pageWall = currentNode && 'responseWall' in currentNode.data && currentNode.data.responseWall;
   const imageClickAdvance =
     !lesson &&
@@ -1150,11 +1153,13 @@ export default function PlayerPreview() {
   const handleClassroomStartSession = useCallback(async () => {
     setClassroomStarting(true);
     try {
-      await live.startSession();
+      if(boardHost.canChoose)await boardHost.start();
+      else await live.startSession();
     } finally {
       setClassroomStarting(false);
     }
-  }, [live]);
+  }, [live,boardHost]);
+  const endClassroom=()=>boardHost.online?void boardHost.control('end'):void live.endSession();
 
   return (
     <div className={`player${isClassroom ? ' player--classroom' : ''}${isLessonProject ? ' lesson-project' : ''}`}>
@@ -1188,14 +1193,14 @@ export default function PlayerPreview() {
             />
             <section className="teacher-panel-live-section" aria-label="现场互动">
               <p className="teacher-panel-section-title">现场互动</p>
-              {liveSettings.localBoardOnly ? <p>在湾区路线图点“邀请学生”。老师扫码配对后，可在手机选稿。授课电脑和手机需接入同一可互访网络。</p> : <TeacherPanelLiveSection
-                manual={isLessonProject ? live.manual : undefined}
+              {liveSettings.localBoardOnly||boardHost.session&&!boardHost.online ? <p>{boardHost.chatEnabled?'按 Q 打开学生码，扫码后全程可发弹幕，答题会自动切换。':'在湾区路线图点“邀请学生”。老师扫码配对后，可在手机选稿。'}授课电脑和手机需接入同一可互访网络。</p> : <TeacherPanelLiveSection
+                manual={isLessonProject&&!boardHost.canChoose ? live.manual : undefined}
                 liveReady={live.ready}
                 liveActive={live.active}
                 liveError={live.error}
                 starting={classroomStarting}
                 onStartSession={handleClassroomStartSession}
-                onEndSession={() => void live.endSession()}
+                onEndSession={endClassroom}
                 joinUrl={live.joinUrl}
                 localJoinUrl={live.localJoinUrl}
                 roomId={live.roomId}
@@ -1258,11 +1263,11 @@ export default function PlayerPreview() {
         <button type="button" className="btn" disabled={!jumpTarget} onClick={() => playNode(jumpTarget)}>
           跳转
         </button>
-        {!liveSettings.localBoardOnly && live.ready && (
+        {!liveSettings.localBoardOnly && (!boardHost.session||boardHost.online) && live.ready && (
           <>
             <span className="player-toolbar-divider" aria-hidden />
             {!live.active ? (
-              <button type="button" className="btn" onClick={() => void live.startSession()}>
+              <button type="button" className="btn" disabled={classroomStarting} onClick={() => void handleClassroomStartSession()}>
                 开启现场
               </button>
             ) : (
@@ -1274,7 +1279,7 @@ export default function PlayerPreview() {
                 >
                   {liveHostPanelVisible ? '隐藏二维码' : '显示二维码'}
                 </button>
-                <button type="button" className="btn" onClick={() => void live.endSession()}>
+                <button type="button" className="btn" onClick={endClassroom}>
                   结束现场
                 </button>
               </>
@@ -1357,7 +1362,7 @@ export default function PlayerPreview() {
           settings={liveSettings}
           error={live.error}
           onHidePanel={() => setLiveHostPanelVisible(false)}
-          onEndSession={() => void live.endSession()}
+          onEndSession={endClassroom}
         />
       )}
 
@@ -1656,6 +1661,7 @@ export default function PlayerPreview() {
             )}
           </div>
         </div>
+        {boardHost.chatRoom&&!boardHost.online&&<BoardDanmaku key={boardHost.chatRoom.id} room={boardHost.chatRoom} settings={liveSettings}/>}
         {live.active &&
           <DanmakuOverlay key={live.roomId || 'local'} classroom={isLessonProject}
             feed={live.danmakuFeed} settings={liveSettings} />}

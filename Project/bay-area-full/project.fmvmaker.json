@@ -191,19 +191,12 @@
           "voyage": {
             "pages": "04–05",
             "label": "看图竞猜",
-            "guide": "先出图，再点选猜测。香港国庆老照片里，你看到了什么？澳门事件中有哪些来自内地的支持？最后用短片回望，归纳生活、文化、历史联系与中央对港澳的支持。",
+            "guide": "先出图，再点选猜测。香港国庆老照片里，你看到了什么？澳门事件中有哪些来自内地的支持？最后归纳生活、文化、历史联系与中央对港澳的支持。 揭晓第四张「1966 年的澳门」后可点「播放视频」或按 V，看约 5 分钟的史料，按 Esc 返回。",
             "film": {
-              "title": "同饮一江水",
-              "seconds": 36,
-              "cues": [
-                "一杯水",
-                "东江上游",
-                "香港旧照",
-                "荧屏里的家乡",
-                "澳门街头",
-                "今天的珠江口"
-              ],
-              "path": "Assets/video/同饮一江水.mp4"
+              "title": "澳门“一二三”事件",
+              "seconds": 300.366667,
+              "path": "Assets/video/澳门一二三事件.mp4",
+              "cues": []
             },
             "thumbnail": "Assets/storyboard/voy-archive.webp"
           },
@@ -654,9 +647,14 @@
           "voyage": {
             "pages": "09–12",
             "label": "手机选路",
-            "guide": "先讲三重定位，再用人才、珠澳文化交流和“一带一路”作一次示范。学生在手机上点选，教师选取一至两份上屏。让学生说出谁和谁合作，产生了什么。最后追问堵点，逐项点开。",
+            "guide": "先讲三重定位，再用人才、珠澳文化交流和“一带一路”作一次示范。学生在手机上点选，教师选取一至两份上屏。让学生说出谁和谁合作，产生了什么。最后追问堵点，逐项点开。 将鼠标停在莲花上，观察制度、通关、标准、货币。点击莲花查看协作示例。",
             "thumbnail": "Assets/storyboard/bay-09.webp"
-          }
+          },
+          "lotus": [
+            "Assets/image/莲花汇流.jpg",
+            "Assets/image/莲花受阻.jpg"
+          ],
+          "bloom": "Assets/image/莲花绽放.webp"
         },
         "nextNodeId": "voy-decision"
       }
@@ -1237,24 +1235,7 @@
           "voyage": {
             "pages": "21",
             "label": "项目选址",
-            "guide": "让小组先选需求，再对照地图选平台。横琴、前海、南沙、河套各有侧重，推荐只是一种思路。补充广东支持港澳青年在内地九市就业创业的条例。可在此播放 60 秒短片，随后进入三维实景推演。",
-            "film": {
-              "title": "一小时的距离",
-              "seconds": 60,
-              "cues": [
-                "珠江口",
-                "跨海大桥",
-                "客流",
-                "广深港高铁",
-                "列车时间",
-                "深中通道",
-                "新车程",
-                "城际接驳",
-                "口岸",
-                "再看珠江口"
-              ],
-              "path": "Assets/video/一小时的距离.mp4"
-            },
+            "guide": "让小组先选需求，再对照地图选平台。横琴、前海、南沙、河套各有侧重，推荐只是一种思路。补充广东支持港澳青年在内地九市就业创业的条例。随后进入三维实景推演。",
             "thumbnail": "Assets/storyboard/voy-platforms.webp"
           },
           "next": "跨海大桥"
@@ -1780,20 +1761,8 @@
           "next": "三地志愿者",
           "voyage": {
             "pages": "29",
-            "label": "人物短片",
-            "guide": "播放《同一条船》或逐步读故事。澳门学生每周回佛山，是距离变短了，还是他想做的事情值得往返？",
-            "film": {
-              "title": "同一条船",
-              "seconds": 30,
-              "cues": [
-                "放学以后",
-                "叠滘龙船",
-                "全运会",
-                "志愿者",
-                "身边的小事"
-              ],
-              "path": "Assets/video/同一条船.mp4"
-            },
+            "label": "人物故事",
+            "guide": "请同学读故事。澳门学生每周回佛山，是距离变短了，还是他想做的事情值得往返？",
             "thumbnail": "Assets/storyboard/bay-28.webp"
           }
         },
@@ -2327,8 +2296,8 @@
   "transitionMode": "none",
   "transitionDurationMs": 0,
   "liveSession": {
-    "localBoardOnly": true,
-    "showDanmaku": false,
+    "localBoardOnly": false,
+    "showDanmaku": true,
     "showVoteBadges": false,
     "showVoteTallyInPanel": false,
     "liveRoomMode": "random",
@@ -2337,6 +2306,7 @@
       "这里有什么堵点？",
       "我有另一个例子",
       "可以再看一次吗？"
-    ]
+    ],
+    "cloudBoard": true
   }
 }

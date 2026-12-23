@@ -19,7 +19,7 @@ const assert=require('assert/strict')
    return [res.assetCount,res.skippedAssetCount,res.blob.size]
  })
  console.log('Native export: included, skipped, bytes',result)
- assert.equal(result[1],0);assert.ok(result[0]>=62)
+ assert.equal(result[1],0);assert.equal(result[0],63)
  const dl=await track
  assert.ok(dl)
  await dl.saveAs(join(process.cwd(),'制作校验.local/bayfull/native.zip'))

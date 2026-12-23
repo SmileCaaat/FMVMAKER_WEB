@@ -37,15 +37,15 @@ const errors=[],remote=new Set();
    const data=nodes[i].data.lesson.voyage.film;
    await key('v');await on('.voy-cinema');
    await pg.waitForFunction(()=>document.querySelector('.voy-cinema video')?.currentTime>.1);
-   const len=await L('.voy-cinema video').evaluate(v=>v.duration);assert.equal(len,data.seconds);
+   const len=await L('.voy-cinema video').evaluate(v=>v.duration);assert.ok(Math.abs(len-data.seconds)<.01);
    await key(' ');assert.equal(await L('.voy-cinema video').evaluate(v=>v.paused),true);
    assert.equal(await L('.voy-flags button').count(),data.cues.length);
-   const pos=data.cues.length-2;
-   await L('.voy-flags button').nth(pos).click();
-   await pg.waitForFunction(t=>{const v=document.querySelector('.voy-cinema video');return v.readyState>=2&&!v.seeking&&Math.abs(t-v.currentTime)<.18},pos*6+1.25);
+   assert.equal(await L('.voy-cinema video').evaluate(v=>v.videoWidth/v.videoHeight),4/3);
+   await L('.voy-cinema video').evaluate(v=>{v.currentTime=92.5});
+   await pg.waitForFunction(()=>{const v=document.querySelector('.voy-cinema video');return v.readyState>=2&&!v.seeking&&Math.abs(92.5-v.currentTime)<.18});
    await shot('film-'+i);
    await key('ArrowLeft');
-   assert.ok(Math.abs((pos-1)*6+1.25-await L('.voy-cinema video').evaluate(v=>v.currentTime))<.22);
+   assert.ok(Math.abs(86.5-await L('.voy-cinema video').evaluate(v=>v.currentTime))<.22);
    await click('影片声音');assert.equal(await L('.voy-cinema video').evaluate(v=>v.muted),true);
    await click('继续播放');await key('Escape');assert.equal(await L('.voy-cinema').count(),0);await here(i);
  };
@@ -93,7 +93,7 @@ const errors=[],remote=new Set();
    await go();await here(11);
    for(let k=0;k<3;k++){await L('.voy-options button').nth(nodes[11].data.lesson.items[k].answer).click();if(k<2)await go()}
    assert.match(await L('.voy-retrieval aside p').innerText(),/3 \/ 3/);await go();await here(12);
-   await film(12);
+   await key('v');assert.equal(await L('.voy-cinema').count(),0);
    for(let i=0;i<4;i++){
      await places.nth((i+1)%4).click();
      if(i===0)await shot('site-wrong');
@@ -110,7 +110,7 @@ const errors=[],remote=new Set();
    await here(19);
    for(const [i,c] of nodes[19].data.lesson.cases.entries()){if(i>0)await click('下一道题');await click(c.match)}
    await on('.bay-match-credit');await shot('rules');await go();await here(20);
-   await film(20);await go(2);await shot('dragon');await go();
+   await key('v');assert.equal(await L('.voy-cinema').count(),0);await go(2);await shot('dragon');await go();
    await here(21);await click('认识吉祥物');await shot('games');await key('Escape');await go();
    await here(22);
    await L('.voy-lab>nav button').nth(2).click();await click('开始计时');await wait(1170);
@@ -125,7 +125,7 @@ const errors=[],remote=new Set();
    await go(5);await here(25);await click('写下我的七天计划');await shot('closing');await key('Escape');await go();await here(1);
    assert.equal(remote.size,0,JSON.stringify([...remote]));
    assert.deepEqual(errors,[]);
-   console.log('PASS: clicker teaching loop, four markets, three video players, 11 pairs, four platforms, city collaboration, 3D atlas, quiz, timer and closing. No remote requests.');
+   console.log('PASS: clicker teaching loop, four markets, one 1966 Macau film and no other video prompts, 11 pairs, four platforms, city collaboration, 3D atlas, quiz, timer and closing. No remote requests.');
  }catch(e){
    console.error(e.stack,errors);
    console.error((await L('body').innerText()).slice(0,450));

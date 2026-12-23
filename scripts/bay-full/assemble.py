@@ -14,7 +14,9 @@ drop.mkdir(exist_ok=True)
 files=[]
 with ZipFile(base/'native.zip') as z:
     assert z.testzip() is None
-    assert b'fmv-pack-config' not in z.read('index.html')
+    assert b'fmv-pack-config' in z.read('index.html')
+    assert [n for n in z.namelist() if n.lower().endswith('.mp4')]==['Assets/video/澳门一二三事件.mp4']
+    assert hashlib.sha256(z.read('Assets/video/澳门一二三事件.mp4')).hexdigest()=='49b7c349b222031c1d86be57f5ce8107459a4a2b988a840eab7ca0bdd91c2cd4'
     assert json.loads(z.read('project.fmvmaker.json')) == json.loads((project/'project.fmvmaker.json').read_text(encoding='utf8'))
     for name in z.namelist():
         assert (drop/name).resolve().is_relative_to(drop.resolve())

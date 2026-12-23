@@ -207,7 +207,13 @@ export default function LessonFields({ lesson, image, change }: {
             columns:lesson.voyage!.activity!.columns.map((v,i)=>i===c?{...v,items:v.items.map((t,j)=>j===k?value:t)}:v)}}})}/>))}
       </details>}
     </>}
-    {lesson.kind==='bayVoyage'&&<>
+    {lesson.kind==='bayVoyage'&&lesson.mode==='original'&&<>
+      <details><summary>原稿第 {lesson.voyage.pages} 页 · {lesson.items.length} 幅画面</summary>
+        {lesson.items.map((item,i)=><TextField key={i} label={item.label} text={item.image||''}
+          change={image=>change({...lesson,items:lesson.items.map((v,j)=>j===i?{...v,image}:v)})}/>)}
+      </details>
+    </>}
+    {lesson.kind==='bayVoyage'&&lesson.mode!=='original'&&<>
       <TextField label="课堂引导" rows={2} text={lesson.prompt} change={prompt=>change({...lesson,prompt})}/>
       {lesson.items.map((item,i)=>{
         const patch=(delta:Partial<typeof item>)=>change({...lesson,items:lesson.items.map((v,j)=>j===i?{...item,...delta}:v)});

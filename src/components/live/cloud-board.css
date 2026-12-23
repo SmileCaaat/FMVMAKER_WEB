@@ -1,0 +1,61 @@
+.live-audience.has-cloud-board {
+  --cn-red:#05675f; --cn-text:#103e43; --cn-text-muted:#486764; --cn-card-border:#ceded7;
+  --cn-gold:#ffc681; background:#f4f3eb; padding-bottom:env(safe-area-inset-bottom);
+}
+.has-cloud-board .live-audience-bg,.has-cloud-board .live-audience-eyebrow,
+.has-cloud-board .live-audience-room,.has-cloud-board .live-audience-quick-label,
+.has-cloud-board .live-audience-quick-phrases,.has-cloud-board .live-audience-footer{display:none}
+.has-cloud-board .live-audience-hero{background:#0a4145;box-shadow:none;padding:max(10px,env(safe-area-inset-top)) 16px 13px}
+.has-cloud-board .live-audience-title{font-size:14px;margin:0;font-weight:600;color:#fff;line-height:1.55}
+.has-cloud-board .live-audience-status-pill{font-size:12px;margin:6px 0 0;padding:2px 9px}
+.has-cloud-board .live-audience-main{max-width:560px;margin:0 auto;padding:0 15px;gap:0}
+.has-cloud-board .cloud-response {color:var(--cn-text);padding:15px 0;background:transparent;border:0;box-shadow:none}
+.cloud-response h2 {font-size:23px;line-height:1.3;margin:0 0 16px;letter-spacing:.03em}
+.cloud-response fieldset {padding:0;margin:0 0 14px;border:0;min-width:0}
+.cloud-response legend,.cloud-note>span {font-size:14px;font-weight:700;line-height:1.4;margin-bottom:7px}
+.cloud-response legend b {color:#a54e26;font:600 13px/1.2 monospace;margin-right:8px}
+.cloud-response fieldset>div {display:grid;gap:6px}
+.cloud-response .route-options>div {grid-template-columns:repeat(2,minmax(0,1fr))}
+.cloud-response .route-options-0>div {grid-template-columns:repeat(5,minmax(0,1fr))}
+.cloud-option,.cloud-submit,.cloud-note input {min-height:44px;padding:8px;border:1px solid #c7d6cc;
+  background:#fffef8;border-radius:9px;color:inherit;font-family:inherit;touch-action:manipulation}
+.cloud-option,.cloud-submit {display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px;font-weight:600;
+  line-height:1.36;cursor:pointer;position:relative}
+.cloud-option[aria-pressed=true],.cloud-submit {color:white;background:#065852;border-color:#065852}
+.cloud-option small {display:block;font-size:12px;font-weight:400;margin-top:1px;opacity:.85}
+.route-options-0 .cloud-option {padding-inline:1px}
+.route-options-0 .cloud-option svg {display:none}
+.cloud-note {display:block}
+.cloud-note>span {display:flex;align-items:center;justify-content:space-between}
+.cloud-note small {color:#4b716c;font-size:12px;font-weight:400}
+.cloud-note input {width:100%;font-size:16px;font-weight:400;box-sizing:border-box}
+.cloud-response p {color:#42635e;font-size:13px;line-height:1.5;margin:8px 0}
+.cloud-response details {font-size:14px;line-height:1.5;margin-bottom:10px}
+.cloud-submit {width:100%;min-height:45px}
+.cloud-submit:disabled {opacity:.6;cursor:default}
+.has-cloud-board .live-audience-card--danmaku {position:sticky;bottom:0;background:#f4f3eb;border:0;
+  border-top:1px solid #cbd8cf;border-radius:0;padding:9px 0 max(env(safe-area-inset-bottom),10px);
+  box-shadow:0 -8px 10px #f4f3eba8;z-index:2}
+.has-cloud-board .live-audience-card--danmaku .live-audience-card-head {margin-bottom:7px;gap:6px}
+.has-cloud-board .live-audience-card-head>div {display:flex;align-items:baseline;gap:9px}
+.has-cloud-board .live-audience-card-head h2 {font-size:14px}
+.has-cloud-board .live-audience-card-head p {font-size:12px;color:#4c6b68;margin:0}
+.has-cloud-board .live-audience-card-icon {display:none}
+.has-cloud-board .live-audience-input {font-size:16px;background:white;border-color:#c7d6cc}
+.has-cloud-board .live-audience-send {background:#065852;box-shadow:none}
+@media(max-height:720px){
+ .has-cloud-board .cloud-response {padding:9px 0}
+ .cloud-response h2 {font-size:20px;margin-bottom:9px}
+ .cloud-response fieldset {margin-bottom:9px}
+ .cloud-option {min-height:40px;padding:5px}
+}
+
+.cloud-response .ink-inquiry button,.cloud-response .ink-card-link button {
+  font:inherit;font-size:15px;font-weight:600;line-height:1.4;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:7px 12px;border-radius:9px;background:#fffef8;border:1px solid #c7d6cc;min-height:42px
+}
+.cloud-response .ink-inquiry textarea{font-family:inherit}
+.cloud-response .ink-card{z-index:20}
+.cloud-response .ink-card a{background:#086665;color:#fff}
+.cloud-response .ink-card button{color:#104f54}
+.cloud-response .ink-card p{margin:16px 0;color:#fffae9}
